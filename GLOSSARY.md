@@ -1,0 +1,51 @@
+# Glossary
+
+Ray lets API sellers on Stellar get paid by x402 buyers on EVM chains into one address, the same on every chain, that only their Stellar account controls. The sellers then bring the USDC home to Stellar.
+
+## Language
+
+### Parties
+
+**Seller**:
+A person or company that sells access to an API and is paid through one or more **Unified Wallets**.
+_Avoid_: Provider, merchant, user
+
+**Buyer**:
+A person or AI agent that pays a **Seller**'s API per request over x402.
+_Avoid_: Customer, client, payer, agent (on its own)
+
+**Owner**:
+The one Stellar wallet account that controls a **Seller**'s **Unified Wallets**. Only the Owner can approve a **Withdrawal** or issue an **API key**.
+_Avoid_: Signer, admin, passkey
+
+### Money
+
+**Unified Wallet**:
+One receiving identity of a **Seller**, with its own **Receiving address**. Buyers on every supported chain pay into it, and only its **Owner** can move what it holds. It has no key of its own.
+_Avoid_: Agent, account, vault
+
+**Wallet ID**:
+The public ID of a **Unified Wallet**, for example `ray_5kq3…`, safe to ship in code. It fixes the **Receiving address** and the **Owner**, and it never changes.
+_Avoid_: agentId, name, handle
+
+**Receiving address**:
+The EVM address of one **Unified Wallet**. It is the same on every supported chain and can receive USDC before anything is deployed there.
+_Avoid_: Deposit address, payTo, smart account
+
+**Withdrawal**:
+Moving USDC from one **Unified Wallet**, on one or more chains, to one Stellar address, with one approval by the **Owner**.
+_Avoid_: Sweep, payout, cash out
+
+**Leg**:
+The part of a **Withdrawal** that runs on one chain. Each Leg succeeds or fails on its own.
+_Avoid_: Transfer, step, sub-withdrawal
+
+### Integration
+
+**API key**:
+A secret that an **Owner** issues for its servers to present to Ray's **Facilitator**. It belongs to the **Owner**, not to a **Unified Wallet**.
+_Avoid_: Token, access key
+
+**Facilitator**:
+The service that checks and settles a **Buyer**'s payment on the Buyer's own chain and pays its gas. A **Seller** can use Ray's Facilitator or another one, such as CDP's. The chains a Seller is paid on are the chains its Facilitators support.
+_Avoid_: Settler, payment server

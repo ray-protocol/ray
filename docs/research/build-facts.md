@@ -1,0 +1,88 @@
+# Build facts
+
+Facts checked on Dec 16, 2026 for building [Ray](../ray.md). Each one comes from a primary source or a live call.
+
+## Circle CCTP V2 to Stellar
+
+- Stellar is CCTP domain **27**. Source domains: Arbitrum Sepolia 3, Base Sepolia 6, Arc testnet 26.
+- Stellar testnet contracts: TokenMessengerMinter `CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP`, MessageTransmitter `CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY`, CctpForwarder `CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ`, USDC SAC `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`.
+- Stellar mainnet contracts: TokenMessengerMinter `CAE2G5Z77UP7GYPYGFOWFGW7C7J6I4YP2AFGSADRKQY62SYUFLPNFTXL`, MessageTransmitter `CACMENFFJPJMSDAJQLX4R7K3SFZIW2LJSE3R2UMLGSWHFHS353FVXAZV`, CctpForwarder `CBZL2IH7F6BIDAA3WBNXYKIXSATJGMSW7K5P5MJ6STX5RXN47TZJDF5T`, USDC SAC `CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75`.
+- EVM testnet CCTP V2 (same address on every testnet): TokenMessengerV2 `0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA`, MessageTransmitterV2 `0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275`.
+- The EVM side must call `depositForBurnWithHook(amount, 27, mintRecipient, burnToken, destinationCaller, maxFee, minFinalityThreshold, hookData)`. Set both `mintRecipient` and `destinationCaller` to the CctpForwarder's raw 32-byte contract ID. Plain `depositForBurn` reverts on Stellar with `HookDataTooShort`.
+- hookData layout: bytes 0–23 zero, bytes 24–27 version `0` (big-endian uint32), bytes 28–31 strkey length `L` (big-endian uint32), then `L` bytes of the UTF-8 strkey string. G, C and M recipients all work. The recipient can't be the USDC token or the forwarder.
+- `mint_and_forward(message: Bytes, attestation: Bytes)` can be called by anyone and is pausable. A failure reverts the whole call, so the message can be retried (for example, after a G account adds a USDC trustline). A malformed strkey fails on every retry, which loses the funds for good.
+- Amounts in CCTP messages use 6 decimals. The Stellar minter multiplies by 10 to get Stellar's 7 decimals.
+- Fast Transfer (`minFinalityThreshold` 1000) takes about 8 s from Base and Arbitrum. Live fees: Base→Stellar 1.3 bps, Arbitrum→Stellar 1.3 bps on testnet and 1.4 bps on mainnet, Arc→Stellar 0. Standard Transfer (2000) is free but takes 15 to 19 min from Base and Arbitrum. Arc finalizes in about 0.5 s either way.
+- Fees: `GET https://iris-api-sandbox.circle.com/v2/burn/USDC/fees/{src}/{dst}` returns `minimumFee` in bps. Attestations: `GET /v2/messages/{src}?transactionHash=0x…`, then wait for `status: "complete"`. For Stellar destinations `decodedMessage` address fields are null, so parse the raw `message`.
+- Circle's Forwarding Service doesn't support Stellar as a destination. Someone has to call `mint_and_forward`.
+- The Stellar CCTP contracts can be upgraded in place by an admin (same address) and paused. Since 1.0.0 (Apr 17, 2026) the forwarder has not been redeployed. Its links to the other contracts are fixed at construction.
+
+Sources: [Circle Stellar contracts](https://developers.circle.com/cctp/references/stellar-contracts), [Circle Stellar guide](https://developers.circle.com/cctp/references/stellar.md), [supported chains](https://developers.circle.com/cctp/concepts/supported-chains-and-domains.md), [finality](https://developers.circle.com/cctp/concepts/finality-and-block-confirmations.md), [fees API](https://developers.circle.com/api-reference/cctp/all/get-burn-usdc-fees.md), [circlefin/stellar-cctp](https://github.com/circlefin/stellar-cctp), [stellar-cctp-demo](https://github.com/ElliotFriend/stellar-cctp-demo), [Stellar CCTP docs](https://developers.stellar.org/docs/tokens/cross-chain-transfers).
+
+## EVM chains
+
+| Chain | Chain ID | USDC | P-256 precompile at `0x100` |
+|---|---|---|---|
+| Base Sepolia | 84532 | `0x036CbD53842c5426634e7929541eC2318f3dCF7e` | Yes (live call) |
+| Arbitrum Sepolia | 421614 | `0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d` | Yes (live call) |
+| Arc testnet | 5042002 | `0x3600000000000000000000000000000000000000` | Yes (live call, EIP-7951) |
+
+- Arc testnet uses USDC as gas (18 decimals natively, 6 through the ERC-20). The RPC is `https://rpc.testnet.arc.io`. The mempool drops transactions with `maxFeePerGas` under 20 gwei. Arc USDC supports EIP-3009 (EIP-712 domain `USDC`, version `2`). Faucet: https://faucet.circle.com.
+- The CREATE2 deployers `0x4e59b44847b379578588920cA78FbF26c0B4956C`, `0x914d7Fec6aaC8cd542e72Bca78B30650d45643d7` and CreateX `0x0000000000FFe8B47B3e2130213B802212439497` are deployed on all three testnets (live `eth_getCode`).
+
+Sources: [Base precompiles](https://docs.base.org/base-chain/specs/protocol/execution/evm/precompiles), [ArbOS 30](https://docs.arbitrum.io/run-arbitrum-node/arbos-releases/arbos30), [Arc connect](https://docs.arc.io/arc/references/connect-to-arc), [Arc EIP-3009](https://docs.arc.io/integrate/relayers-and-paymasters/eip-3009-relayer), [Circle CCTP addresses](https://developers.circle.com/cctp/references/contract-addresses), [USDC addresses](https://developers.circle.com/stablecoins/usdc-contract-addresses).
+
+## x402
+
+- The v2 TypeScript packages are `@x402/core`, `@x402/evm`, `@x402/express`, `@x402/hono` and `@x402/fetch`, at 2.34.0. Each route takes an `accepts` array of `{ scheme, price, network, payTo, maxTimeoutSeconds }`, and you register one scheme per network on `x402ResourceServer`.
+- `@x402/evm` has default USDC for `eip155:84532`, `eip155:421614` and `eip155:5042002`.
+- A facilitator can be self-hosted with `x402Facilitator` from `@x402/core/facilitator` plus `ExactEvmScheme` from `@x402/evm/exact/facilitator`, and it accepts any `eip155:<id>`.
+- The public facilitator `x402.org/facilitator` supports only Base Sepolia among EVM chains.
+- The EVM exact scheme only checks that `authorization.to == payTo`. `payTo` doesn't need code.
+
+Sources: [x402 repo](https://github.com/x402-foundation/x402), https://x402.org/facilitator/supported.
+
+## OpenZeppelin Solidity
+
+- `P256` was added in 5.1. `WebAuthn` was added in 5.5. `Clones.cloneDeterministicWithImmutableArgs` was added in 5.2. The latest release is 5.6.1.
+- `WebAuthn.verify` checks `type`, `challenge`, UP and UV (UV by default) and BE/BS consistency. It doesn't check `rpIdHash` or origin. `P256.verify` uses the precompile and falls back to Solidity, and it rejects high-S signatures.
+
+Sources: [WebAuthn.sol](https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v5.5.0/contracts/utils/cryptography/WebAuthn.sol), [P256.sol](https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v5.5.0/contracts/utils/cryptography/P256.sol), [CHANGELOG](https://github.com/OpenZeppelin/openzeppelin-contracts/blob/master/CHANGELOG.md).
+
+## Smart Account Kit (`smart-account-kit` 0.11.1, unaudited)
+
+- `kit.createWallet(appName, userName)` returns `credentialId`, `publicKey` (65-byte `0x04||x||y`) and `contractId`. The key is ES256 with `userVerification: "required"`. The RP ID comes from the `rpId` option and defaults to `location.hostname`.
+- The passkey's public key is stored on-chain in the smart account's signer `keyData` (the first 65 bytes). A returning login on a new device finds the wallet through the Mercury indexer and decodes the immutable birth signer. Fresh-device recovery accepts only that birth passkey.
+- The kit can't sign an arbitrary challenge. Call `navigator.credentials.get` directly with the same `rpId`. The response contains `authenticatorData`, `clientDataJSON` and a DER signature, which has to be converted to low-S `r||s`.
+- Fee sponsorship goes through OpenZeppelin Channels behind a relayer proxy you host. It needs an API key, which is free on testnet from https://channels.openzeppelin.com/testnet/gen.
+- A C address holds USDC as a SAC balance with no trustline. The USDC issuer on testnet and mainnet is not `AUTH_REQUIRED`.
+- Passkeys are bound to the RP ID domain. None of the kit, Stellar or OZ docs offer a way to recover a passkey if that domain goes away.
+
+Sources: [smart-account-kit](https://github.com/stellar/smart-account-kit) (`src/kit.ts`, `src/kit/webauthn-ops.ts`, `src/kit/wallet-ops.ts`, `src/utils.ts`, `CHANGELOG.md`), [OZ smart accounts](https://docs.openzeppelin.com/stellar-contracts/accounts/smart-account), [OZ Relayer](https://developers.stellar.org/docs/tools/openzeppelin-relayer).
+
+## Stellar wallet as the Owner
+
+Checked Dec 16, 2026.
+
+**Option 1: the wallet signs a message, and the EVM contract checks the signature.**
+- SEP-53 (Final 1.0.0): the wallet signs `SHA256("Stellar Signed Message:\n" || message)` with ed25519, giving a 64-byte signature.
+- Stellar Wallets Kit (`@stellar-wallets-kit/kit` 3.0.0-beta.1, or the legacy `@creit.tech/stellar-wallets-kit` 2.8.0) offers `signMessage(string)`.
+  - Varial, xBull, LOBSTR, Hana and WalletConnect (optional) support it, plus others.
+  - Albedo, Rabet, Ledger and Trezor don't. A Ledger works through Varial with Ledger Stellar app 6.0.0 or later.
+  - The output encoding differs by wallet (base64 or hex).
+- Ed25519 on EVM:
+  - Base and Arbitrum have no precompile. SCL (get-smooth/crypto-lib) costs about 215K gas per check. The audit covers its Ed25519, but not the newer optimized code.
+  - Arc has a native precompile at `0x1800000000000000000000000000000000000006`, `verifyEd25519(vk, message, sig)`, costing about 25K gas. It went live on testnet on Dec 7, 2026.
+
+**Option 2: the Stellar side sends a CCTP message.**
+- The Stellar MessageTransmitterV2 has a public `send_message(caller, destination_domain, recipient, destination_caller, min_finality_threshold, message_body)`.
+  - It calls `caller.require_auth()`, and any G or C address can call it.
+  - The message header `sender` is the caller's raw 32 bytes: the ed25519 key for G, the contract hash for C.
+- On EVM, the recipient implements `handleReceiveFinalizedMessage` and `handleReceiveUnfinalizedMessage(uint32 sourceDomain, bytes32 sender, uint32 finalityThresholdExecuted, bytes messageBody)`. It must check that `msg.sender` is MessageTransmitterV2. With `destinationCaller = 0`, anyone can deliver the message.
+- Each message goes to one destination domain.
+- Stellar finality is 1 block, about 5 s. The default body limit is 8192 bytes.
+- Not found in any doc: whether Iris attests generic (non-burn) messages from Stellar domain 27, and whether there is a fee for them. A live test is needed.
+
+**Passkeys:** Smart Account Kit can add Stellar Wallets Kit wallets as delegated signers next to a passkey. A classic G account can't have a passkey signer.
+
+Sources: [SEP-53](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0053.md), [Stellar Wallets Kit](https://github.com/Creit-Tech/Stellar-Wallets-Kit), [freighter PR #2815](https://github.com/stellar/freighter/pull/2815), [SCL](https://github.com/get-smooth/crypto-lib), [Arc IEd25519](https://github.com/circlefin/arc-node/blob/main/contracts/src/ed25519/IEd25519.sol), [Stellar MessageTransmitterV2](https://github.com/circlefin/stellar-cctp/blob/main/contracts/message-transmitter-v2/src/contract.rs), [IMessageHandlerV2](https://github.com/circlefin/evm-cctp-contracts/blob/master/src/interfaces/v2/IMessageHandlerV2.sol), [MessageTransmitterV2.sol](https://github.com/circlefin/evm-cctp-contracts/blob/master/src/v2/MessageTransmitterV2.sol), [Circle technical guide](https://developers.circle.com/cctp/references/technical-guide.md).
