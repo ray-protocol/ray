@@ -10,7 +10,7 @@ import {
 } from "viem";
 import type { Address, Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { baseSepolia as chain } from "viem/chains";
+import { baseSepolia as baseSepoliaChain } from "viem/chains";
 import type { AttestedMessage } from "./iris.ts";
 import { BASE_SEPOLIA } from "./testnet.ts";
 
@@ -26,7 +26,7 @@ export type EvmChain = {
   readonly legOutcome: (
     hash: Hex,
     receivingAddress: Address,
-  ) => Promise<Result<LegOutcome, EvmRpcError | EvmTransactionError>>;
+  ) => Promise<Result<LegOutcome, EvmRpcError | DeliveryRevertedError | LegEventMissingError>>;
 };
 
 export class EvmRpcError extends TaggedError("EvmRpcError")<{
@@ -35,8 +35,15 @@ export class EvmRpcError extends TaggedError("EvmRpcError")<{
   cause: unknown;
 }> {}
 
-export class EvmTransactionError extends TaggedError("EvmTransactionError")<{
+export class DeliveryRevertedError extends TaggedError("DeliveryRevertedError")<{
   hash: Hex;
+  message: string;
+}> {}
+
+export class LegEventMissingError extends TaggedError("LegEventMissingError")<{
+  hash: Hex;
+  receivingAddress: Address;
+  events: number;
   message: string;
 }> {}
 
@@ -50,11 +57,14 @@ const rayAccountAbi = parseAbi([
   "event LegFailed(uint256 amount, uint256 balance)",
 ]);
 
-export function baseSepolia(privateKey: Hex, rpcUrl: string = BASE_SEPOLIA.rpcUrl): EvmChain {
+export function baseSepoliaRelayer(
+  privateKey: Hex,
+  rpcUrl: string = BASE_SEPOLIA.rpcUrl,
+): EvmChain {
   const transport = http(rpcUrl);
   const account = privateKeyToAccount(privateKey);
-  const reader = createPublicClient({ chain, transport });
-  const writer = createWalletClient({ account, chain, transport });
+  const reader = createPublicClient({ chain: baseSepoliaChain, transport });
+  const writer = createWalletClient({ account, chain: baseSepoliaChain, transport });
 
   return {
     relayer: account.address,
@@ -94,12 +104,22 @@ export function baseSepolia(privateKey: Hex, rpcUrl: string = BASE_SEPOLIA.rpcUr
         const events = parseEventLogs({ abi: rayAccountAbi, logs: receipt.logs }).filter((log) =>
           isAddressEqual(log.address, receivingAddress),
         );
-        const [event] = events;
-        if (receipt.status !== "success" || event === undefined || events.length !== 1) {
+        if (receipt.status !== "success") {
           return Result.err(
-            new EvmTransactionError({
+            new DeliveryRevertedError({
               hash,
-              message: `receiveMessage ${hash} ended ${receipt.status} with ${events.length} Leg events from ${receivingAddress}`,
+              message: `receiveMessage ${hash} reverted, so the message is still open. Run again to deliver it again`,
+            }),
+          );
+        }
+        const [event] = events;
+        if (event === undefined || events.length !== 1) {
+          return Result.err(
+            new LegEventMissingError({
+              hash,
+              receivingAddress,
+              events: events.length,
+              message: `receiveMessage ${hash} logged ${events.length} Leg events from ${receivingAddress}, not one. Check the transaction on Basescan`,
             }),
           );
         }
@@ -118,7 +138,7 @@ function call<T>(operation: string, run: () => Promise<T>): Promise<Result<T, Ev
     catch: (cause) =>
       new EvmRpcError({
         operation,
-        message: `Base Sepolia ${operation} failed: ${cause instanceof Error ? cause.message.split("\n")[0] : String(cause)}`,
+        message: `Base Sepolia ${operation} failed: ${cause instanceof Error ? cause.message.split("\n")[0] : String(cause)}. Check the RPC and gas, then run again`,
         cause,
       }),
   });

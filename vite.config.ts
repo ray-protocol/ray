@@ -3,6 +3,15 @@ import { defineConfig } from "vite-plus";
 
 const VENDORED = [".agents/**", ".kiro/**", "contracts/**"];
 
+const READONLY_ALLOW = [
+  { from: "lib" as const, name: "Uint8Array" },
+  {
+    from: "package" as const,
+    package: "@stellar/stellar-sdk",
+    name: ["Keypair", "Transaction", "FeeBumpTransaction", "Operation"],
+  },
+];
+
 const THROWS_UNTIL_RESULT_SLICE = ["packages/x402/src/leg.ts", "packages/x402/src/wallet.ts"];
 
 export default defineConfig({
@@ -25,18 +34,7 @@ export default defineConfig({
       "typescript/consistent-type-assertions": ["error", { assertionStyle: "never" }],
       "typescript/prefer-readonly-parameter-types": [
         "error",
-        {
-          ignoreInferredTypes: true,
-          allow: [
-            { from: "lib", name: "Uint8Array" },
-            {
-              from: "package",
-              package: "@stellar/stellar-sdk",
-              name: ["Keypair", "Transaction", "FeeBumpTransaction"],
-            },
-            { from: "package", package: "better-result", name: ["Ok", "Err"] },
-          ],
-        },
+        { ignoreInferredTypes: true, allow: READONLY_ALLOW },
       ],
       "functional/no-class": "error",
       "functional/no-throw": "error",
@@ -65,6 +63,21 @@ export default defineConfig({
       {
         files: ["scripts/**", "spikes/**", "packages/*/bin/**"],
         rules: { "no-console": "off" },
+      },
+      {
+        files: ["packages/*/bin/**"],
+        rules: {
+          "typescript/prefer-readonly-parameter-types": [
+            "error",
+            {
+              ignoreInferredTypes: true,
+              allow: [
+                ...READONLY_ALLOW,
+                { from: "package" as const, package: "better-result", name: ["Ok", "Err"] },
+              ],
+            },
+          ],
+        },
       },
       {
         files: ["spikes/**"],

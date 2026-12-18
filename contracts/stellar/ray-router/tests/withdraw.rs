@@ -373,7 +373,28 @@ fn each_leg_sends_exactly_one_message_to_ray_factory_on_its_chain() {
             BytesN::from_array(&s.env, &[0; 32])
         );
         assert_eq!(message.min_finality_threshold, 2000);
+        assert_eq!(
+            message.message_body.iter().collect::<std::vec::Vec<u8>>(),
+            body_of_one_leg(1, leg)
+        );
     }
+}
+
+fn body_of_one_leg(index: u32, leg: Leg) -> std::vec::Vec<u8> {
+    let s = setup();
+    s.env.mock_all_auths();
+    s.router.withdraw(
+        &address(&s.env, SPIKE_OWNER),
+        &index,
+        &string(&s.env, SPIKE_OWNER),
+        &vec![&s.env, leg],
+    );
+    s.transmitter
+        .sent()
+        .get_unchecked(0)
+        .message_body
+        .iter()
+        .collect()
 }
 
 #[test]

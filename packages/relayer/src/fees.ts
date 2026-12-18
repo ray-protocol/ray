@@ -1,35 +1,38 @@
 import { Result, TaggedError } from "better-result";
 import { IRIS_SANDBOX } from "./testnet.ts";
 
-export class FastTransferFeeError extends TaggedError("FastTransferFeeError")<{
+export class IrisFeeRequestError extends TaggedError("IrisFeeRequestError")<{
   sourceDomain: number;
   destinationDomain: number;
   message: string;
   cause: unknown;
 }> {}
 
+export class NoFastTransferTierError extends TaggedError("NoFastTransferTierError")<{
+  sourceDomain: number;
+  destinationDomain: number;
+  answer: string;
+  message: string;
+}> {}
+
 type FeeTier = { readonly finalityThreshold: number; readonly minimumFee: number };
 
 const FAST_TRANSFER = 1000;
-const HUNDREDTHS_OF_A_BPS = 1_000_000n;
+const TEN_THOUSANDTHS_PER_BPS = 10_000;
+const PARTS_PER_TEN_THOUSANDTH_OF_A_BPS = 100_000_000n;
+const MAX_FEE_PERCENT_OF_QUOTE = 120n;
 
 export function maxFeeFor(amount: bigint, minimumFeeBps: number): bigint {
-  const fee = ceilDiv(amount * BigInt(Math.round(minimumFeeBps * 100)), HUNDREDTHS_OF_A_BPS);
-  return ceilDiv(fee * 6n, 5n);
+  const rate = BigInt(Math.round(minimumFeeBps * TEN_THOUSANDTHS_PER_BPS));
+  const fee = ceilDiv(amount * rate, PARTS_PER_TEN_THOUSANDTH_OF_A_BPS);
+  return ceilDiv(fee * MAX_FEE_PERCENT_OF_QUOTE, 100n);
 }
 
 export async function fastTransferFeeBps(
   fetch: (url: string) => Promise<Response>,
   sourceDomain: number,
   destinationDomain: number,
-): Promise<Result<number, FastTransferFeeError>> {
-  const failed = (cause: unknown) =>
-    new FastTransferFeeError({
-      sourceDomain,
-      destinationDomain,
-      message: `Circle Iris gave no Fast Transfer fee from domain ${sourceDomain} to ${destinationDomain}: ${String(cause)}`,
-      cause,
-    });
+): Promise<Result<number, IrisFeeRequestError | NoFastTransferTierError>> {
   const tiers = await Result.tryPromise({
     try: async () => {
       const response = await fetch(
@@ -38,15 +41,29 @@ export async function fastTransferFeeBps(
       const body: unknown = await response.json();
       return body;
     },
-    catch: failed,
+    catch: (cause) =>
+      new IrisFeeRequestError({
+        sourceDomain,
+        destinationDomain,
+        message: `Circle Iris didn't answer for the fee from domain ${sourceDomain} to ${destinationDomain}. Nothing was signed; run again`,
+        cause,
+      }),
   });
   return tiers.andThen((body) => {
     const fast = Array.isArray(body)
       ? body.filter(isFeeTier).find((tier) => tier.finalityThreshold === FAST_TRANSFER)
       : undefined;
-    return fast === undefined
-      ? Result.err(failed(JSON.stringify(body)))
-      : Result.ok(fast.minimumFee);
+    if (fast === undefined) {
+      return Result.err(
+        new NoFastTransferTierError({
+          sourceDomain,
+          destinationDomain,
+          answer: JSON.stringify(body),
+          message: `Circle Iris lists no Fast Transfer fee from domain ${sourceDomain} to ${destinationDomain}, so no max fee can be quoted. Nothing was signed`,
+        }),
+      );
+    }
+    return Result.ok(fast.minimumFee);
   });
 }
 

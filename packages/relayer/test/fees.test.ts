@@ -33,7 +33,7 @@ describe("fastTransferFeeBps", () => {
     const result = await fastTransferFeeBps(answer([BASE_SEPOLIA_TO_STELLAR[1]]), 6, 27);
 
     expect(result.isErr() && result.error).toMatchObject({
-      _tag: "FastTransferFeeError",
+      _tag: "NoFastTransferTierError",
       sourceDomain: 6,
       destinationDomain: 27,
     });

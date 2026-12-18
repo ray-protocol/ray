@@ -24,6 +24,12 @@ export type AttestationRequest = {
   readonly everyMs?: number;
 };
 
+export class IrisRequestError extends TaggedError("IrisRequestError")<{
+  url: string;
+  message: string;
+  cause: unknown;
+}> {}
+
 export class IrisTimeoutError extends TaggedError("IrisTimeoutError")<{
   sourceDomain: number;
   txHash: string;
@@ -32,7 +38,10 @@ export class IrisTimeoutError extends TaggedError("IrisTimeoutError")<{
   message: string;
 }> {}
 
-type Answer = { readonly http: number; readonly body: unknown };
+type Answer = {
+  readonly http: number;
+  readonly messages: ReadonlyArray<IrisMessage> | undefined;
+};
 
 type Poll =
   | { readonly status: "waiting"; readonly summary: string }
@@ -54,7 +63,10 @@ export async function waitForAttestation(
   const url = irisMessagesUrl(sourceDomain, txHash);
   const deadline = deps.now() + timeoutMs;
   for (;;) {
-    const poll = readAnswer(await ask(deps, url));
+    const asked = await ask(deps, url);
+    const poll = asked.isOk()
+      ? readAnswer(asked.value)
+      : Result.ok<Poll>({ status: "waiting", summary: asked.error.message });
     if (poll.isErr()) {
       return poll;
     }
@@ -76,22 +88,25 @@ export async function waitForAttestation(
   }
 }
 
-async function ask(deps: IrisDeps, url: string): Promise<Answer | undefined> {
-  const answer = await Result.tryPromise(async () => {
-    const response = await deps.fetch(url);
-    const body: unknown = await response.json().catch(() => undefined);
-    return { http: response.status, body };
+function ask(deps: IrisDeps, url: string): Promise<Result<Answer, IrisRequestError>> {
+  return Result.tryPromise({
+    try: async () => {
+      const response = await deps.fetch(url);
+      const text = await response.text();
+      return { http: response.status, messages: parseMessages(text) };
+    },
+    catch: (cause) =>
+      new IrisRequestError({
+        url,
+        message: `Circle Iris didn't answer ${url}: ${cause instanceof Error ? cause.message : String(cause)}`,
+        cause,
+      }),
   });
-  return answer.unwrapOr(undefined);
 }
 
-function readAnswer(answer: Answer | undefined): Result<Poll, MalformedCctpMessageError> {
-  if (answer === undefined) {
-    return Result.ok({ status: "waiting", summary: "a network error" });
-  }
-  const messages = irisMessages(answer.body);
-  if (answer.http !== 200 || messages === undefined || messages.length === 0) {
-    return Result.ok({ status: "waiting", summary: `HTTP ${answer.http}` });
+function readAnswer({ http, messages }: Answer): Result<Poll, MalformedCctpMessageError> {
+  if (http !== 200 || messages === undefined || messages.length === 0) {
+    return Result.ok({ status: "waiting", summary: `HTTP ${http}` });
   }
   if (!messages.every(isComplete)) {
     const pending = messages.find((m) => !isComplete(m));
@@ -101,6 +116,10 @@ function readAnswer(answer: Answer | undefined): Result<Poll, MalformedCctpMessa
     status: "attested" as const,
     messages: all,
   }));
+}
+
+function parseMessages(text: string): ReadonlyArray<IrisMessage> | undefined {
+  return Result.try(() => irisMessages(JSON.parse(text))).unwrapOr(undefined);
 }
 
 type IrisMessage = {

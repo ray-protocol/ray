@@ -33,6 +33,7 @@ export type StellarRpc = Pick<
   | "getAccount"
   | "getAccountEntry"
   | "getAssetBalance"
+  | "getTransaction"
   | "prepareTransaction"
   | "sendTransaction"
   | "pollTransaction"
@@ -50,7 +51,25 @@ export class StellarTransactionError extends TaggedError("StellarTransactionErro
   message: string;
 }> {}
 
+export class WithdrawalArgumentError extends TaggedError("WithdrawalArgumentError")<{
+  owner: string;
+  index: number;
+  message: string;
+  cause: unknown;
+}> {}
+
+export class TransactionXdrError extends TaggedError("TransactionXdrError")<{
+  message: string;
+  cause: unknown;
+}> {}
+
+export class AlreadyFeeBumpedError extends TaggedError("AlreadyFeeBumpedError")<{
+  hash: string;
+  message: string;
+}> {}
+
 export class FeeBumpError extends TaggedError("FeeBumpError")<{
+  feeSource: string;
   message: string;
   cause: unknown;
 }> {}
@@ -61,14 +80,27 @@ const RESEND_ATTEMPTS = 5;
 const RESEND_AFTER_MS = 2000;
 const USDC = new Asset("USDC", STELLAR_TESTNET.usdcIssuer);
 
-export function withdrawOperation({ owner, index, recipient, legs }: Withdrawal): xdr.Operation {
-  return new Contract(STELLAR_TESTNET.rayRouter).call(
-    "withdraw",
-    Address.fromString(owner).toScVal(),
-    nativeToScVal(index, { type: "u32" }),
-    nativeToScVal(recipient, { type: "string" }),
-    xdr.ScVal.scvVec(legs.map(legScVal)),
-  );
+export function withdrawOperation(
+  withdrawal: Withdrawal,
+): Result<xdr.Operation, WithdrawalArgumentError> {
+  const { owner, index, recipient, legs } = withdrawal;
+  return Result.try({
+    try: () =>
+      new Contract(STELLAR_TESTNET.rayRouter).call(
+        "withdraw",
+        Address.fromString(owner).toScVal(),
+        nativeToScVal(index, { type: "u32" }),
+        nativeToScVal(recipient, { type: "string" }),
+        xdr.ScVal.scvVec(legs.map(legScVal)),
+      ),
+    catch: (cause) =>
+      new WithdrawalArgumentError({
+        owner,
+        index,
+        message: `The Withdrawal for ${owner} #${index} can't be encoded for RayRouter: ${String(cause)}`,
+        cause,
+      }),
+  });
 }
 
 function legScVal({ domain, amount, maxFee }: Leg): xdr.ScVal {
@@ -88,66 +120,98 @@ function legScVal({ domain, amount, maxFee }: Leg): xdr.ScVal {
   ]);
 }
 
-export async function buildWithdrawal(
+export function buildWithdrawal(
   server: StellarRpc,
   withdrawal: Withdrawal,
-): Promise<Result<Transaction, StellarRpcError>> {
+): Promise<Result<Transaction, StellarRpcError | WithdrawalArgumentError>> {
   return Result.gen(async function* () {
-    const account = yield* Result.await(
-      call("getAccount", () => server.getAccount(withdrawal.owner)),
-    );
-    const unsigned = new TransactionBuilder(account, {
-      fee: BASE_FEE,
-      networkPassphrase: STELLAR_TESTNET.networkPassphrase,
-    })
-      .addOperation(withdrawOperation(withdrawal))
-      .setTimeout(QUOTE_SECONDS)
-      .build();
-    const prepared = yield* Result.await(
-      call("prepareTransaction", () => server.prepareTransaction(unsigned)),
-    );
+    const operation = yield* withdrawOperation(withdrawal);
+    const prepared = yield* Result.await(prepare(server, withdrawal.owner, operation));
     return Result.ok(prepared);
   });
 }
 
-export function signTransaction(transactionXdr: string, signer: Keypair): string {
-  const transaction = TransactionBuilder.fromXdr(transactionXdr, STELLAR_TESTNET.networkPassphrase);
-  transaction.sign(signer);
-  return transaction.toXDR();
+export function signTransaction(
+  transactionXdr: string,
+  keypair: Keypair,
+): Result<string, TransactionXdrError> {
+  return Result.try({
+    try: () => {
+      const transaction = TransactionBuilder.fromXdr(
+        transactionXdr,
+        STELLAR_TESTNET.networkPassphrase,
+      );
+      transaction.sign(keypair);
+      return transaction.toXDR();
+    },
+    catch: (cause) =>
+      new TransactionXdrError({
+        message: `The transaction to sign isn't a Stellar testnet transaction: ${String(cause)}`,
+        cause,
+      }),
+  });
 }
 
 export function feeBump(
   signedXdr: string,
   feeSource: Keypair,
-): Result<FeeBumpTransaction, FeeBumpError> {
-  const failed = (cause: unknown) =>
-    new FeeBumpError({
-      message: `Ray's fee account couldn't wrap the Owner's transaction in a fee-bump transaction: ${String(cause)}`,
-      cause,
+): Result<FeeBumpTransaction, TransactionXdrError | AlreadyFeeBumpedError | FeeBumpError> {
+  return Result.gen(function* () {
+    const inner = yield* Result.try({
+      try: () => TransactionBuilder.fromXdr(signedXdr, STELLAR_TESTNET.networkPassphrase),
+      catch: (cause) =>
+        new TransactionXdrError({
+          message: `The Owner's signed transaction isn't valid Stellar testnet XDR: ${String(cause)}`,
+          cause,
+        }),
     });
-  return Result.try({
-    try: () => TransactionBuilder.fromXdr(signedXdr, STELLAR_TESTNET.networkPassphrase),
-    catch: failed,
-  }).andThen((inner) =>
-    !("innerTransaction" in inner)
-      ? Result.try({
-          try: () => {
-            const bumped = TransactionBuilder.buildFeeBumpTransaction(
-              feeSource,
-              BASE_FEE,
-              inner,
-              STELLAR_TESTNET.networkPassphrase,
-            );
-            bumped.sign(feeSource);
-            return bumped;
-          },
-          catch: failed,
-        })
-      : Result.err(failed("it is already a fee-bump transaction")),
-  );
+    if ("innerTransaction" in inner) {
+      return Result.err(
+        new AlreadyFeeBumpedError({
+          hash: Buffer.from(inner.hash()).toString("hex"),
+          message: `Transaction ${Buffer.from(inner.hash()).toString("hex")} is already a fee-bump transaction, so Ray can't wrap it again`,
+        }),
+      );
+    }
+    const bumped = yield* Result.try({
+      try: () => {
+        const transaction = TransactionBuilder.buildFeeBumpTransaction(
+          feeSource,
+          BASE_FEE,
+          inner,
+          STELLAR_TESTNET.networkPassphrase,
+        );
+        transaction.sign(feeSource);
+        return transaction;
+      },
+      catch: (cause) =>
+        new FeeBumpError({
+          feeSource: feeSource.publicKey(),
+          message: `Ray's fee account ${feeSource.publicKey()} couldn't fee-bump the Owner's transaction: ${String(cause)}`,
+          cause,
+        }),
+    });
+    return Result.ok(bumped);
+  });
 }
 
-export async function submit(
+export function findTransaction(
+  server: StellarRpc,
+  hash: string,
+): Promise<Result<Submitted | undefined, StellarRpcError | StellarTransactionError>> {
+  return Result.gen(async function* () {
+    const found = yield* Result.await(call("getTransaction", () => server.getTransaction(hash)));
+    if (found.status === rpc.Api.GetTransactionStatus.NOT_FOUND) {
+      return Result.ok(undefined);
+    }
+    if (found.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
+      return Result.err(failedOnChain(hash, found.status));
+    }
+    return Result.ok({ hash, ledger: found.ledger });
+  });
+}
+
+export function submit(
   server: StellarRpc,
   transaction: Transaction | FeeBumpTransaction,
 ): Promise<Result<Submitted, StellarRpcError | StellarTransactionError>> {
@@ -166,50 +230,36 @@ export async function submit(
         new StellarTransactionError({
           hash: sent.hash,
           status: sent.status,
-          message: `Stellar refused ${sent.hash} with ${sent.status}: ${sent.errorResult?.toXDR("base64") ?? "no result"}`,
+          message: `Stellar refused ${sent.hash} with ${sent.status} (${sent.errorResult?.toXDR("base64") ?? "no result"}). Nothing was applied`,
         }),
       );
     }
-    const got = yield* Result.await(
+    const confirmed = yield* Result.await(
       call("pollTransaction", () => server.pollTransaction(sent.hash, { attempts: POLL_ATTEMPTS })),
     );
-    if (got.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
-      return Result.err(
-        new StellarTransactionError({
-          hash: sent.hash,
-          status: got.status,
-          message: `Stellar transaction ${sent.hash} ended ${got.status}. Look it up before sending it again`,
-        }),
-      );
+    if (confirmed.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
+      return Result.err(failedOnChain(sent.hash, confirmed.status));
     }
-    return Result.ok({ hash: sent.hash, ledger: got.ledger });
+    return Result.ok({ hash: sent.hash, ledger: confirmed.ledger });
   });
 }
 
-export async function mintAndForward(
+export function mintAndForward(
   server: StellarRpc,
   feeSource: Keypair,
   burn: AttestedMessage,
 ): Promise<Result<Submitted, StellarRpcError | StellarTransactionError>> {
   return Result.gen(async function* () {
-    const account = yield* Result.await(
-      call("getAccount", () => server.getAccount(feeSource.publicKey())),
-    );
-    const unsigned = new TransactionBuilder(account, {
-      fee: BASE_FEE,
-      networkPassphrase: STELLAR_TESTNET.networkPassphrase,
-    })
-      .addOperation(
+    const prepared = yield* Result.await(
+      prepare(
+        server,
+        feeSource.publicKey(),
         new Contract(STELLAR_TESTNET.cctpForwarder).call(
           "mint_and_forward",
           xdr.ScVal.scvBytes(Buffer.from(hexToBytes(burn.message))),
           xdr.ScVal.scvBytes(Buffer.from(hexToBytes(burn.attestation))),
         ),
-      )
-      .setTimeout(QUOTE_SECONDS)
-      .build();
-    const prepared = yield* Result.await(
-      call("prepareTransaction", () => server.prepareTransaction(unsigned)),
+      ),
     );
     prepared.sign(feeSource);
     const minted = yield* Result.await(submit(server, prepared));
@@ -242,13 +292,42 @@ export async function usdcBalance(
   );
 }
 
+function prepare(
+  server: StellarRpc,
+  source: string,
+  operation: xdr.Operation,
+): Promise<Result<Transaction, StellarRpcError>> {
+  return Result.gen(async function* () {
+    const account = yield* Result.await(call("getAccount", () => server.getAccount(source)));
+    const unsigned = new TransactionBuilder(account, {
+      fee: BASE_FEE,
+      networkPassphrase: STELLAR_TESTNET.networkPassphrase,
+    })
+      .addOperation(operation)
+      .setTimeout(QUOTE_SECONDS)
+      .build();
+    const prepared = yield* Result.await(
+      call("prepareTransaction", () => server.prepareTransaction(unsigned)),
+    );
+    return Result.ok(prepared);
+  });
+}
+
+function failedOnChain(hash: string, status: string): StellarTransactionError {
+  return new StellarTransactionError({
+    hash,
+    status,
+    message: `Stellar transaction ${hash} ended ${status}. Look it up on an explorer before sending it again`,
+  });
+}
+
 function call<T>(operation: string, run: () => Promise<T>): Promise<Result<T, StellarRpcError>> {
   return Result.tryPromise({
     try: run,
     catch: (cause) =>
       new StellarRpcError({
         operation,
-        message: `Stellar RPC ${operation} failed: ${cause instanceof Error ? cause.message : String(cause)}`,
+        message: `Stellar RPC ${operation} failed: ${cause instanceof Error ? cause.message : String(cause)}. A simulation failure means nothing was sent; a network failure is safe to retry`,
         cause,
       }),
   });

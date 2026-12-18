@@ -19,8 +19,10 @@ The script:
 
 1. checks that the Receiving address holds at least 1 USDC on Base Sepolia, and that a G… or M… recipient has a USDC trustline;
 2. reads the Fast Transfer fee from Iris and builds the unsigned `RayRouter.withdraw` transaction, with a 5-minute limit;
-3. has the Owner sign it, then fee-bumps and submits it from Ray's fee account, and checks that the Owner's XLM balance didn't change;
+3. has the Owner sign it, then fee-bumps and submits it from Ray's fee account;
 4. polls Iris for the message from Stellar and calls `receiveMessage` on Base Sepolia;
 5. polls Iris for the burn and calls `mint_and_forward` on Stellar.
 
-`--index`, `--amount` (USDC subunits, 6 decimals) and `--recipient` (G…, C… or M…) change the defaults. The script saves after every step to `results/withdrawal.json`, or the file named by `--out`, and resumes from there when run again.
+It exits with an error if the Leg failed or if the Owner's XLM balance changed.
+
+`--index`, `--amount` (USDC subunits, 6 decimals) and `--recipient` (G…, C… or M…) change the defaults. The script saves after every step to `results/withdrawal.json`, or the file named by `--out` (relative to this folder), and resumes from there when run again. It saves the fee-bumped transaction before sending it, so a rerun looks that transaction up instead of sending a second Withdrawal. The file of a live run is committed as evidence.

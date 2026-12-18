@@ -23,7 +23,7 @@ const ownersTransaction = () =>
         index: 0,
         recipient: owner.publicKey(),
         legs: [{ domain: 6, amount: 1_000_000n, maxFee: 156n }],
-      }),
+      }).unwrap(),
     )
     .setTimeout(300)
     .build()
@@ -45,13 +45,26 @@ describe("withdrawOperation", () => {
       "withdraw",
       ...STELLAR_CLI_ARGS.map((arg) => xdr.ScVal.fromXDR(arg, "base64")),
     );
-    expect(operation.toXDR("base64")).toBe(cliOperation.toXDR("base64"));
+    expect(operation.isOk() && operation.value.toXDR("base64")).toBe(cliOperation.toXDR("base64"));
+  });
+});
+
+describe("withdrawOperation", () => {
+  it("refuses an Owner that isn't a Stellar address", () => {
+    const result = withdrawOperation({
+      owner: "0xe807138d58d3fdD0fF9Fab6bcf0751bB291878FB",
+      index: 0,
+      recipient: owner.publicKey(),
+      legs: [],
+    });
+
+    expect(result.isErr() && result.error._tag).toBe("WithdrawalArgumentError");
   });
 });
 
 describe("feeBump", () => {
   it("wraps the Owner's signed transaction unchanged, with Ray's fee account paying", () => {
-    const signed = signTransaction(ownersTransaction(), owner);
+    const signed = signTransaction(ownersTransaction(), owner).unwrap();
 
     const result = feeBump(signed, relayer);
 
@@ -69,11 +82,11 @@ describe("feeBump", () => {
   });
 
   it("refuses to wrap a transaction that is already a fee-bump", () => {
-    const signed = signTransaction(ownersTransaction(), owner);
-    const once = feeBump(signed, relayer);
+    const signed = signTransaction(ownersTransaction(), owner).unwrap();
+    const once = feeBump(signed, relayer).unwrap();
 
-    const result = feeBump(once.isOk() ? once.value.toXDR() : "", relayer);
+    const result = feeBump(once.toXDR(), relayer);
 
-    expect(result.isErr() && result.error._tag).toBe("FeeBumpError");
+    expect(result.isErr() && result.error._tag).toBe("AlreadyFeeBumpedError");
   });
 });
