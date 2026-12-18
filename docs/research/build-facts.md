@@ -132,11 +132,13 @@ Run on Dec 18, 2026 with [spikes/day-1](../../spikes/day-1). Raw output is in `s
 
 Deployed on Dec 18, 2026 for [issue #8](https://github.com/ray-protocol/ray/issues/8), from commit `2eca763`. Each address was read back from its chain after the deploy.
 
-| Contract     | Chain           | Address                                                                                                                                                                 | Transaction                                                                                                                    |
-| ------------ | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `RayRouter`  | Stellar testnet | [`CD4MVQGHHMAZZU5LVBJCVXGZDM34K4XDGSV6MSZ2YXQ3KDA5R5ZIPTTA`](https://stellar.expert/explorer/testnet/contract/CD4MVQGHHMAZZU5LVBJCVXGZDM34K4XDGSV6MSZ2YXQ3KDA5R5ZIPTTA) | [`359b8fa2…1aef`](https://stellar.expert/explorer/testnet/tx/359b8fa241e7ae1248dc1ace5fb7331cbe605b1c11820ed7e5b91e99ad1f1aef) |
-| `RayFactory` | Base Sepolia    | [`0x79aD1053391E3aDff27206E4dF113AdBfbf166D3`](https://sepolia.basescan.org/address/0x79aD1053391E3aDff27206E4dF113AdBfbf166D3)                                         | [`0x0fef411d…7f99`](https://sepolia.basescan.org/tx/0x0fef411d1dea6b4b2290d1a558cfa8a927bff357b1ba4cd0815fcf9c6ad77f99)        |
-| `RayAccount` | Base Sepolia    | [`0x987C3C47f5DDd3D9cf677f2A9210A5E7bC4b157a`](https://sepolia.basescan.org/address/0x987C3C47f5DDd3D9cf677f2A9210A5E7bC4b157a)                                         | Same as `RayFactory`, which deploys it                                                                                         |
+| Contract     | Chain            | Address                                                                                                                                                                 | Transaction                                                                                                                    |
+| ------------ | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `RayRouter`  | Stellar testnet  | [`CD4MVQGHHMAZZU5LVBJCVXGZDM34K4XDGSV6MSZ2YXQ3KDA5R5ZIPTTA`](https://stellar.expert/explorer/testnet/contract/CD4MVQGHHMAZZU5LVBJCVXGZDM34K4XDGSV6MSZ2YXQ3KDA5R5ZIPTTA) | [`359b8fa2…1aef`](https://stellar.expert/explorer/testnet/tx/359b8fa241e7ae1248dc1ace5fb7331cbe605b1c11820ed7e5b91e99ad1f1aef) |
+| `RayFactory` | Base Sepolia     | [`0x79aD1053391E3aDff27206E4dF113AdBfbf166D3`](https://sepolia.basescan.org/address/0x79aD1053391E3aDff27206E4dF113AdBfbf166D3)                                         | [`0x0fef411d…7f99`](https://sepolia.basescan.org/tx/0x0fef411d1dea6b4b2290d1a558cfa8a927bff357b1ba4cd0815fcf9c6ad77f99)        |
+| `RayAccount` | Base Sepolia     | [`0x987C3C47f5DDd3D9cf677f2A9210A5E7bC4b157a`](https://sepolia.basescan.org/address/0x987C3C47f5DDd3D9cf677f2A9210A5E7bC4b157a)                                         | Same as `RayFactory`, which deploys it                                                                                         |
+| `RayFactory` | Arbitrum Sepolia | [`0x79aD1053391E3aDff27206E4dF113AdBfbf166D3`](https://sepolia.arbiscan.io/address/0x79aD1053391E3aDff27206E4dF113AdBfbf166D3)                                          | [`0xf34f6192…fc86`](https://sepolia.arbiscan.io/tx/0xf34f6192f2530411de4b91583e42a8329e115b5ff41cae7c60c5d93b32adfc86)         |
+| `RayFactory` | Arc testnet      | [`0x79aD1053391E3aDff27206E4dF113AdBfbf166D3`](https://testnet.arcscan.app/address/0x79aD1053391E3aDff27206E4dF113AdBfbf166D3)                                          | [`0x0151c985…d11e`](https://testnet.arcscan.app/tx/0x0151c9850ce2041a91f133e3275787a01190ad4b5a492ccaa931f5aeb178d11e)         |
 
 - `RayRouter` was deployed by `GBHIIKBWTOTNFFBMZLRY7MT7OOXQWUAEZSXK5QX7TUVZKECXHSVVDSGF` with salt 0 ([ADR 0008](../adr/0008-rayrouter-id-is-fixed-before-rayfactory-is-built.md)):
   ```sh
@@ -154,6 +156,7 @@ Deployed on Dec 18, 2026 for [issue #8](https://github.com/ray-protocol/ray/issu
   forge script script/DeployRayFactory.s.sol --rpc-url https://sepolia.base.org --private-key "$KEY" --broadcast
   ```
   `predict(spike Owner, 0)` on chain returns `0xe807138d58d3fdD0fF9Fab6bcf0751bB291878FB`, the Receiving address in `test-vectors.json`.
+- For [issue #9](https://github.com/ray-protocol/ray/issues/9), the same script deployed `RayFactory` on Arbitrum Sepolia and Arc testnet on Dec 18, 2026, from the same build, with the `--rpc-url` of each chain. On all three chains its code hash is `0x7c884d19…c397`, and `predict(spike Owner, 0)` returns `0xe807138d…78FB`.
 
 ## First Withdrawal
 
@@ -191,3 +194,39 @@ Run on Dec 18, 2026 for [issue #4](https://github.com/ray-protocol/ray/issues/4)
 | Base Sepolia     | 73,548,557  | 102,840 | [`0xce9ad634…174d`](https://sepolia.basescan.org/tx/0xce9ad634829d022b370b7bf7dfbfcf810bb33aefba9b4d0126e6e2144057174d) |
 | Arbitrum Sepolia | 338,847,952 | 102,840 | [`0x517aa87c…6beb`](https://sepolia.arbiscan.io/tx/0x517aa87ccdb0a7d23f3ee1672dcbf21933c2ff41b1b17d1620d6e9acab1b6beb)  |
 | Arc testnet      | 78,047,384  | 116,641 | [`0xa3b75ddc…15a1f`](https://testnet.arcscan.app/tx/0xa3b75ddc4def6b751a6504772295c878540cddc9f59860ea328b3770b1715a1f) |
+
+## Withdrawals from all three chains
+
+Run on Dec 18, 2026 for [issue #9](https://github.com/ray-protocol/ray/issues/9) with `vp run withdraw` in [packages/relayer](../../packages/relayer). The saved runs are in [`results/three-chains.json`](../../packages/relayer/results/three-chains.json) and [`results/partly-done.json`](../../packages/relayer/results/partly-done.json). Every hash below was read back from its chain after the runs.
+
+- Owner `GAR6BU7E…A3PP`, Unified Wallet 0, recipient the Owner. The Receiving address `0xe807138d…78FB` was funded with 5 USDC on each chain by a plain transfer from the day-1 check 4 Buyer.
+- Iris attested the three messages of each `withdraw` together, one per destination domain, at `finalityThresholdExecuted` 2000.
+- Fast Transfer fees charged: 1.3 bps on Base Sepolia and Arbitrum Sepolia (390 subunits on 3 USDC, 260 on 2 USDC), and 0 on Arc testnet.
+- **The Owner paid no XLM fee.** Its balance was 99,998,906,790 stroops before and after both runs.
+
+**Run 1: Done.** Three Legs of 3 USDC each. The recipient's USDC went from 209,972,700 to 299,964,900 Stellar subunits: `(3,000,000 − 390) × 10` twice, plus `3,000,000 × 10` from Arc.
+
+| Step                                             | Transaction                                                                                                                    |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| Stellar `RayRouter.withdraw` (fee-bump)          | [`a6803861…52e8`](https://stellar.expert/explorer/testnet/tx/a6803861e77ad7ded3b71af50d6816467b486b3e6ace8a3f9280490afa2552e8) |
+| Base Sepolia `receiveMessage`, Leg burned        | [`0xe839236c…be05`](https://sepolia.basescan.org/tx/0xe839236cc7c43ebfb26f0226334fd447df663ab5756f72c76714a82607febe05)        |
+| Arbitrum Sepolia `receiveMessage`, Leg burned    | [`0xd7f793cd…643f`](https://sepolia.arbiscan.io/tx/0xd7f793cd417159a65d64fb172809c4cfdc613ba5ee0160792cf5d86cb1cc643f)         |
+| Arc testnet `receiveMessage`, Leg burned         | [`0x6231deb8…8a03`](https://testnet.arcscan.app/tx/0x6231deb87fa52e7affafd8a5f34055d0500ca8ad0efe1942c22d1dd816118a03)         |
+| Stellar `mint_and_forward`, Base Sepolia Leg     | [`f95e8c0d…c1bc`](https://stellar.expert/explorer/testnet/tx/f95e8c0db5880c0916d3ecf0fca2ee3e7fe909277aa248f072facf2d6ef8c1bc) |
+| Stellar `mint_and_forward`, Arbitrum Sepolia Leg | [`f491b787…cc17`](https://stellar.expert/explorer/testnet/tx/f491b787a0c8005d5024b80b5317c9ad625c2de0330f9a71502219ca3c77cc17) |
+| Stellar `mint_and_forward`, Arc testnet Leg      | [`b1f448d8…cb39`](https://stellar.expert/explorer/testnet/tx/b1f448d8443ee61d7ece96a8e738149818dc9377223acc733596aa0c1e0dcb39) |
+
+**Run 2: Partly done.** Each chain then held 2 USDC. The Base Sepolia and Arbitrum Sepolia Legs took the whole 2 USDC, and the Arc testnet Leg asked for 3 USDC.
+
+- The two 2 USDC Legs arrived: the recipient's USDC went from 299,964,900 to 339,959,700, which is `(2,000,000 − 260) × 10` twice.
+- On Arc, `receiveMessage` succeeded and `RayAccount` logged `LegFailed(3000000, 2000000)`. The Receiving address still holds 2,000,000 there, and 0 on the other two chains.
+- `usedNonces(0x577d71b7…bb94)` on Arc is 1. Calling `receiveMessage` again with the same message and attestation reverts with `Nonce already used`, so the failed Leg's approval can't move money later.
+
+| Step                                             | Transaction                                                                                                                    |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| Stellar `RayRouter.withdraw` (fee-bump)          | [`a9feafc6…97af`](https://stellar.expert/explorer/testnet/tx/a9feafc63cfab62c680e78c95c624b68422cb3f6a03dff91e6ce7dac260697af) |
+| Base Sepolia `receiveMessage`, Leg burned        | [`0x03ec79c6…3278`](https://sepolia.basescan.org/tx/0x03ec79c64cb5497d2ba9fa2bd6ae406ec8983fabc0e681bc6a76591769053278)        |
+| Arbitrum Sepolia `receiveMessage`, Leg burned    | [`0x1aa7a994…33d8`](https://sepolia.arbiscan.io/tx/0x1aa7a9941904c173e625988144236f536b944f46473788107fc16d823e9a33d8)         |
+| Arc testnet `receiveMessage`, Leg failed         | [`0xbfb1386c…af5f`](https://testnet.arcscan.app/tx/0xbfb1386cf91ba20a1c2a867d99233a2ea4122d99b73103bdbab851a35147af5f)         |
+| Stellar `mint_and_forward`, Base Sepolia Leg     | [`371536e8…8ad6`](https://stellar.expert/explorer/testnet/tx/371536e8000d412da9f2c6039f50ff99296484ea555d3f26afcbd52231b18ad6) |
+| Stellar `mint_and_forward`, Arbitrum Sepolia Leg | [`18c13cbf…795d`](https://stellar.expert/explorer/testnet/tx/18c13cbf81a97ee25482c47b941979e7324cee447a9f329d09238c285591795d) |
