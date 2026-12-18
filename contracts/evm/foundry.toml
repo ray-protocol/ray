@@ -6,7 +6,7 @@ src = "src"
 test = "test"
 script = "script"
 out = "out"
-libs = ["lib"]
+libs = ["dependencies"]
 solc_version = "0.8.39"
 evm_version = "cancun"
 optimizer = true
@@ -15,10 +15,20 @@ via_ir = false
 bytecode_hash = "none"
 cbor_metadata = false
 remappings = [
-  "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
-  "forge-std/=lib/forge-std/src/",
+  "@openzeppelin/contracts/=dependencies/@openzeppelin-contracts-5.7.0/",
+  "forge-std/=dependencies/forge-std-1.18.0/src/",
 ]
 fs_permissions = [{ access = "read", path = "../../test-vectors.json" }]
 
 [fuzz]
 runs = 1000
+
+# Solidity dependencies come from Soldeer, pinned by soldeer.lock: `forge soldeer install`.
+# The remappings above are written by hand, so Soldeer must not rewrite them.
+[soldeer]
+remappings_generate = false
+recursive_deps = false
+
+[dependencies]
+forge-std = "1.18.0"
+"@openzeppelin-contracts" = "5.7.0"

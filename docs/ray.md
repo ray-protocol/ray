@@ -66,7 +66,7 @@ address   = CREATE2(RayFactory, salt = bytes32(walletId), init code = ERC-1167 c
 | Facilitator | Ray infra | Stock `@x402/core` EVM facilitator for USDC on every Ray chain. Needs an API key, and settles only to Receiving addresses of that key's Owner. Pays the gas |
 | `RayRouter` | Stellar | Ray's Soroban contract. Checks the Owner's approval and the recipient, then sends one Circle message per Leg. No admin, no upgrade |
 | `RayFactory` | Each EVM chain | Receives Circle messages from `RayRouter`, deploys Receiving addresses, and tells them to burn. No admin |
-| `RayAccount` | Each EVM chain | The Receiving address. Holds USDC and only burns it to Stellar through CCTP when `RayFactory` says so. No admin |
+| `RayAccount` | Each EVM chain | The code behind every Receiving address, each a minimal clone of it. Holds USDC and only burns it to Stellar through CCTP when `RayFactory` says so. No admin |
 | Relayer | Ray infra | Quotes, fee-bumps and sends the Owner's transaction, polls Circle Iris, delivers each message, calls `mint_and_forward`, pays gas. Can't move funds on its own |
 | Circle CCTP V2 + Iris | Circle | Carries messages from Stellar, burns USDC on EVM, attests, and mints on Stellar through `CctpForwarder` |
 

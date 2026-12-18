@@ -21,7 +21,7 @@ _Avoid_: Signer, admin, passkey
 ### Money
 
 **Unified Wallet**:
-One receiving identity of a **Seller**, with its own **Receiving address**. Buyers on every supported chain pay into it, and only its **Owner** can move what it holds. It has no key of its own.
+One receiving identity of a **Seller**, with its own **Receiving address**. Buyers on every supported chain pay into it, and only its **Owner** can move what it holds. It has no key of its own. Each Owner numbers its Unified Wallets 0, 1, 2, …, and that number fixes the **Wallet ID**. Code calls the number `index`.
 _Avoid_: Agent, account, vault
 
 **Wallet ID**:

@@ -4,6 +4,7 @@ node_modules/
 # Foundry
 contracts/evm/out/
 contracts/evm/cache/
+contracts/evm/dependencies/
 
 # Cargo
 contracts/stellar/target/

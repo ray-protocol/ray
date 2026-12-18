@@ -1,0 +1,15 @@
+version = 2
+
+[[dependencies]]
+name = "@openzeppelin-contracts"
+version = "5.7.0"
+url = "https://soldeer-revisions.s3.amazonaws.com/@openzeppelin-contracts/5_7_0_29-07-2026_19:34:46_contracts.zip"
+checksum = "fe08a24bc34334b2976c6ad69a0d74bdfa63de8a5c8528579060f25a11fb5cd5"
+integrity = "3e13bc4d96bdef6e35f6b1e0dc0e455843a958edc597750dff20ca50295b767d"
+
+[[dependencies]]
+name = "forge-std"
+version = "1.18.0"
+url = "https://soldeer-revisions.s3.amazonaws.com/forge-std/1_18_0_14-12-2026_20:51:45_forge-std-1.18.zip"
+checksum = "2432e6fee81347bbd18b9089b3ba336c443f60bfc526a1c51c3422f085c4a763"
+integrity = "aeb2164c8562f25f09dcb65f8eb1f9a6b4319efc3e8012969d6c79cc0e11ed39"
