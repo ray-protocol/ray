@@ -1,6 +1,3 @@
-# Every setting that reaches the bytecode is pinned here. RayFactory must have the same
-# bytecode, and so the same address, on every chain, because every Receiving address
-# depends on it. Changing any of these moves every Receiving address.
 [profile.default]
 src = "src"
 test = "test"
@@ -23,8 +20,6 @@ fs_permissions = [{ access = "read", path = "../../test-vectors.json" }]
 [fuzz]
 runs = 1000
 
-# Solidity dependencies come from Soldeer, pinned by soldeer.lock: `forge soldeer install`.
-# The remappings above are written by hand, so Soldeer must not rewrite them.
 [soldeer]
 remappings_generate = false
 recursive_deps = false

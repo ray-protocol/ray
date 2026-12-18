@@ -7,7 +7,8 @@
   ],
   "scripts": {
     "typecheck": "tsc",
-    "test": "npm test --workspaces",
+    "test": "node --test 'scripts/**/*.test.ts' && npm test --workspaces",
+    "lint:comments": "node scripts/comments.ts",
     "test-vectors": "node scripts/test-vectors.ts"
   },
   "engines": {

@@ -8,8 +8,6 @@ publish = false
 crate-type = ["lib", "cdylib"]
 
 [dependencies]
-# hazmat-address gives Address::to_payload, to read the Owner's ed25519 key. Ray uses that key
-# only to name the Owner's Unified Wallets, never to check a signature; owner.require_auth() does that.
 soroban-sdk = { workspace = true, features = ["hazmat-address"] }
 
 [dev-dependencies]

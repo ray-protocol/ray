@@ -21,6 +21,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      - run: npm run lint:comments
       - run: npm test
       - name: test-vectors.json is what the SDK generates
         run: npm run test-vectors && git diff --exit-code test-vectors.json

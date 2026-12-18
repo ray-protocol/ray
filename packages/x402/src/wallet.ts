@@ -3,13 +3,8 @@ import { StrKey } from "@stellar/stellar-base";
 import { concat, getContractAddress, keccak256, numberToBytes, pad, stringToBytes, type Address } from "viem";
 import { RAY_ACCOUNT, RAY_FACTORY } from "./deployment.ts";
 
-/**
- * The public ID of a Unified Wallet: `ray_` plus 32 lowercase base32 characters (RFC 4648) that
- * encode the 16-byte walletId followed by a 4-byte checksum, the first 4 bytes of keccak256(walletId).
- */
 export type WalletId = `ray_${string}`;
 
-/** Thrown when a string is not a well-formed Wallet ID. */
 export class WalletIdError extends Error {
   override name = "WalletIdError";
 }
@@ -19,18 +14,10 @@ const BODY = /^[a-z2-7]{32}$/;
 const WALLET_ID_TAG = stringToBytes("ray.wallet.v1");
 const MAX_INDEX = 0xffff_ffff;
 
-// ERC-1167 minimal clone init code, the code RayFactory deploys at every Receiving address.
-const CLONE_INIT_CODE = concat(["0x3d602d80600a3d3981f3363d3d373d3d3d363d73", RAY_ACCOUNT, "0x5af43d82803e903d91602b57fd5bf3"]);
-const CLONE_INIT_CODE_HASH = keccak256(CLONE_INIT_CODE);
+const EIP1167_CLONE_INIT_CODE_HASH = keccak256(
+  concat(["0x3d602d80600a3d3981f3363d3d373d3d3d363d73", RAY_ACCOUNT, "0x5af43d82803e903d91602b57fd5bf3"]),
+);
 
-/**
- * The Wallet ID of the Owner's Unified Wallet number `index`. Computed offline.
- *
- * @param owner The Owner's G… Stellar address.
- * @param index The Unified Wallet's number, an integer from 0 to 4294967295.
- * @throws {TypeError} If `owner` isn't a G… address.
- * @throws {RangeError} If `index` isn't an integer from 0 to 4294967295.
- */
 export function walletId(owner: string, index: number): WalletId {
   if (!StrKey.isValidEd25519PublicKey(owner)) {
     throw new TypeError(`The Owner must be a G… Stellar address, got "${owner}"`);
@@ -43,17 +30,12 @@ export function walletId(owner: string, index: number): WalletId {
   return `${PREFIX}${base32nopad.encode(concat([walletIdBytes, checksum(walletIdBytes)])).toLowerCase()}`;
 }
 
-/**
- * The Receiving address that a Wallet ID fixes, the same on every Ray chain. Computed offline.
- *
- * @throws {WalletIdError} If the Wallet ID has a wrong prefix, length, character or checksum.
- */
 export function receivingAddress(walletId: string): Address {
   return getContractAddress({
     opcode: "CREATE2",
     from: RAY_FACTORY,
     salt: pad(decodeWalletId(walletId), { dir: "right", size: 32 }),
-    bytecodeHash: CLONE_INIT_CODE_HASH,
+    bytecodeHash: EIP1167_CLONE_INIT_CODE_HASH,
   });
 }
 

@@ -5,7 +5,6 @@ import {Test} from "forge-std/Test.sol";
 import {RayFactory} from "../src/RayFactory.sol";
 import {RayFactoryDeployment} from "../script/DeployRayFactory.s.sol";
 
-/// One entry of `.wallets` in test-vectors.json. vm.parseJson needs the fields in alphabetical order.
 struct VectorWallet {
     uint256 index;
     string owner;
@@ -23,8 +22,6 @@ contract RayFactoryTest is Test {
         factory = RayFactoryDeployment.deploy();
     }
 
-    /// The SDK computes Receiving addresses offline from these two addresses, so they pin
-    /// RayFactory's bytecode and the compiler settings in foundry.toml.
     function test_FactoryAndRayAccountSitAtTheAddressesInTheSharedVectors() public view {
         string memory vectors = vm.readFile(VECTORS);
 
@@ -54,14 +51,11 @@ contract RayFactoryTest is Test {
 
         address receivingAddress = factory.deploy(owner, 0);
 
-        assertEq(receivingAddress, predicted);
-        // ERC-1167 minimal proxy runtime code, from the EIP.
-        assertEq(
-            receivingAddress.code,
-            abi.encodePacked(
-                hex"363d3d373d3d3d363d73", factory.ACCOUNT_IMPLEMENTATION(), hex"5af43d82803e903d91602b57fd5bf3"
-            )
+        bytes memory eip1167Runtime = abi.encodePacked(
+            hex"363d3d373d3d3d363d73", factory.ACCOUNT_IMPLEMENTATION(), hex"5af43d82803e903d91602b57fd5bf3"
         );
+        assertEq(receivingAddress, predicted);
+        assertEq(receivingAddress.code, eip1167Runtime);
     }
 
     function test_SecondDeployOfTheSameOwnerAndNumberReturnsTheSameAddress() public {

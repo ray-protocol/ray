@@ -51,7 +51,7 @@ Wallet ID = "ray_" + lowercase base32 (RFC 4648, no padding) of walletId ‖ che
 address   = CREATE2(RayFactory, salt = bytes32(walletId), init code = ERC-1167 clone of RayAccount)
 ```
 
-- `RayFactory` is deployed through the CREATE2 deployer `0x4e59b448…4956C` with salt 0, so its address is the same on every chain. Its constructor deploys the one `RayAccount` that every Receiving address clones, so the SDK needs only the factory's address and the Wallet ID to compute a Receiving address offline.
+- `RayFactory` is deployed through the CREATE2 deployer `0x4e59b448…4956C` with salt 0, so its address is the same on every chain. Its constructor deploys the one `RayAccount` that every Receiving address clones, so the SDK needs only the factory's address and the Wallet ID to compute a Receiving address offline ([ADR 0005](adr/0005-rayfactory-address-is-pinned-by-its-bytecode.md)). The Wallet ID format is [ADR 0004](adr/0004-wallet-id-is-lowercase-base32-with-a-keccak-checksum.md).
 - [`test-vectors.json`](../test-vectors.json) holds worked cases. The SDK and `RayFactory.predict` check every Wallet ID and Receiving address in it, and the Rust code checks every Owner key.
 - The Receiving address stores nothing. It obeys only `RayFactory`, and the factory finds it from the `owner` and `index` in a message that Circle has attested. A Receiving address can therefore only be moved by its own Owner.
 - Anyone can deploy a Receiving address; the result is the same. The factory deploys it the first time a Withdrawal reaches that chain, in the same transaction.

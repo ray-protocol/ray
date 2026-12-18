@@ -3,24 +3,22 @@ import { describe, it } from "node:test";
 import { receivingAddress, walletId, WalletIdError } from "../src/index.ts";
 import vectors from "../../../test-vectors.json" with { type: "json" };
 
-// Worked by hand with `cast keccak`, `cast compute-address`, `cast create2` and Python's base32,
-// independent of the SDK. The Owner is the day-1 spike account.
 const SPIKE_OWNER = "GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP";
 const SPIKE_WALLET_ID = "ray_rdh2aj4khsfpktd6epzdntgfszuklo5a";
 const SPIKE_RECEIVING_ADDRESS = "0xb75fCE01cDE6dCa4be39e4a4701bbE4B6d5eb93a";
 
 describe("walletId", () => {
-  it("turns an Owner and a number into a Wallet ID", () => {
+  it("turns an Owner and a number into the Wallet ID worked out by hand", () => {
     assert.equal(walletId(SPIKE_OWNER, 0), SPIKE_WALLET_ID);
   });
 
   it("rejects an Owner that isn't a G… address", () => {
-    for (const owner of [
-      "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA", // a C… contract
-      "GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PQ", // bad strkey checksum
-      "",
-    ]) {
-      assert.throws(() => walletId(owner, 0), { name: "TypeError", message: /G… Stellar address/ }, owner);
+    for (const [owner, problem] of [
+      ["CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA", "a C… contract"],
+      ["GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PQ", "a bad strkey checksum"],
+      ["", "an empty string"],
+    ] as const) {
+      assert.throws(() => walletId(owner, 0), { name: "TypeError", message: /G… Stellar address/ }, problem);
     }
   });
 
@@ -32,7 +30,7 @@ describe("walletId", () => {
 });
 
 describe("receivingAddress", () => {
-  it("turns a Wallet ID into its Receiving address", () => {
+  it("turns a Wallet ID into the Receiving address worked out by hand", () => {
     assert.equal(receivingAddress(SPIKE_WALLET_ID), SPIKE_RECEIVING_ADDRESS);
   });
 
@@ -47,11 +45,11 @@ describe("receivingAddress", () => {
   });
 
   it("rejects a bad checksum", () => {
-    for (const id of [
-      "ray_sdh2aj4khsfpktd6epzdntgfszuklo5a", // first character changed: walletId part
-      "ray_rdh2aj4khsfpktd6epzdntgfszuklo5b", // last character changed: checksum part
-    ]) {
-      assert.throws(() => receivingAddress(id), { name: "WalletIdError", message: /bad checksum/ }, id);
+    for (const [id, typo] of [
+      ["ray_sdh2aj4khsfpktd6epzdntgfszuklo5a", "a typo in the walletId part"],
+      ["ray_rdh2aj4khsfpktd6epzdntgfszuklo5b", "a typo in the checksum part"],
+    ] as const) {
+      assert.throws(() => receivingAddress(id), { name: "WalletIdError", message: /bad checksum/ }, typo);
     }
   });
 
