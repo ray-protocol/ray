@@ -6,22 +6,22 @@ import {IMessageHandlerV2} from "../../src/interfaces/IMessageHandlerV2.sol";
 contract FakeMessageTransmitterV2 {
     uint32 internal constant FINALIZED = 2000;
 
-    function deliver(address recipient, uint32 sourceDomain, bytes32 sender, bytes calldata body) external {
+    function deliver(address handler, uint32 sourceDomain, bytes32 sender, bytes calldata body) external {
         require(
-            IMessageHandlerV2(recipient).handleReceiveFinalizedMessage(sourceDomain, sender, FINALIZED, body),
+            IMessageHandlerV2(handler).handleReceiveFinalizedMessage(sourceDomain, sender, FINALIZED, body),
             "handleReceiveFinalizedMessage() failed"
         );
     }
 
     function deliverUnfinalized(
-        address recipient,
+        address handler,
         uint32 sourceDomain,
         bytes32 sender,
         uint32 finalityThresholdExecuted,
         bytes calldata body
     ) external {
         require(
-            IMessageHandlerV2(recipient)
+            IMessageHandlerV2(handler)
                 .handleReceiveUnfinalizedMessage(sourceDomain, sender, finalityThresholdExecuted, body),
             "handleReceiveUnfinalizedMessage() failed"
         );

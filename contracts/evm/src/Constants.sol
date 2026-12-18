@@ -3,7 +3,7 @@ pragma solidity 0.8.39;
 
 library Constants {
     uint32 internal constant STELLAR_DOMAIN = 27;
-    uint32 internal constant FAST_TRANSFER = 1000;
+    uint32 internal constant FAST_TRANSFER_THRESHOLD = 1000;
     uint256 internal constant MIN_LEG_AMOUNT = 1e6;
     uint8 internal constant BODY_VERSION = 1;
 

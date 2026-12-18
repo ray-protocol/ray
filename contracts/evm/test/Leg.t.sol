@@ -40,21 +40,25 @@ contract LegTest is Test {
         return abi.encodePacked(uint8(1), owner, index, amount, maxFee, recipient);
     }
 
+    function hookData(bytes memory recipient) internal pure returns (bytes memory) {
+        return abi.encodePacked(new bytes(28), uint32(recipient.length), recipient);
+    }
+
     function deliverFromRayRouter(bytes memory messageBody) internal {
         transmitter.deliver(address(factory), 27, Constants.RAY_ROUTER, messageBody);
     }
 
     function test_AValidMessageDeploysTheReceivingAddressAndBurnsToTheStellarForwarder() public {
-        address account = factory.predict(SPIKE_OWNER, 0);
-        usdc.mint(account, 5_000_000);
-        assertEq(account.code.length, 0);
+        address receivingAddress = factory.predict(SPIKE_OWNER, 0);
+        usdc.mint(receivingAddress, 5_000_000);
+        assertEq(receivingAddress.code.length, 0);
 
         deliverFromRayRouter(body(SPIKE_OWNER, 0, 1_000_000, 156, SPIKE_RECIPIENT));
 
-        assertGt(account.code.length, 0);
+        assertGt(receivingAddress.code.length, 0);
         assertEq(messenger.callCount(), 1);
         DepositForBurnWithHook memory call = messenger.lastCall();
-        assertEq(call.depositor, account);
+        assertEq(call.depositor, receivingAddress);
         assertEq(call.amount, 1_000_000);
         assertEq(call.destinationDomain, 27);
         assertEq(call.mintRecipient, CCTP_FORWARDER);
@@ -66,65 +70,65 @@ contract LegTest is Test {
             call.hookData,
             hex"00000000000000000000000000000000000000000000000000000000000000384741523642553745544b364a345546424c46344a354d53545735524e374455594144594b4145505a3356414d464c57433445493441335050"
         );
-        assertEq(usdc.balanceOf(account), 4_000_000);
+        assertEq(usdc.balanceOf(receivingAddress), 4_000_000);
     }
 
     function test_TheUnfinalizedHandlerBurnsTheSameWay() public {
-        address account = factory.predict(SPIKE_OWNER, 2);
-        usdc.mint(account, 1_000_000);
+        address receivingAddress = factory.predict(SPIKE_OWNER, 2);
+        usdc.mint(receivingAddress, 1_000_000);
 
         transmitter.deliverUnfinalized(
             address(factory), 27, Constants.RAY_ROUTER, 1000, body(SPIKE_OWNER, 2, 1_000_000, 156, SPIKE_RECIPIENT)
         );
 
         assertEq(messenger.callCount(), 1);
-        assertEq(messenger.lastCall().depositor, account);
-        assertEq(usdc.balanceOf(account), 0);
+        assertEq(messenger.lastCall().depositor, receivingAddress);
+        assertEq(usdc.balanceOf(receivingAddress), 0);
     }
 
     function test_AnAlreadyDeployedReceivingAddressBurnsAgain() public {
-        address account = factory.deploy(SPIKE_OWNER, 0);
-        usdc.mint(account, 3_000_000);
+        address receivingAddress = factory.deploy(SPIKE_OWNER, 0);
+        usdc.mint(receivingAddress, 3_000_000);
 
         deliverFromRayRouter(body(SPIKE_OWNER, 0, 1_000_000, 0, SPIKE_RECIPIENT));
         deliverFromRayRouter(body(SPIKE_OWNER, 0, 2_000_000, 0, SPIKE_RECIPIENT));
 
         assertEq(messenger.callCount(), 2);
-        assertEq(usdc.balanceOf(account), 0);
+        assertEq(usdc.balanceOf(receivingAddress), 0);
     }
 
     function test_ABurnedLegIsLoggedByTheReceivingAddress() public {
-        address account = factory.predict(SPIKE_OWNER, 0);
-        usdc.mint(account, 1_000_000);
+        address receivingAddress = factory.predict(SPIKE_OWNER, 0);
+        usdc.mint(receivingAddress, 1_000_000);
 
-        vm.expectEmit(account);
+        vm.expectEmit(receivingAddress);
         emit RayAccount.LegBurned(1_000_000, 156, SPIKE_RECIPIENT);
         deliverFromRayRouter(body(SPIKE_OWNER, 0, 1_000_000, 156, SPIKE_RECIPIENT));
     }
 
     function test_AShortBalanceFailsTheLegWithoutMovingAnything() public {
-        address account = factory.predict(SPIKE_OWNER, 0);
-        usdc.mint(account, 1_999_999);
+        address receivingAddress = factory.predict(SPIKE_OWNER, 0);
+        usdc.mint(receivingAddress, 1_999_999);
 
-        vm.expectEmit(account);
+        vm.expectEmit(receivingAddress);
         emit RayAccount.LegFailed(2_000_000, 1_999_999);
         deliverFromRayRouter(body(SPIKE_OWNER, 0, 2_000_000, 156, SPIKE_RECIPIENT));
 
-        assertGt(account.code.length, 0);
+        assertGt(receivingAddress.code.length, 0);
         assertEq(messenger.callCount(), 0);
-        assertEq(usdc.balanceOf(account), 1_999_999);
+        assertEq(usdc.balanceOf(receivingAddress), 1_999_999);
     }
 
     function test_AnAmountUnderOneUsdcFailsTheLegWithoutMovingAnything() public {
-        address account = factory.predict(SPIKE_OWNER, 0);
-        usdc.mint(account, 5_000_000);
+        address receivingAddress = factory.predict(SPIKE_OWNER, 0);
+        usdc.mint(receivingAddress, 5_000_000);
 
-        vm.expectEmit(account);
+        vm.expectEmit(receivingAddress);
         emit RayAccount.LegFailed(999_999, 5_000_000);
         deliverFromRayRouter(body(SPIKE_OWNER, 0, 999_999, 0, SPIKE_RECIPIENT));
 
         assertEq(messenger.callCount(), 0);
-        assertEq(usdc.balanceOf(account), 5_000_000);
+        assertEq(usdc.balanceOf(receivingAddress), 5_000_000);
     }
 
     function test_AMessageThatDoesNotComeFromMessageTransmitterV2Reverts() public {
@@ -140,17 +144,25 @@ contract LegTest is Test {
     function testFuzz_AMessageFromAnotherDomainReverts(uint32 sourceDomain) public {
         vm.assume(sourceDomain != 27);
 
+        bytes memory messageBody = body(SPIKE_OWNER, 0, 1_000_000, 0, SPIKE_RECIPIENT);
+
         vm.expectRevert(abi.encodeWithSelector(RayFactory.NotFromStellar.selector, sourceDomain));
-        transmitter.deliver(
-            address(factory), sourceDomain, Constants.RAY_ROUTER, body(SPIKE_OWNER, 0, 1_000_000, 0, SPIKE_RECIPIENT)
-        );
+        transmitter.deliver(address(factory), sourceDomain, Constants.RAY_ROUTER, messageBody);
+
+        vm.expectRevert(abi.encodeWithSelector(RayFactory.NotFromStellar.selector, sourceDomain));
+        transmitter.deliverUnfinalized(address(factory), sourceDomain, Constants.RAY_ROUTER, 1000, messageBody);
     }
 
     function testFuzz_AMessageFromAnotherSenderReverts(bytes32 sender) public {
         vm.assume(sender != Constants.RAY_ROUTER);
 
+        bytes memory messageBody = body(SPIKE_OWNER, 0, 1_000_000, 0, SPIKE_RECIPIENT);
+
         vm.expectRevert(abi.encodeWithSelector(RayFactory.NotFromRayRouter.selector, sender));
-        transmitter.deliver(address(factory), 27, sender, body(SPIKE_OWNER, 0, 1_000_000, 0, SPIKE_RECIPIENT));
+        transmitter.deliver(address(factory), 27, sender, messageBody);
+
+        vm.expectRevert(abi.encodeWithSelector(RayFactory.NotFromRayRouter.selector, sender));
+        transmitter.deliverUnfinalized(address(factory), 27, sender, 1000, messageBody);
     }
 
     function test_AMessageFromTheSpikeAccountRatherThanRayRouterReverts() public {
@@ -180,19 +192,19 @@ contract LegTest is Test {
 
     function testFuzz_OnlyRayFactoryCanCallBurn(address caller) public {
         vm.assume(caller != address(factory));
-        address account = factory.deploy(SPIKE_OWNER, 0);
+        address receivingAddress = factory.deploy(SPIKE_OWNER, 0);
         RayAccount implementation = RayAccount(factory.ACCOUNT_IMPLEMENTATION());
-        usdc.mint(account, 1_000_000);
+        usdc.mint(receivingAddress, 1_000_000);
 
         vm.prank(caller);
         vm.expectRevert(RayAccount.NotRayFactory.selector);
-        RayAccount(account).burn(1_000_000, 0, SPIKE_RECIPIENT);
+        RayAccount(receivingAddress).burn(1_000_000, 0, SPIKE_RECIPIENT);
 
         vm.prank(caller);
         vm.expectRevert(RayAccount.NotRayFactory.selector);
         implementation.burn(1_000_000, 0, SPIKE_RECIPIENT);
 
-        assertEq(usdc.balanceOf(account), 1_000_000);
+        assertEq(usdc.balanceOf(receivingAddress), 1_000_000);
     }
 
     function testFuzz_ALegBurnsExactlyWhenTheAmountIsAtLeastOneUsdcAndAtMostTheBalance(
@@ -200,14 +212,14 @@ contract LegTest is Test {
         uint256 balance,
         uint256 maxFee
     ) public {
-        address account = factory.predict(SPIKE_OWNER, 0);
-        usdc.mint(account, balance);
+        address receivingAddress = factory.predict(SPIKE_OWNER, 0);
+        usdc.mint(receivingAddress, balance);
 
         deliverFromRayRouter(body(SPIKE_OWNER, 0, amount, maxFee, SPIKE_RECIPIENT));
 
         bool burns = amount >= 1_000_000 && amount <= balance;
         assertEq(messenger.callCount(), burns ? 1 : 0);
-        assertEq(usdc.balanceOf(account), burns ? balance - amount : balance);
+        assertEq(usdc.balanceOf(receivingAddress), burns ? balance - amount : balance);
     }
 
     function testFuzz_EveryBodyFieldReachesTheBurn(
@@ -218,16 +230,16 @@ contract LegTest is Test {
         bytes memory recipient
     ) public {
         amount = bound(amount, 1_000_000, type(uint256).max);
-        address account = factory.predict(owner, index);
-        usdc.mint(account, amount);
+        address receivingAddress = factory.predict(owner, index);
+        usdc.mint(receivingAddress, amount);
 
         deliverFromRayRouter(body(owner, index, amount, maxFee, recipient));
 
         DepositForBurnWithHook memory call = messenger.lastCall();
-        assertEq(call.depositor, account);
+        assertEq(call.depositor, receivingAddress);
         assertEq(call.amount, amount);
         assertEq(call.maxFee, maxFee);
-        assertEq(call.hookData, abi.encodePacked(new bytes(28), uint32(recipient.length), recipient));
+        assertEq(call.hookData, hookData(recipient));
     }
 
     function test_EveryBodyInTheSharedVectorsDecodesIntoItsBurn() public {
@@ -240,22 +252,20 @@ contract LegTest is Test {
             uint256 amount = vm.parseJsonUint(vectors, string.concat(at, ".amount"));
             uint256 maxFee = vm.parseJsonUint(vectors, string.concat(at, ".maxFee"));
             string memory recipient = vm.parseJsonString(vectors, string.concat(at, ".recipient"));
-            address account = factory.predict(
+            address receivingAddress = factory.predict(
                 vm.parseJsonBytes32(vectors, string.concat(at, ".ownerKey")),
                 uint32(vm.parseJsonUint(vectors, string.concat(at, ".index")))
             );
-            deal(address(usdc), account, amount);
+            deal(address(usdc), receivingAddress, amount);
 
             deliverFromRayRouter(vm.parseJsonBytes(vectors, string.concat(at, ".body")));
 
             DepositForBurnWithHook memory call = messenger.lastCall();
             assertEq(messenger.callCount(), 1, recipient);
-            assertEq(call.depositor, account, recipient);
+            assertEq(call.depositor, receivingAddress, recipient);
             assertEq(call.amount, amount, recipient);
             assertEq(call.maxFee, maxFee, recipient);
-            assertEq(
-                call.hookData, abi.encodePacked(new bytes(28), uint32(bytes(recipient).length), recipient), recipient
-            );
+            assertEq(call.hookData, hookData(bytes(recipient)), recipient);
         }
         assertGt(i, 0);
     }

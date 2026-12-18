@@ -39,7 +39,7 @@ contract RayAccount {
                 address(usdc),
                 Constants.STELLAR_CCTP_FORWARDER,
                 maxFee,
-                Constants.FAST_TRANSFER,
+                Constants.FAST_TRANSFER_THRESHOLD,
                 abi.encodePacked(bytes24(0), FORWARDER_HOOK_VERSION, SafeCast.toUint32(recipient.length), recipient)
             );
     }

@@ -3,6 +3,7 @@ pragma solidity 0.8.39;
 
 import {Script} from "forge-std/Script.sol";
 import {RayFactory} from "../src/RayFactory.sol";
+import {Constants} from "../src/Constants.sol";
 
 library RayFactoryDeployment {
     address internal constant CREATE2_DEPLOYER = 0x4e59b44847b379578588920cA78FbF26c0B4956C;
@@ -26,6 +27,7 @@ library RayFactoryDeployment {
 
 contract DeployRayFactory is Script {
     function run() external returns (RayFactory factory) {
+        require(Constants.RAY_ROUTER != bytes32(0), "RAY_ROUTER is not set");
         vm.startBroadcast();
         factory = RayFactoryDeployment.deploy();
         vm.stopBroadcast();

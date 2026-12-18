@@ -36,15 +36,15 @@ contract BaseSepoliaForkTest is Test {
     }
 
     function test_ALegBurnsThroughCirclesRealTokenMessengerV2() public {
-        address account = factory.predict(SPIKE_OWNER, 0);
-        deal(address(USDC), account, 3_000_000);
+        address receivingAddress = factory.predict(SPIKE_OWNER, 0);
+        deal(address(USDC), receivingAddress, 3_000_000);
         uint256 supplyBefore = USDC.totalSupply();
 
         vm.expectEmit(Constants.TOKEN_MESSENGER);
         emit DepositForBurn(
             address(USDC),
             2_000_000,
-            account,
+            receivingAddress,
             CCTP_FORWARDER,
             27,
             STELLAR_TOKEN_MESSENGER_MINTER,
@@ -62,7 +62,7 @@ contract BaseSepoliaForkTest is Test {
         );
 
         assertTrue(handled);
-        assertEq(USDC.balanceOf(account), 1_000_000);
+        assertEq(USDC.balanceOf(receivingAddress), 1_000_000);
         assertEq(USDC.totalSupply(), supplyBefore - 2_000_000);
     }
 }
