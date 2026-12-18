@@ -1,7 +1,3 @@
-// Creates the spike's keys if they are missing, then prints addresses and balances.
-// Exit code 0 only when the EVM key holds enough on Base Sepolia for both checks.
-//
-//   node --env-file-if-exists=.env status.ts [--need=eth|usdc|all] [--quiet]
 import { formatEther, formatUnits, type Hex } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { BASE_SEPOLIA, NEEDS } from "./lib/config.ts";

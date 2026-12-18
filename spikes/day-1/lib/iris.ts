@@ -13,13 +13,11 @@ export type IrisMessage = {
   decodedMessage: Record<string, any> | null;
 };
 
-/** Iris wants a Stellar hash as lowercase hex with no 0x; an EVM hash keeps its 0x. */
 export function irisHash(sourceDomain: number, hash: string) {
   const h = hash.toLowerCase();
   return sourceDomain === STELLAR.domain ? h.replace(/^0x/, "") : h.startsWith("0x") ? h : `0x${h}`;
 }
 
-/** Polls Iris until every message in the transaction is attested, and logs each answer. */
 export async function waitForAttestation(
   sourceDomain: number,
   txHash: string,
@@ -49,13 +47,11 @@ export async function waitForAttestation(
     if (res.ok && msgs?.length && msgs.every((m) => m.status === "complete" && m.attestation?.startsWith("0x"))) {
       return { messages: msgs, answers };
     }
-    // 404 is normal for a few seconds after submission; 429 means slow down.
     await sleep(res.status === 429 ? 30_000 : everyMs);
   }
   throw Object.assign(new Error(`Iris did not attest ${txHash} within ${timeoutMs / 1000}s`), { answers });
 }
 
-/** Fast Transfer maxFee per Circle's fees guide: amount × bps / 10_000, plus 20%. */
 export async function fastMaxFee(src: number, dst: number, amount: bigint) {
   const res = await fetch(`${IRIS}/v2/burn/USDC/fees/${src}/${dst}`);
   if (!res.ok) throw new Error(`Iris fees ${src}→${dst}: HTTP ${res.status} ${await res.text()}`);

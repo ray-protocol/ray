@@ -1,5 +1,6 @@
-// Byte layouts the spike puts on the wire. Throwaway: the real encoders live in RayRouter and the SDK.
 import { StrKey } from "@stellar/stellar-sdk";
+
+const FORWARDER_HOOK_VERSION = 0;
 
 export type Hex = `0x${string}`;
 
@@ -12,31 +13,27 @@ export function isStellarRecipient(s: string): boolean {
   );
 }
 
-/** Hook data that tells Stellar's CctpForwarder where to send the minted USDC. */
 export function forwarderHookData(recipient: string): Hex {
   if (!isStellarRecipient(recipient)) throw new Error(`Invalid forward recipient: ${recipient}`);
   const r = Buffer.from(recipient, "utf8");
-  const out = Buffer.alloc(32 + r.length); // bytes 0-23 stay zero
-  out.writeUInt32BE(0, 24); // hook version
+  const out = Buffer.alloc(32 + r.length);
+  out.writeUInt32BE(FORWARDER_HOOK_VERSION, 24);
   out.writeUInt32BE(r.length, 28);
   r.copy(out, 32);
   return hex(out);
 }
 
-/** A C… contract ID as the raw 32 bytes CCTP uses for mintRecipient / destinationCaller. */
 export function contractBytes32(c: string): Hex {
   if (!StrKey.isValidContract(c)) throw new Error(`Invalid contract strkey: ${c}`);
   return hex(StrKey.decodeContract(c));
 }
 
-/** An EVM address left-padded to 32 bytes. */
 export function evmBytes32(addr: string): Buffer {
   const a = addr.toLowerCase().replace(/^0x/, "");
   if (!/^[0-9a-f]{40}$/.test(a)) throw new Error(`Invalid EVM address: ${addr}`);
   return Buffer.from(a.padStart(64, "0"), "hex");
 }
 
-/** The Withdrawal body from the spec: version ‖ owner ‖ index ‖ amount ‖ maxFee ‖ recipient. */
 export function withdrawalBody(p: { owner: string; index: number; amount: bigint; maxFee: bigint; recipient: string }) {
   const idx = Buffer.alloc(4);
   idx.writeUInt32BE(p.index);
@@ -50,7 +47,6 @@ export function withdrawalBody(p: { owner: string; index: number; amount: bigint
   ]);
 }
 
-/** Splits a CCTP V2 message into its header fields (offsets from MessageV2.sol). */
 export function parseMessage(message: string) {
   const b = Buffer.from(message.replace(/^0x/, ""), "hex");
   if (b.length < 148) throw new Error(`Message too short: ${b.length} bytes`);

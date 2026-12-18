@@ -1,8 +1,3 @@
-// Day-1 check 3: one Fast Transfer from Base Sepolia to a G… address and one to a C…
-// address through Stellar's CctpForwarder, with maxFee from Iris and mint_and_forward
-// called on Stellar.
-//
-//   node --env-file-if-exists=.env check3.ts
 import { xdr } from "@stellar/stellar-sdk";
 import { type Hex } from "viem";
 import { BASE_SEPOLIA, STELLAR } from "./lib/config.ts";
@@ -19,8 +14,9 @@ import {
   usdcBalance,
 } from "./lib/stellar.ts";
 
-const AMOUNT = 1_000_000n; // 1 USDC, Ray's minimum Leg
-const FAST = 1000; // minFinalityThreshold for a Fast Transfer
+const ONE_USDC = 1_000_000n;
+const FAST_TRANSFER = 1000;
+const STELLAR_SUBUNITS_PER_CCTP_SUBUNIT = 10n;
 
 const kp = await stellarAccount();
 const wallet = evmWallet();
@@ -66,8 +62,8 @@ const usdcOnBase = await publicClient.readContract({
   functionName: "balanceOf",
   args: [wallet.account.address],
 });
-if (usdcOnBase < AMOUNT * BigInt(toBurn.length)) {
-  throw new Error(`${wallet.account.address} holds ${usdcOnBase} USDC subunits on Base Sepolia; needs ${AMOUNT * BigInt(toBurn.length)}. Fund it (see README).`);
+if (usdcOnBase < ONE_USDC * BigInt(toBurn.length)) {
+  throw new Error(`${wallet.account.address} holds ${usdcOnBase} USDC subunits on Base Sepolia; needs ${ONE_USDC * BigInt(toBurn.length)}. Fund it (see README).`);
 }
 
 for (const r of recipients) {
@@ -79,14 +75,14 @@ for (const r of recipients) {
 
   if (!t) {
     console.log(`\n— Fast Transfer 1 USDC, Base Sepolia → ${r.kind} ${r.address}`);
-    const fee = await fastMaxFee(BASE_SEPOLIA.domain, STELLAR.domain, AMOUNT);
+    const fee = await fastMaxFee(BASE_SEPOLIA.domain, STELLAR.domain, ONE_USDC);
     console.log(`  iris fee ${fee.minimumFeeBps} bps → maxFee ${fee.maxFee}`);
 
     const approveTx = await wallet.writeContract({
       address: BASE_SEPOLIA.usdc,
       abi: erc20,
       functionName: "approve",
-      args: [BASE_SEPOLIA.tokenMessenger, AMOUNT],
+      args: [BASE_SEPOLIA.tokenMessenger, ONE_USDC],
     });
     await publicClient.waitForTransactionReceipt({ hash: approveTx });
 
@@ -94,14 +90,14 @@ for (const r of recipients) {
       address: BASE_SEPOLIA.tokenMessenger,
       abi: tokenMessenger,
       functionName: "depositForBurnWithHook",
-      args: [AMOUNT, STELLAR.domain, forwarder, BASE_SEPOLIA.usdc, forwarder, fee.maxFee, FAST, forwarderHookData(r.address)],
+      args: [ONE_USDC, STELLAR.domain, forwarder, BASE_SEPOLIA.usdc, forwarder, fee.maxFee, FAST_TRANSFER, forwarderHookData(r.address)],
     });
     const burnReceipt = await publicClient.waitForTransactionReceipt({ hash: burnTx });
     console.log(`  burn ${burnReceipt.status} ${evmTx(burnTx)}`);
     if (burnReceipt.status !== "success") throw new Error(`burn ${burnTx} reverted`);
-    t = { recipient: r, amount: AMOUNT, fee, approveTx, burnTx };
+    t = { recipient: r, amount: ONE_USDC, fee, approveTx, burnTx };
     transfers.push(t);
-    save(); // the burn is final; a rerun resumes from here instead of burning again
+    save();
   } else {
     console.log(`\n— resuming ${r.kind} ${r.address} from burn ${t.burnTx}`);
   }
@@ -132,10 +128,9 @@ for (const r of recipients) {
   const after = await usdcBalance(r.address);
   console.log(`  mint_and_forward ${stellarTx(minted.hash)}`);
 
-  // Stellar USDC has 7 decimals; the CCTP amount has 6.
-  t.expected = feeExecuted == null ? undefined : (t.amount - feeExecuted) * 10n;
+  t.expected = feeExecuted == null ? undefined : (t.amount - feeExecuted) * STELLAR_SUBUNITS_PER_CCTP_SUBUNIT;
   Object.assign(t, { mintAndForwardTx: minted.hash, balanceBefore: before, balanceAfter: after, received: after - before });
-  t.pass = t.received! > 0n && t.received === t.expected && header.finalityThresholdExecuted === FAST && m.delayReason == null;
+  t.pass = t.received! > 0n && t.received === t.expected && header.finalityThresholdExecuted === FAST_TRANSFER && m.delayReason == null;
   console.log(`  ${r.kind} balance ${before} → ${after}, expected +${t.expected}: ${t.pass ? "PASS" : "FAIL"}`);
   save();
 }

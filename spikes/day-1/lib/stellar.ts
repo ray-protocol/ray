@@ -19,7 +19,6 @@ export const server = new rpc.Server(STELLAR.rpcUrl);
 const horizon = new Horizon.Server(STELLAR.horizonUrl);
 export const USDC = new Asset("USDC", STELLAR.usdcIssuer);
 
-/** The spike's Stellar account: read from .env, or created and funded by friendbot. */
 export async function stellarAccount(): Promise<Keypair> {
   let secret = process.env.STELLAR_SECRET;
   if (!secret) {
@@ -33,7 +32,6 @@ export async function stellarAccount(): Promise<Keypair> {
   return Keypair.fromSecret(secret);
 }
 
-/** Simulates, signs and submits one contract call, then waits for the result. */
 export async function invoke(kp: Keypair, contractId: string, method: string, args: xdr.ScVal[]) {
   const account = await server.getAccount(kp.publicKey());
   const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: STELLAR.passphrase })
@@ -59,7 +57,6 @@ async function submit(tx: Parameters<typeof server.sendTransaction>[0]) {
   return { hash: sent.hash, ledger: got.ledger, returnValue: got.returnValue, events: got.events };
 }
 
-/** A classic transaction (trustline, SAC deploy) through Horizon. */
 async function classic(kp: Keypair, op: xdr.Operation) {
   const account = await horizon.loadAccount(kp.publicKey());
   const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: STELLAR.passphrase })
@@ -82,11 +79,6 @@ export async function ensureUsdcTrustline(kp: Keypair) {
   return hash;
 }
 
-/**
- * A C… address for check 3. It is the Stellar Asset Contract of a throwaway asset
- * issued by the spike account: a real deployed contract that can hold a USDC balance.
- * USDC sent there stays there, which is fine for 1 testnet USDC.
- */
 export async function contractRecipient(kp: Keypair) {
   if (process.env.STELLAR_C_RECIPIENT) return { id: process.env.STELLAR_C_RECIPIENT, deployHash: null };
   const asset = new Asset("RAYSPIKE", kp.publicKey());
@@ -108,10 +100,9 @@ async function deploySac(kp: Keypair, asset: Asset) {
   return (await submit(prepared)).hash;
 }
 
-/** USDC balance of a G… or C… address in 7-decimal subunits, read from the SAC. */
 export async function usdcBalance(who: string): Promise<bigint> {
-  const kp = Keypair.random(); // simulation only needs a well-formed source
-  const tx = new TransactionBuilder(new Account(kp.publicKey(), "0"), {
+  const anySource = Keypair.random();
+  const tx = new TransactionBuilder(new Account(anySource.publicKey(), "0"), {
     fee: BASE_FEE,
     networkPassphrase: STELLAR.passphrase,
   })

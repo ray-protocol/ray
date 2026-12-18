@@ -1,15 +1,3 @@
 {
-  "contracts/evm/src/RayFactory.sol": 1,
-  "spikes/day-1/check1.ts": 16,
-  "spikes/day-1/check3.ts": 9,
-  "spikes/day-1/contracts/SpikeReceiver.sol": 2,
-  "spikes/day-1/lib/codec.test.ts": 3,
-  "spikes/day-1/lib/codec.ts": 8,
-  "spikes/day-1/lib/config.ts": 4,
-  "spikes/day-1/lib/env.ts": 3,
-  "spikes/day-1/lib/evm.ts": 1,
-  "spikes/day-1/lib/iris.ts": 4,
-  "spikes/day-1/lib/stellar.ts": 10,
-  "spikes/day-1/simulate1.ts": 5,
-  "spikes/day-1/status.ts": 4
+  "contracts/evm/src/RayFactory.sol": 1
 }

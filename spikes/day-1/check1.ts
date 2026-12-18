@@ -1,13 +1,3 @@
-// Day-1 checks 1 and 2: a Stellar G account sends a CCTP message with no USDC to a
-// receiver on Base Sepolia. Iris attests it, receiveMessage delivers it, and the
-// receiver logs sourceDomain, sender, finalityThresholdExecuted, the body and the handler.
-//
-//   node --env-file-if-exists=.env check1.ts
-//
-// It runs in two halves, so the Stellar side can be proved before the EVM key has gas:
-//   A. send_message on Stellar and wait for Iris. Saved to results/check1-attested.json.
-//   B. deploy the receiver (if needed) and deliver each attested message on Base Sepolia.
-// The receiver's address is predicted as the EVM key's first CREATE, so A can target it early.
 import { join } from "node:path";
 import { Address, StrKey, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { decodeEventLog, getContractAddress, type Hex } from "viem";
@@ -34,11 +24,9 @@ if (!receiverAddress) {
   console.log(`receiver will be deployed at ${receiverAddress} (first CREATE of ${deployer})`);
 }
 
-// The body is a real Withdrawal body from the spec, so its size and layout travel too.
 const body = withdrawalBody({ owner: kp.publicKey(), index: 0, amount: 1_000_000n, maxFee: 156n, recipient: kp.publicKey() });
 const ownerBytes32 = hex(StrKey.decodeEd25519PublicKey(kp.publicKey()));
 
-// ── A. Stellar → Iris ─────────────────────────────────────────────────────
 type Attested = {
   minFinalityThreshold: number;
   stellarTx: string;
@@ -50,7 +38,10 @@ type Attested = {
   attestation: Hex;
   header: ReturnType<typeof parseMessage>;
 };
-const THRESHOLDS = [2000, 1000]; // Standard, and Fast to see whether Circle honours it from Stellar
+const STANDARD_TRANSFER = 2000;
+const FAST_TRANSFER = 1000;
+const THRESHOLDS = [STANDARD_TRANSFER, FAST_TRANSFER];
+const ANYONE_CAN_DELIVER = Buffer.alloc(32);
 const attested: { receiver: Hex; body: Hex; runs: Attested[] } = loadResult("check1-attested") ?? {
   receiver: receiverAddress,
   body: hex(body),
@@ -67,7 +58,7 @@ if (attested.receiver.toLowerCase() !== receiverAddress.toLowerCase()) {
       Address.fromString(kp.publicKey()).toScVal(),
       nativeToScVal(BASE_SEPOLIA.domain, { type: "u32" }),
       xdr.ScVal.scvBytes(evmBytes32(receiverAddress)),
-      xdr.ScVal.scvBytes(Buffer.alloc(32)), // destination_caller 0: anyone can deliver
+      xdr.ScVal.scvBytes(ANYONE_CAN_DELIVER),
       nativeToScVal(minFinalityThreshold, { type: "u32" }),
       xdr.ScVal.scvBytes(body),
     ]);
@@ -92,7 +83,6 @@ if (attested.receiver.toLowerCase() !== receiverAddress.toLowerCase()) {
   if (runs.length === THRESHOLDS.length) console.log(`${runs.length} messages attested (results/check1-attested.json)`);
 }
 
-// ── B. Deliver on Base Sepolia ────────────────────────────────────────────
 const gas = await publicClient.getBalance({ address: deployer });
 if (gas < NEEDS.wei) {
   console.log(`\n${deployer} has ${gas} wei on Base Sepolia, needs ${NEEDS.wei}. Fund it (see README), then run this again to deliver.`);
@@ -157,7 +147,6 @@ for (const run of attested.runs) {
     }));
   console.log("  receiver logged", logs);
 
-  // Delivering the same message again must fail: Circle used up its nonce.
   let replay: string;
   try {
     await publicClient.simulateContract({ account: wallet.account, address: BASE_SEPOLIA.messageTransmitter, abi: messageTransmitter, functionName: "receiveMessage", args });

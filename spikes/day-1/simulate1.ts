@@ -1,8 +1,3 @@
-// Dry run of check 1's delivery, with no gas and nothing deployed: simulates receiveMessage
-// on the live Base Sepolia MessageTransmitterV2 for each attested message, with SpikeReceiver's
-// runtime code placed at the receiver address by a state override.
-//
-//   node --env-file-if-exists=.env simulate1.ts
 import { decodeEventLog, encodeFunctionData, type Hex } from "viem";
 import { BASE_SEPOLIA } from "./lib/config.ts";
 import { compile, messageTransmitter, publicClient } from "./lib/evm.ts";

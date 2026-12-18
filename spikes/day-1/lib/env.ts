@@ -1,4 +1,3 @@
-// .env and results helpers. Secrets stay in .env (gitignored) and are never printed.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -6,7 +5,6 @@ import { fileURLToPath } from "node:url";
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ENV_FILE = join(ROOT, ".env");
 
-/** Upserts KEY='value' in .env and sets process.env. */
 export function saveEnv(key: string, value: string) {
   const lines = existsSync(ENV_FILE) ? readFileSync(ENV_FILE, "utf8").split("\n") : [];
   const kept = lines.filter((l) => l && !l.startsWith(`${key}=`));
@@ -21,7 +19,6 @@ export function need(key: string): string {
   return v;
 }
 
-/** Writes a results file next to the scripts. These hold only public data (hashes, addresses). */
 export function saveResult(name: string, data: unknown) {
   const file = join(ROOT, "results", `${name}.json`);
   mkdirSync(dirname(file), { recursive: true });

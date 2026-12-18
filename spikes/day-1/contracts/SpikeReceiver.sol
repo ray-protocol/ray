@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.30;
 
-/// Throwaway receiver for day-1 check 1 and 2. It logs every CCTP message that
-/// Circle's MessageTransmitterV2 delivers, and which handler it reached.
 contract SpikeReceiver {
     address public constant MESSAGE_TRANSMITTER = 0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275;
 

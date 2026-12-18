@@ -43,9 +43,9 @@ test("parseMessage reads the V2 header at Circle's offsets", () => {
   h.writeUInt32BE(1, 0);
   h.writeUInt32BE(27, 4);
   h.writeUInt32BE(6, 8);
-  h.fill(0xaa, 12, 44); // nonce
-  h.fill(0xbb, 44, 76); // sender
-  h.fill(0xcc, 76, 108); // recipient
+  h.fill(0xaa, 12, 44);
+  h.fill(0xbb, 44, 76);
+  h.fill(0xcc, 76, 108);
   h.writeUInt32BE(2000, 140);
   h.writeUInt32BE(2000, 144);
   const msg = "0x" + Buffer.concat([h, Buffer.from("hi")]).toString("hex");

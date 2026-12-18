@@ -28,7 +28,6 @@ export const messageTransmitter = parseAbi([
   "function usedNonces(bytes32) view returns (uint256)",
 ]);
 
-/** Compiles one contract with solc-js. Pinned settings, no metadata hash. */
 export function compile(file: string, name: string) {
   const source = readFileSync(join(ROOT, "contracts", file), "utf8");
   const out = JSON.parse(
