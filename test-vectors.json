@@ -1,0 +1,48 @@
+{
+  "factory": "0x66364535823de7a54dDf277af8C156D33a9E7763",
+  "accountImplementation": "0x44A670b487DFB58f292299be59E80B2903258b79",
+  "wallets": [
+    {
+      "owner": "GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP",
+      "ownerKey": "0x23e0d3e49abc9e50a159789eb253b762df8e9800f0a011f9dd40c2aec2e111c0",
+      "index": 0,
+      "walletId": "ray_rdh2aj4khsfpktd6epzdntgfszuklo5a",
+      "receivingAddress": "0xb75fCE01cDE6dCa4be39e4a4701bbE4B6d5eb93a"
+    },
+    {
+      "owner": "GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP",
+      "ownerKey": "0x23e0d3e49abc9e50a159789eb253b762df8e9800f0a011f9dd40c2aec2e111c0",
+      "index": 1,
+      "walletId": "ray_s47yi426uczhfrz52xqtsqunrplhtqfl",
+      "receivingAddress": "0x7ad78d9BB87a5B9788cAA6E172c73BFDbFb46105"
+    },
+    {
+      "owner": "GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP",
+      "ownerKey": "0x23e0d3e49abc9e50a159789eb253b762df8e9800f0a011f9dd40c2aec2e111c0",
+      "index": 2,
+      "walletId": "ray_nlpsfhhl6qf62a5vj36wipjw5nv5rlad",
+      "receivingAddress": "0xa90433e4CCcD64527c8EF3F3C63f5FA590b91474"
+    },
+    {
+      "owner": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+      "ownerKey": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "index": 0,
+      "walletId": "ray_pd3mch5br7chjaayykqguo2j2lteqcey",
+      "receivingAddress": "0x93d60cAA945b5F55e247ed2FBa815Da3E003C8eb"
+    },
+    {
+      "owner": "GD7777777777777777777777777777777777777777777777777773DB",
+      "ownerKey": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "index": 4294967295,
+      "walletId": "ray_ucxtdwzz777474dwfmfd4egmwhzud7an",
+      "receivingAddress": "0xa2Fc64Fa5E2f7de501D5A0c9c2278cAc2C165A84"
+    },
+    {
+      "owner": "GAAACAQDAQCQMBYIBEFAWDANBYHRAEISCMKBKFQXDAMRUGY4DUPB7JZX",
+      "ownerKey": "0x000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "index": 7,
+      "walletId": "ray_322hz4axwi45dtyu2mrwiemstyxar5sx",
+      "receivingAddress": "0xc586ebD1AC0B94a3b4C70f9B25863A0c39C86189"
+    }
+  ]
+}

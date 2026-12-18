@@ -1,0 +1,10 @@
+node_modules/
+.env
+
+# Foundry
+contracts/evm/out/
+contracts/evm/cache/
+contracts/evm/dependencies/
+
+# Cargo
+contracts/stellar/target/
