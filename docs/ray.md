@@ -256,7 +256,7 @@ fn withdraw(env: Env, owner: Address, index: u32, recipient: String, legs: Vec<L
 1. `owner.require_auth()`. The Owner signed this transaction in its wallet.
 2. `owner` is a G… account.
 3. `recipient` parses as a G…, C… or M… address with a correct checksum, and isn't the USDC contract or the CctpForwarder.
-4. Every Leg names a different Ray chain, has `amount` of at least 1 USDC, and has `max_fee` below `amount`.
+4. Every Leg names a different Ray chain, has `amount` of at least 1 USDC, and has `max_fee` from 0 to below `amount`.
 5. There are at most 3 Legs.
 
 For each Leg it calls Circle's `MessageTransmitterV2.send_message` with:
@@ -266,7 +266,7 @@ For each Leg it calls Circle's `MessageTransmitterV2.send_message` with:
 - `destination_caller = 0`, so anyone can deliver
 - the body `version ‖ owner ‖ index ‖ amount ‖ max_fee ‖ recipient`
 
-It has no admin and no upgrade function.
+Then it emits a `leg_sent` event. It has no admin, no upgrade function and no storage. Circle's addresses and `RayFactory`'s are constants, and its contract ID is fixed by its deployer and salt before `RayFactory` is built ([ADR 0008](adr/0008-rayrouter-id-is-fixed-before-rayfactory-is-built.md)).
 
 ### `RayFactory` and `RayAccount` (each EVM chain)
 

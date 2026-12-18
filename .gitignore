@@ -8,3 +8,6 @@ contracts/evm/dependencies/
 
 # Cargo
 contracts/stellar/target/
+
+# Soroban test snapshots
+contracts/stellar/**/test_snapshots/
