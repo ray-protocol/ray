@@ -45,11 +45,14 @@ Most x402 buyers pay with USDC on Base, where about 45% of x402 transactions set
 ```text
 owner     = the Owner's 32-byte ed25519 public key (its G… address)
 walletId  = bytes16(keccak256("ray.wallet.v1" ‖ owner ‖ uint32 index))
-Wallet ID = "ray_" + walletId with a checksum, for example ray_5kq3…
-address   = CREATE2(RayFactory, salt = bytes32(walletId), init code = minimal clone of RayAccount)
+checksum  = first 4 bytes of keccak256(walletId)
+Wallet ID = "ray_" + lowercase base32 (RFC 4648, no padding) of walletId ‖ checksum
+          = 36 characters, for example ray_rdh2aj4khsfpktd6epzdntgfszuklo5a
+address   = CREATE2(RayFactory, salt = bytes32(walletId), init code = ERC-1167 clone of RayAccount)
 ```
 
-- `RayFactory` is deployed through the same CREATE2 deployer with a fixed salt, so its address is the same on every chain. Every Receiving address is a clone with the same init code, so the SDK needs only two constants and the Wallet ID to compute an address offline.
+- `RayFactory` is deployed through the CREATE2 deployer `0x4e59b448…4956C` with salt 0, so its address is the same on every chain. Its constructor deploys the one `RayAccount` that every Receiving address clones, so the SDK needs only the factory's address and the Wallet ID to compute a Receiving address offline.
+- [`test-vectors.json`](../test-vectors.json) holds worked cases. The SDK and `RayFactory.predict` check every Wallet ID and Receiving address in it, and the Rust code checks every Owner key.
 - The Receiving address stores nothing. It obeys only `RayFactory`, and the factory finds it from the `owner` and `index` in a message that Circle has attested. A Receiving address can therefore only be moved by its own Owner.
 - Anyone can deploy a Receiving address; the result is the same. The factory deploys it the first time a Withdrawal reaches that chain, in the same transaction.
 - Every Receiving address can be rebuilt from the Owner's address and a number, so there is no backup file ([ADR 0003](adr/0003-receiving-address-from-owner-and-counter.md)).

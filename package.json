@@ -1,0 +1,20 @@
+{
+  "name": "ray",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "npm test --workspaces",
+    "test-vectors": "node scripts/test-vectors.ts"
+  },
+  "engines": {
+    "node": ">=23.6"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
+}
