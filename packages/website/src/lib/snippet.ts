@@ -1,0 +1,35 @@
+import { RAY_API_URL } from "./api.ts";
+
+export const WALLET_ID_PLACEHOLDER = "ray_…";
+
+export function integrationSnippet(walletId: string): string {
+  return `import { accepts, createFacilitator } from "@rayprotocol/x402";
+import { x402ResourceServer } from "@x402/core/server";
+import { ExactEvmScheme } from "@x402/evm/exact/server";
+import { paymentMiddleware } from "@x402/hono";
+
+const facilitator = createFacilitator({
+  apiKey: process.env.RAY_API_KEY!,
+  url: "${RAY_API_URL}",
+});
+
+const routes = {
+  "GET /weather": {
+    accepts: await accepts({
+      walletId: "${walletId}",
+      price: "$0.01",
+      env: "testnet",
+      facilitator,
+    }),
+  },
+};
+
+const server = new x402ResourceServer(facilitator)
+  .register("eip155:*", new ExactEvmScheme());
+app.use(paymentMiddleware(routes, server));
+`;
+}
+
+export function shortAddress(address: string): string {
+  return `${address.slice(0, 4)}…${address.slice(-4)}`;
+}

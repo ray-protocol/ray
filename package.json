@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "ready": "vp -C packages/facilitator run types && vp check && vp run lint:comments && vp test && vp -C packages/facilitator test"
+    "ready": "vp -C packages/facilitator run types && vp check && vp run lint:comments && vp test && vp -C packages/facilitator test && vp -C packages/website run build"
   },
   "devDependencies": {
     "@cloudflare/oxlint-config": "^0.2.0",

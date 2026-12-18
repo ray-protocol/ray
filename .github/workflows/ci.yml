@@ -24,6 +24,7 @@ jobs:
       - run: vp run lint:comments
       - run: vp test
       - run: vp -C packages/facilitator test
+      - run: vp -C packages/website run build
 
   foundry:
     runs-on: ubuntu-latest

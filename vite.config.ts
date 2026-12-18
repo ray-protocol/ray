@@ -5,6 +5,8 @@ const WORKERS = ["packages/facilitator/**"];
 
 const VENDORED = [".agents/**", ".kiro/**", "contracts/**"];
 
+const SHADCN_COMPONENTS = ["packages/website/src/components/ui/**"];
+
 const READONLY_ALLOW = [
   { from: "lib" as const, name: "Uint8Array" },
   {
@@ -32,7 +34,7 @@ export default defineConfig({
   lint: {
     extends: [cloudflare],
     env: cloudflare.env,
-    ignorePatterns: [...cloudflare.ignorePatterns, ...VENDORED],
+    ignorePatterns: [...cloudflare.ignorePatterns, ...VENDORED, ...SHADCN_COMPONENTS],
     options: { typeCheck: true },
     jsPlugins: [
       { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
