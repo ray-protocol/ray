@@ -1,0 +1,27 @@
+{
+  "name": "ray-day-1-spike",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test lib/",
+    "typecheck": "tsc",
+    "status": "node --env-file-if-exists=.env status.ts",
+    "check1": "node --env-file-if-exists=.env check1.ts",
+    "check3": "node --env-file-if-exists=.env check3.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "private": "true",
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0",
+    "solc": "^0.8.30",
+    "viem": "^2.58.14"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
+}
