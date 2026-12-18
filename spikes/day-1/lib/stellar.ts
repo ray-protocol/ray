@@ -13,7 +13,7 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import { STELLAR } from "./config.ts";
-import { saveEnv } from "./env.ts";
+import { saveEnv, sleep } from "./env.ts";
 
 export const server = new rpc.Server(STELLAR.rpcUrl);
 const horizon = new Horizon.Server(STELLAR.horizonUrl);
@@ -48,7 +48,7 @@ export async function invoke(kp: Keypair, contractId: string, method: string, ar
 async function submit(tx: Parameters<typeof server.sendTransaction>[0]) {
   let sent = await server.sendTransaction(tx);
   for (let i = 0; sent.status === "TRY_AGAIN_LATER" && i < 5; i++) {
-    await new Promise((r) => setTimeout(r, 2000));
+    await sleep(2000);
     sent = await server.sendTransaction(tx);
   }
   if (sent.status === "ERROR" || sent.status === "TRY_AGAIN_LATER") {

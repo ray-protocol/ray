@@ -4,13 +4,12 @@
 //   node --env-file-if-exists=.env status.ts [--need=eth|usdc|all] [--quiet]
 import { formatEther, formatUnits, type Hex } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import { BASE_SEPOLIA } from "./lib/config.ts";
-import { erc20, pub } from "./lib/evm.ts";
+import { BASE_SEPOLIA, NEEDS } from "./lib/config.ts";
+import { erc20, publicClient } from "./lib/evm.ts";
 import { saveEnv } from "./lib/env.ts";
 import { stellarAccount } from "./lib/stellar.ts";
 
-const MIN_ETH = 2_000_000_000_000_000n; // 0.002 ETH: one deploy, two deliveries, two approve + burn pairs
-const MIN_USDC = 2_000_000n; // two 1 USDC Fast Transfers
+const { wei: MIN_ETH, usdc: MIN_USDC } = NEEDS;
 
 if (!process.env.EVM_PRIVATE_KEY) {
   saveEnv("EVM_PRIVATE_KEY", generatePrivateKey());
@@ -21,8 +20,8 @@ saveEnv("EVM_ADDRESS", evm);
 const stellar = (await stellarAccount()).publicKey();
 
 const [eth, usdc] = await Promise.all([
-  pub.getBalance({ address: evm }),
-  pub.readContract({ address: BASE_SEPOLIA.usdc, abi: erc20, functionName: "balanceOf", args: [evm] }),
+  publicClient.getBalance({ address: evm }),
+  publicClient.readContract({ address: BASE_SEPOLIA.usdc, abi: erc20, functionName: "balanceOf", args: [evm] }),
 ]);
 
 const need = process.argv.find((a) => a.startsWith("--need="))?.slice(7) ?? "all";

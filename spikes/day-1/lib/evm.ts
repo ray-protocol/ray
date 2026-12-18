@@ -7,7 +7,7 @@ import solc from "solc";
 import { BASE_SEPOLIA } from "./config.ts";
 import { ROOT, need } from "./env.ts";
 
-export const pub = createPublicClient({ chain: baseSepolia, transport: http(BASE_SEPOLIA.rpcUrl) });
+export const publicClient = createPublicClient({ chain: baseSepolia, transport: http(BASE_SEPOLIA.rpcUrl) });
 
 export function evmWallet() {
   const account = privateKeyToAccount(need("EVM_PRIVATE_KEY") as Hex);
@@ -16,7 +16,6 @@ export function evmWallet() {
 
 export const erc20 = parseAbi([
   "function balanceOf(address) view returns (uint256)",
-  "function allowance(address,address) view returns (uint256)",
   "function approve(address,uint256) returns (bool)",
 ]);
 
@@ -41,7 +40,7 @@ export function compile(file: string, name: string) {
           optimizer: { enabled: true, runs: 200 },
           evmVersion: "cancun",
           metadata: { bytecodeHash: "none" },
-          outputSelection: { "*": { "*": ["abi", "evm.bytecode.object"] } },
+          outputSelection: { "*": { "*": ["abi", "evm.bytecode.object", "evm.deployedBytecode.object"] } },
         },
       }),
     ),
@@ -49,7 +48,7 @@ export function compile(file: string, name: string) {
   const errors = (out.errors ?? []).filter((e: any) => e.severity === "error");
   if (errors.length) throw new Error(errors.map((e: any) => e.formattedMessage).join("\n"));
   const c = out.contracts[file][name];
-  return { abi: c.abi, bytecode: `0x${c.evm.bytecode.object}` as Hex };
+  return { abi: c.abi, bytecode: `0x${c.evm.bytecode.object}` as Hex, runtime: `0x${c.evm.deployedBytecode.object}` as Hex };
 }
 
 export const evmTx = (hash: string) => `${BASE_SEPOLIA.explorer}/tx/${hash}`;

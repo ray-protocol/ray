@@ -29,4 +29,9 @@ export function saveResult(name: string, data: unknown) {
   console.log(`saved results/${name}.json`);
 }
 
+export function loadResult<T>(name: string): T | null {
+  const file = join(ROOT, "results", `${name}.json`);
+  return existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as T) : null;
+}
+
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

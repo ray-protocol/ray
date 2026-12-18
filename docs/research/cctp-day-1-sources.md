@@ -162,5 +162,5 @@ Code links are pinned to these commits:
 
 - No Circle doc names which domains Iris attests for generic (non-burn) messages, or says whether Stellar → EVM generic messages are supported. A live Stellar → Arc (26) generic message was attested. No Stellar → Base (6) generic message existed in the 7-day RPC window to test.
 - No generic message from a **G** account sender was found on testnet. Every non-burn sender in the window was a contract (each 32-byte sender returns 404 as a G account on Horizon).
-- I couldn't map the exact deployed git commit of the Stellar contracts: the wasm metadata toolchain doesn't match the repo pins. The source is not verified on-chain.
+- The exact deployed git commit of the Stellar contracts can't be mapped: the wasm metadata toolchain doesn't match the repo pins. The source is not verified on-chain.
 - Circle's docs don't explain how Iris handles a Stellar-sourced `minFinalityThreshold` of 1000. It was attested at 2000.

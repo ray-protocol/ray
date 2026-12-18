@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
-import { forwarderHookData, rayBody, parseMessage } from "./codec.ts";
+import { forwarderHookData, withdrawalBody, parseMessage } from "./codec.ts";
 
 const G = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
 const C = "CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ";
@@ -28,7 +28,7 @@ test("hook data rejects a bad checksum", () => {
 
 test("Ray body: version ‖ owner ‖ index ‖ amount ‖ maxFee ‖ recipient", () => {
   const owner = Keypair.random().publicKey();
-  const body = rayBody({ owner, index: 2, amount: 1_000_000n, maxFee: 156n, recipient: G });
+  const body = withdrawalBody({ owner, index: 2, amount: 1_000_000n, maxFee: 156n, recipient: G });
   assert.equal(body.length, 1 + 32 + 4 + 32 + 32 + 56);
   assert.equal(body[0], 1);
   assert.deepEqual(body.subarray(1, 33), Buffer.from(StrKey.decodeEd25519PublicKey(owner)));

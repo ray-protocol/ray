@@ -8,14 +8,13 @@
 //   A. send_message on Stellar and wait for Iris. Saved to results/check1-attested.json.
 //   B. deploy the receiver (if needed) and deliver each attested message on Base Sepolia.
 // The receiver's address is predicted as the EVM key's first CREATE, so A can target it early.
-import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Address, StrKey, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { decodeEventLog, getContractAddress, type Hex } from "viem";
-import { BASE_SEPOLIA, STELLAR } from "./lib/config.ts";
-import { evmBytes32, parseMessage, rayBody } from "./lib/codec.ts";
-import { compile, evmTx, evmWallet, messageTransmitter, pub } from "./lib/evm.ts";
-import { ROOT, saveEnv, saveResult } from "./lib/env.ts";
+import { BASE_SEPOLIA, NEEDS, STELLAR } from "./lib/config.ts";
+import { evmBytes32, hex, parseMessage, withdrawalBody } from "./lib/codec.ts";
+import { compile, evmTx, evmWallet, messageTransmitter, publicClient } from "./lib/evm.ts";
+import { ROOT, loadResult, saveEnv, saveResult } from "./lib/env.ts";
 import { waitForAttestation } from "./lib/iris.ts";
 import { invoke, stellarAccount, stellarTx } from "./lib/stellar.ts";
 
@@ -29,15 +28,15 @@ const receiver = compile("SpikeReceiver.sol", "SpikeReceiver");
 
 let receiverAddress = process.env.RECEIVER_ADDRESS as Hex | undefined;
 if (!receiverAddress) {
-  const nonce = await pub.getTransactionCount({ address: deployer });
+  const nonce = await publicClient.getTransactionCount({ address: deployer });
   if (nonce !== 0) throw new Error(`${deployer} has nonce ${nonce}; set RECEIVER_ADDRESS or use a fresh key`);
   receiverAddress = getContractAddress({ from: deployer, nonce: 0n });
   console.log(`receiver will be deployed at ${receiverAddress} (first CREATE of ${deployer})`);
 }
 
 // The body is a real Withdrawal body from the spec, so its size and layout travel too.
-const body = rayBody({ owner: kp.publicKey(), index: 0, amount: 1_000_000n, maxFee: 156n, recipient: kp.publicKey() });
-const ownerBytes32 = `0x${Buffer.from(StrKey.decodeEd25519PublicKey(kp.publicKey())).toString("hex")}`;
+const body = withdrawalBody({ owner: kp.publicKey(), index: 0, amount: 1_000_000n, maxFee: 156n, recipient: kp.publicKey() });
+const ownerBytes32 = hex(StrKey.decodeEd25519PublicKey(kp.publicKey()));
 
 // ── A. Stellar → Iris ─────────────────────────────────────────────────────
 type Attested = {
@@ -51,17 +50,18 @@ type Attested = {
   attestation: Hex;
   header: ReturnType<typeof parseMessage>;
 };
-let attested: { receiver: Hex; body: Hex; runs: Attested[] };
-
-if (existsSync(ATTESTED)) {
-  attested = JSON.parse(readFileSync(ATTESTED, "utf8"));
-  if (attested.receiver.toLowerCase() !== receiverAddress.toLowerCase()) {
-    throw new Error(`${ATTESTED} targets ${attested.receiver}, not ${receiverAddress}; delete it to start over`);
-  }
-  console.log(`reusing ${attested.runs.length} attested messages from results/check1-attested.json`);
-} else {
-  const runs: Attested[] = [];
-  for (const minFinalityThreshold of [2000, 1000]) {
+const THRESHOLDS = [2000, 1000]; // Standard, and Fast to see whether Circle honours it from Stellar
+const attested: { receiver: Hex; body: Hex; runs: Attested[] } = loadResult("check1-attested") ?? {
+  receiver: receiverAddress,
+  body: hex(body),
+  runs: [],
+};
+if (attested.receiver.toLowerCase() !== receiverAddress.toLowerCase()) {
+  throw new Error(`${ATTESTED} targets ${attested.receiver}, not ${receiverAddress}; delete it to start over`);
+}
+{
+  const runs = attested.runs;
+  for (const minFinalityThreshold of THRESHOLDS.filter((t) => !runs.some((r) => r.minFinalityThreshold === t))) {
     console.log(`\n— send_message, min_finality_threshold ${minFinalityThreshold}, no USDC`);
     const sent = await invoke(kp, STELLAR.messageTransmitter, "send_message", [
       Address.fromString(kp.publicKey()).toScVal(),
@@ -87,22 +87,22 @@ if (existsSync(ATTESTED)) {
       header: parseMessage(m.message),
     });
     console.log(`  attested: finalityThresholdExecuted ${runs.at(-1)!.header.finalityThresholdExecuted}`);
+    saveResult("check1-attested", attested);
   }
-  attested = { receiver: receiverAddress, body: `0x${body.toString("hex")}`, runs };
-  saveResult("check1-attested", attested);
+  if (runs.length === THRESHOLDS.length) console.log(`${runs.length} messages attested (results/check1-attested.json)`);
 }
 
 // ── B. Deliver on Base Sepolia ────────────────────────────────────────────
-const gas = await pub.getBalance({ address: deployer });
-if (gas === 0n) {
-  console.log(`\n${deployer} has no Base Sepolia ETH. Run ./wizard.sh, then run this again to deliver.`);
+const gas = await publicClient.getBalance({ address: deployer });
+if (gas < NEEDS.wei) {
+  console.log(`\n${deployer} has ${gas} wei on Base Sepolia, needs ${NEEDS.wei}. Run ./wizard.sh, then run this again to deliver.`);
   process.exit(0);
 }
 
 let receiverDeployTx: Hex | null = null;
 if (!process.env.RECEIVER_ADDRESS) {
   receiverDeployTx = await wallet.deployContract({ abi: receiver.abi, bytecode: receiver.bytecode });
-  const r = await pub.waitForTransactionReceipt({ hash: receiverDeployTx });
+  const r = await publicClient.waitForTransactionReceipt({ hash: receiverDeployTx });
   if (r.contractAddress?.toLowerCase() !== receiverAddress.toLowerCase()) {
     throw new Error(`receiver deployed at ${r.contractAddress}, expected ${receiverAddress}`);
   }
@@ -110,17 +110,37 @@ if (!process.env.RECEIVER_ADDRESS) {
   console.log(`deployed SpikeReceiver ${receiverAddress}: ${evmTx(receiverDeployTx)}`);
 }
 
-const delivered = [];
+type Delivered = Record<string, unknown> & { stellarTx: string };
+const previous = loadResult<{ delivered: Delivered[] }>("check1");
+const delivered: Delivered[] = previous?.delivered ?? [];
+const save = () =>
+  saveResult("check1", {
+    ranAt: new Date().toISOString(),
+    stellarSender: kp.publicKey(),
+    receiver: receiverAddress,
+    receiverDeployTx: receiverDeployTx ?? (previous as any)?.receiverDeployTx ?? null,
+    evmDeliverer: deployer,
+    bodyBytes: body.length,
+    attested: attested.runs.map(({ message, attestation, ...r }) => r),
+    delivered,
+  });
+
 for (const run of attested.runs) {
+  if (delivered.some((d) => d.stellarTx === run.stellarTx)) {
+    console.log(`\n— ${run.stellarTx} already delivered`);
+    continue;
+  }
   console.log(`\n— receiveMessage for ${run.stellarTx}`);
   const args = [run.message, run.attestation] as const;
+  const used = await publicClient.readContract({ address: BASE_SEPOLIA.messageTransmitter, abi: messageTransmitter, functionName: "usedNonces", args: [run.header.nonce] });
+  if (used !== 0n) throw new Error(`nonce ${run.header.nonce} is already used but not in results/check1.json; find the delivery tx on the explorer`);
   const deliverTx = await wallet.writeContract({
     address: BASE_SEPOLIA.messageTransmitter,
     abi: messageTransmitter,
     functionName: "receiveMessage",
     args,
   });
-  const receipt = await pub.waitForTransactionReceipt({ hash: deliverTx });
+  const receipt = await publicClient.waitForTransactionReceipt({ hash: deliverTx });
   console.log(`  ${receipt.status} ${evmTx(deliverTx)}`);
 
   const logs = receipt.logs
@@ -140,7 +160,7 @@ for (const run of attested.runs) {
   // Delivering the same message again must fail: Circle used up its nonce.
   let replay: string;
   try {
-    await pub.simulateContract({ account: wallet.account, address: BASE_SEPOLIA.messageTransmitter, abi: messageTransmitter, functionName: "receiveMessage", args });
+    await publicClient.simulateContract({ account: wallet.account, address: BASE_SEPOLIA.messageTransmitter, abi: messageTransmitter, functionName: "receiveMessage", args });
     replay = "ACCEPTED (unexpected)";
   } catch (e: any) {
     replay = `reverted: ${(e.shortMessage ?? e.message).split("\n")[0]}`;
@@ -157,15 +177,6 @@ for (const run of attested.runs) {
     receiverLogs: logs,
     replay,
   });
+  save();
 }
-
-saveResult("check1", {
-  ranAt: new Date().toISOString(),
-  stellarSender: kp.publicKey(),
-  receiver: receiverAddress,
-  receiverDeployTx,
-  evmDeliverer: deployer,
-  bodyBytes: body.length,
-  attested: attested.runs.map(({ message, attestation, ...r }) => r),
-  delivered,
-});
+if (!delivered.length) save();

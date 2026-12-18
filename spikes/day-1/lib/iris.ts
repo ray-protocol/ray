@@ -1,5 +1,7 @@
-import { IRIS } from "./config.ts";
+import { IRIS, STELLAR } from "./config.ts";
 import { sleep } from "./env.ts";
+
+export type IrisAnswer = { at: string; http: number; body: unknown };
 
 export type IrisMessage = {
   status: string;
@@ -14,7 +16,7 @@ export type IrisMessage = {
 /** Iris wants a Stellar hash as lowercase hex with no 0x; an EVM hash keeps its 0x. */
 export function irisHash(sourceDomain: number, hash: string) {
   const h = hash.toLowerCase();
-  return sourceDomain === 27 ? h.replace(/^0x/, "") : h.startsWith("0x") ? h : `0x${h}`;
+  return sourceDomain === STELLAR.domain ? h.replace(/^0x/, "") : h.startsWith("0x") ? h : `0x${h}`;
 }
 
 /** Polls Iris until every message in the transaction is attested, and logs each answer. */
@@ -22,13 +24,20 @@ export async function waitForAttestation(
   sourceDomain: number,
   txHash: string,
   { timeoutMs = 30 * 60_000, everyMs = 5_000 } = {},
-): Promise<{ messages: IrisMessage[]; answers: { at: string; http: number; body: unknown }[] }> {
+): Promise<{ messages: IrisMessage[]; answers: IrisAnswer[] }> {
   const url = `${IRIS}/v2/messages/${sourceDomain}?transactionHash=${irisHash(sourceDomain, txHash)}`;
-  const answers: { at: string; http: number; body: unknown }[] = [];
+  const answers: IrisAnswer[] = [];
   const deadline = Date.now() + timeoutMs;
   let last = "";
   while (Date.now() < deadline) {
-    const res = await fetch(url);
+    let res: Response;
+    try {
+      res = await fetch(url);
+    } catch (e: any) {
+      console.log(`  iris ${sourceDomain}: network error, retrying (${e.message})`);
+      await sleep(everyMs);
+      continue;
+    }
     const body: any = await res.json().catch(() => null);
     const summary = `${res.status} ${JSON.stringify(body?.messages?.map((m: IrisMessage) => [m.status, m.delayReason]) ?? body)}`;
     if (summary !== last) {
@@ -49,6 +58,7 @@ export async function waitForAttestation(
 /** Fast Transfer maxFee per Circle's fees guide: amount × bps / 10_000, plus 20%. */
 export async function fastMaxFee(src: number, dst: number, amount: bigint) {
   const res = await fetch(`${IRIS}/v2/burn/USDC/fees/${src}/${dst}`);
+  if (!res.ok) throw new Error(`Iris fees ${src}→${dst}: HTTP ${res.status} ${await res.text()}`);
   const tiers: { finalityThreshold: number; minimumFee: number }[] = await res.json();
   const fast = tiers.find((t) => t.finalityThreshold === 1000);
   if (!fast) throw new Error(`No Fast tier in ${JSON.stringify(tiers)}`);

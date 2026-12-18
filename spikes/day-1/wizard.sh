@@ -205,8 +205,13 @@ TOTAL_STAGES=3
 
 [[ -d node_modules ]] || npm install --silent
 # status.ts creates the Stellar account (friendbot) and the Base Sepolia key on first run.
-node --env-file-if-exists=.env status.ts --quiet >/dev/null 2>&1 || true
-EVM_ADDRESS=$(_existing EVM_ADDRESS)
+# Exit 1 only means "not funded yet"; any other failure leaves EVM_ADDRESS unset.
+node --env-file-if-exists=.env status.ts --quiet || true
+EVM_ADDRESS=$(_existing EVM_ADDRESS || true)
+if [[ -z "$EVM_ADDRESS" ]]; then
+  warn "couldn't create the spike keys; see the error above, then re-run ./wizard.sh"
+  exit 1
+fi
 
 banner "Ray day-1 spike: fund Base Sepolia, then run checks 1-3"
 
@@ -214,7 +219,7 @@ stage "Base Sepolia ETH for gas"
 say "The spike's Base Sepolia key lives in .env. Send test ETH to its address:"
 printf '\n      %s%s%s\n\n' "$BOLD" "$EVM_ADDRESS" "$RESET"
 note "0.002 ETH is enough: one deploy, two deliveries and two approve + burn pairs."
-note "Keep this key: check 1's messages are already addressed to its first contract."
+note "Keep this key and send nothing else from it: check 1's messages are addressed to its first contract."
 open_url "https://docs.base.org/base-chain/tools/network-faucets"
 step "Pick any faucet on that page (Chainstack, CDP, Alchemy, QuickNode…) and choose Base Sepolia."
 step "Paste the address above and claim. Some faucets want a sign-in or mainnet history."

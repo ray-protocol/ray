@@ -3,7 +3,7 @@ import { StrKey } from "@stellar/stellar-sdk";
 
 export type Hex = `0x${string}`;
 
-const hex = (b: Uint8Array): Hex => `0x${Buffer.from(b).toString("hex")}`;
+export const hex = (b: Uint8Array): Hex => `0x${Buffer.from(b).toString("hex")}`;
 const u256 = (v: bigint) => Buffer.from(v.toString(16).padStart(64, "0"), "hex");
 
 export function isStellarRecipient(s: string): boolean {
@@ -37,7 +37,7 @@ export function evmBytes32(addr: string): Buffer {
 }
 
 /** The Withdrawal body from the spec: version ‖ owner ‖ index ‖ amount ‖ maxFee ‖ recipient. */
-export function rayBody(p: { owner: string; index: number; amount: bigint; maxFee: bigint; recipient: string }) {
+export function withdrawalBody(p: { owner: string; index: number; amount: bigint; maxFee: bigint; recipient: string }) {
   const idx = Buffer.alloc(4);
   idx.writeUInt32BE(p.index);
   return Buffer.concat([

@@ -23,3 +23,9 @@ export const BASE_SEPOLIA = {
 } as const;
 
 export const IRIS = "https://iris-api-sandbox.circle.com";
+
+/** What the spike's Base Sepolia key needs for check 1 delivery plus check 3. */
+export const NEEDS = {
+  wei: 2_000_000_000_000_000n, // 0.002 ETH: one deploy, two deliveries, two approve + burn pairs
+  usdc: 2_000_000n, // two 1 USDC Fast Transfers
+} as const;

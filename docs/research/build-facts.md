@@ -13,7 +13,7 @@ Facts checked on Dec 16, 2026 for building [Ray](../ray.md). Each one comes from
 - `mint_and_forward(message: Bytes, attestation: Bytes)` can be called by anyone and is pausable. A failure reverts the whole call, so the message can be retried (for example, after a G account adds a USDC trustline). A malformed strkey fails on every retry, which loses the funds for good.
 - Amounts in CCTP messages use 6 decimals. The Stellar minter multiplies by 10 to get Stellar's 7 decimals.
 - Fast Transfer (`minFinalityThreshold` 1000) takes about 8 s from Base and Arbitrum. Live fees: Base→Stellar 1.3 bps, Arbitrum→Stellar 1.3 bps on testnet and 1.4 bps on mainnet, Arc→Stellar 0. Standard Transfer (2000) is free but takes 15 to 19 min from Base and Arbitrum. Arc finalizes in about 0.5 s either way.
-- Fees: `GET https://iris-api-sandbox.circle.com/v2/burn/USDC/fees/{src}/{dst}` returns `minimumFee` in bps. Attestations: `GET /v2/messages/{src}?transactionHash=0x…`, then wait for `status: "complete"`. For Stellar destinations `decodedMessage` address fields are null, so parse the raw `message`.
+- Fees: `GET https://iris-api-sandbox.circle.com/v2/burn/USDC/fees/{src}/{dst}` returns `minimumFee` in bps. Attestations: `GET /v2/messages/{src}?transactionHash=…`, then wait for `status: "complete"`. An EVM hash keeps its `0x`. A Stellar hash must be lowercase hex with no `0x`, or Iris answers 404 ([cctp-day-1-sources.md](cctp-day-1-sources.md#3-iris-get-v2messages27transactionhash)). For Stellar destinations `decodedMessage` address fields are null, so parse the raw `message`.
 - Circle's Forwarding Service doesn't support Stellar as a destination. Someone has to call `mint_and_forward`.
 - The Stellar CCTP contracts can be upgraded in place by an admin (same address) and paused. Since 1.0.0 (Apr 17, 2026) the forwarder has not been redeployed. Its links to the other contracts are fixed at construction.
 
@@ -94,7 +94,7 @@ Run on Dec 18, 2026 with [spikes/day-1](../../spikes/day-1). Raw output is in `s
 ### Check 1: a message from Stellar with no USDC
 
 - Sender: G account `GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP`, holding only friendbot XLM and no USDC trustline. It called `MessageTransmitterV2.send_message(caller, 6, recipient, 0, threshold, body)` directly.
-- Recipient: `SpikeReceiver` at `0x1bfD4A5235115358Bdc78Ab9bce1D0357fad6229` on Base Sepolia, destination caller 0.
+- Recipient: `0x1bfD4A5235115358Bdc78Ab9bce1D0357fad6229` on Base Sepolia, destination caller 0. That is where `SpikeReceiver` lands as the spike key's first deploy. It has no code until check 1's delivery half runs.
 - Body: a 157-byte Withdrawal body in the spec's layout (`version ‖ owner ‖ index ‖ amount ‖ maxFee ‖ recipient`).
 - **Iris attested both messages**, in about 11 s each. It answered 404 for the first seconds, then `pending_confirmations`, then `complete` with `delayReason: null`.
 
@@ -104,12 +104,12 @@ Run on Dec 18, 2026 with [spikes/day-1](../../spikes/day-1). Raw output is in `s
 | 1000 | [`b060eba5…469aa`](https://stellar.expert/explorer/testnet/tx/b060eba5a49c2ab2f9bda132d3175f74d3b34d1f94a8b83b7470a73e7d2469aa) | `0xd8ef6e0c…a7cd` | 10.9 s |
 
 - Header of both messages: `sourceDomain` 27, `destinationDomain` 6, `sender` = the G account's raw ed25519 key (`0x23e0d3e4…11c0`), `recipient` = the receiver left-padded to 32 bytes.
-- A simulation of `receiveMessage` on the live Base Sepolia MessageTransmitterV2, with `SpikeReceiver`'s code put at its address by a state override, succeeded for both messages. Both reached `handleReceiveFinalizedMessage` with `sourceDomain` 27, threshold 2000 and the exact body.
+- `npm run simulate1` calls `receiveMessage` on the live Base Sepolia MessageTransmitterV2 through `eth_simulateV1`, with `SpikeReceiver`'s code put at the receiver address by a state override. It succeeded for both messages, and both reached `handleReceiveFinalizedMessage` with `sourceDomain` 27, threshold 2000 and the exact body (`results/simulate1.json`).
 - Delivery on chain: **pending**. It needs Base Sepolia ETH (`./wizard.sh`).
 
 ### Check 2: `finalityThresholdExecuted`
 
-- Circle gives a message from Stellar `finalityThresholdExecuted` **2000**, whether it asks for 2000 or 1000. Base Sepolia's MessageTransmitterV2 sends any value of 2000 or more to `handleReceiveFinalizedMessage`, so that is the handler `RayFactory` gets. On-chain confirmation is pending with check 1's delivery.
+- Circle gives a message from Stellar `finalityThresholdExecuted` **2000**, whether it asks for 2000 or 1000. Base Sepolia's MessageTransmitterV2 sends any value of 2000 or more to `handleReceiveFinalizedMessage` ([MessageTransmitterV2.sol L224–244](https://github.com/circlefin/evm-cctp-contracts/blob/a92a2b4e7e6ef99bf0b05dca71780f5ec190e729/src/v2/MessageTransmitterV2.sol#L224-L244)), so that is the handler `RayFactory` gets. On-chain confirmation is pending with check 1's delivery.
 
 ### Check 3: Fast Transfer to G… and C… through `CctpForwarder`
 
