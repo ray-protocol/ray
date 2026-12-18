@@ -157,7 +157,7 @@ Deployed on Dec 18, 2026 for [issue #8](https://github.com/ray-protocol/ray/issu
 
 ## First Withdrawal
 
-Run on Dec 18, 2026 with `vp run withdraw` in [packages/relayer](../../packages/relayer). The saved run is in [`packages/relayer/results/withdrawal.json`](../../packages/relayer/results/withdrawal.json). Every hash below was read back from Stellar testnet and Base Sepolia after the run.
+Run on Dec 18, 2026 with `vp run withdraw` in [packages/relayer](../../packages/relayer). The saved run is in [`packages/relayer/results/base-sepolia.json`](../../packages/relayer/results/base-sepolia.json). Every hash below was read back from Stellar testnet and Base Sepolia after the run.
 
 - Owner `GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP`, Unified Wallet 0 (`ray_rdh2aj4khsfpktd6epzdntgfszuklo5a`), recipient the Owner.
 - The Receiving address `0xe807138d58d3fdD0fF9Fab6bcf0751bB291878FB` was funded with 20 USDC by a plain transfer from Circle's faucet while it had no code.
