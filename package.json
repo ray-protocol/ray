@@ -9,7 +9,8 @@
     "typecheck": "tsc",
     "test": "node --test 'scripts/**/*.test.ts' && npm test --workspaces",
     "lint:comments": "node scripts/comments.ts",
-    "test-vectors": "node scripts/test-vectors.ts"
+    "test-vectors": "node scripts/test-vectors.ts",
+    "factory-address": "forge script --root contracts/evm contracts/evm/script/WriteRayFactoryAddress.s.sol && npm run -s test-vectors"
   },
   "engines": {
     "node": ">=23.6"
