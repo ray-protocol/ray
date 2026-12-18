@@ -28,7 +28,7 @@ The script:
 4. polls Iris until it has attested one message per Leg;
 5. carries each Leg on its own, all at the same time: `receiveMessage` on the Leg's chain, then Iris for the burn, then `mint_and_forward` on Stellar.
 
-A Leg ends Arrived or Failed. It fails when `RayFactory` logs `LegFailed`, for example because the Leg asks for more than the balance. A failed Leg moves nothing, and its money stays in the Unified Wallet. The script then checks that `MessageTransmitterV2` refuses the message a second time, so that approval can never move money later. The Withdrawal ends Done, Partly done or Failed. The script exits with an error unless it is Done, or if the Owner's XLM balance changed.
+A Leg ends Arrived or Failed. It fails when the Receiving address (`RayAccount`) logs `LegFailed`, for example because the Leg asks for more than the balance. A failed Leg moves nothing, and its money stays in the Unified Wallet. The script then checks that `MessageTransmitterV2` has marked the message's nonce as used and refuses the message a second time, so that approval can never move money later. The Withdrawal ends Done, Partly done or Failed, and the saved file records it as `status`, with each Leg's own `status`. The script exits with an error unless it is Done, or if the Owner's XLM balance changed.
 
 `--leg chain` or `--leg chain=amount` picks the Legs instead, one per chain: `base-sepolia`, `arbitrum-sepolia` or `arc-testnet`, with an amount in USDC subunits (6 decimals). With no amount, the Leg takes the chain's whole balance. An amount above the balance is allowed, and that Leg fails. `--index` and `--recipient` (G…, C… or M…) change the other defaults.
 

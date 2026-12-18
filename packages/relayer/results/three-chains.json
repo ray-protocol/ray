@@ -55,7 +55,8 @@
         "ledger": 6322033,
         "recipientUsdcBefore": "209972700",
         "recipientUsdcAfter": "239968800"
-      }
+      },
+      "status": "Arrived"
     },
     {
       "stage": "minted",
@@ -106,7 +107,8 @@
         "ledger": 6322035,
         "recipientUsdcBefore": "269968800",
         "recipientUsdcAfter": "299964900"
-      }
+      },
+      "status": "Arrived"
     },
     {
       "stage": "minted",
@@ -157,7 +159,8 @@
         "ledger": 6322034,
         "recipientUsdcBefore": "239968800",
         "recipientUsdcAfter": "269968800"
-      }
+      },
+      "status": "Arrived"
     }
   ],
   "withdrawal": {
@@ -169,5 +172,6 @@
     "ownerXlmBefore": "99998906790",
     "ledger": 6322029,
     "ownerXlmAfter": "99998906790"
-  }
+  },
+  "status": "Done"
 }

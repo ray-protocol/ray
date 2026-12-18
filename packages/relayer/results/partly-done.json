@@ -55,7 +55,8 @@
         "ledger": 6322054,
         "recipientUsdcBefore": "299964900",
         "recipientUsdcAfter": "319962300"
-      }
+      },
+      "status": "Arrived"
     },
     {
       "stage": "minted",
@@ -106,7 +107,8 @@
         "ledger": 6322055,
         "recipientUsdcBefore": "319962300",
         "recipientUsdcAfter": "339959700"
-      }
+      },
+      "status": "Arrived"
     },
     {
       "stage": "failed",
@@ -140,7 +142,8 @@
         "amount": "3000000",
         "balance": "2000000",
         "redeliveryRefused": "Nonce already used"
-      }
+      },
+      "status": "Failed"
     }
   ],
   "withdrawal": {
@@ -152,5 +155,6 @@
     "ownerXlmBefore": "99998906790",
     "ledger": 6322050,
     "ownerXlmAfter": "99998906790"
-  }
+  },
+  "status": "Partly done"
 }

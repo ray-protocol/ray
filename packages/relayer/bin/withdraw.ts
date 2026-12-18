@@ -67,6 +67,7 @@ class LegStoppedError extends TaggedError("LegStoppedError")<{
   chain: EvmTestnetName;
   resumeFrom: LegProgress;
   message: string;
+  cause: unknown;
 }> {}
 
 const STAGES: ReadonlyArray<Progress["stage"]> = ["quoted", "signed", "submitted"];
@@ -173,7 +174,9 @@ const load = (): Progress | undefined => {
 
 const save = (saved: Progress) => {
   mkdirSync(dirname(outFile), { recursive: true });
-  writeFileSync(outFile, `${JSON.stringify(saved, null, 2)}\n`);
+  const status = saved.stage === "submitted" ? withdrawalStatus(saved.legs) : "In progress";
+  const legs = saved.legs.map((leg) => ({ ...leg, status: legStatus(leg) }));
+  writeFileSync(outFile, `${JSON.stringify({ ...saved, status, legs }, null, 2)}\n`);
 };
 
 let stellarQueue: Promise<unknown> = Promise.resolve();
@@ -319,13 +322,17 @@ async function attest(progress: Submitted): Promise<Submitted> {
   };
 }
 
-const stopped = (leg: LegProgress, message: string, resumeFrom: LegProgress = leg) =>
-  new LegStoppedError({ chain: leg.chain, resumeFrom, message });
+const stopped = (
+  leg: LegProgress,
+  message: string,
+  resumeFrom: LegProgress = leg,
+  cause: unknown = undefined,
+) => new LegStoppedError({ chain: leg.chain, resumeFrom, message, cause });
 
 const stopsLeg =
   (leg: LegProgress) =>
   (error: Readonly<{ message: string }>): LegStoppedError =>
-    LegStoppedError.is(error) ? error : stopped(leg, error.message);
+    LegStoppedError.is(error) ? error : stopped(leg, error.message, leg, error);
 
 async function advance(run: Run, leg: LegProgress): Promise<Result<LegProgress, LegStoppedError>> {
   const evm = relayerOn(leg.chain);
@@ -356,7 +363,9 @@ async function advance(run: Run, leg: LegProgress): Promise<Result<LegProgress, 
     case "delivered": {
       const outcome = await evm.legOutcome(leg.delivery.hash, run.receivingAddress);
       if (outcome.isErr() && outcome.error._tag === "DeliveryRevertedError") {
-        return Result.err(stopped(leg, outcome.error.message, { ...leg, stage: "attested" }));
+        return Result.err(
+          stopped(leg, outcome.error.message, { ...leg, stage: "attested" }, outcome.error),
+        );
       }
       if (outcome.isErr()) {
         return Result.err(stopsLeg(leg)(outcome.error));
@@ -366,24 +375,35 @@ async function advance(run: Run, leg: LegProgress): Promise<Result<LegProgress, 
         return Result.ok({ ...leg, stage: "burned" });
       }
       const { amount, balance } = outcome.value;
-      return (await evm.redelivery(leg.message)).mapError(stopsLeg(leg)).andThen((redelivery) =>
-        redelivery.status === "refused"
-          ? Result.ok<LegProgress>({
-              ...leg,
-              stage: "failed",
-              failure: {
-                amount: amount.toString(),
-                balance: balance.toString(),
-                redeliveryRefused: redelivery.reason,
-              },
-            })
-          : Result.err(
-              stopped(
-                leg,
-                `${label}: the Leg failed, but MessageTransmitterV2 would still take message ${leg.message.header.nonce} again`,
+      const nonceUsed = await evm.isDelivered(leg.message);
+      if (nonceUsed.isOk() && !nonceUsed.value) {
+        return Result.err(
+          stopped(
+            leg,
+            `${label}: the Leg failed, but message ${leg.message.header.nonce} isn't marked as used`,
+          ),
+        );
+      }
+      return (await nonceUsed.andThenAsync(() => evm.redelivery(leg.message)))
+        .mapError(stopsLeg(leg))
+        .andThen((redelivery) =>
+          redelivery.status === "refused"
+            ? Result.ok<LegProgress>({
+                ...leg,
+                stage: "failed",
+                failure: {
+                  amount: amount.toString(),
+                  balance: balance.toString(),
+                  redeliveryRefused: redelivery.reason,
+                },
+              })
+            : Result.err(
+                stopped(
+                  leg,
+                  `${label}: the Leg failed, but MessageTransmitterV2 would still take message ${leg.message.header.nonce} again`,
+                ),
               ),
-            ),
-      );
+        );
     }
     case "burned": {
       say("poll Iris for the burn");
