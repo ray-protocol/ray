@@ -163,7 +163,7 @@ for (const run of attested.runs) {
     await publicClient.simulateContract({ account: wallet.account, address: BASE_SEPOLIA.messageTransmitter, abi: messageTransmitter, functionName: "receiveMessage", args });
     replay = "ACCEPTED (unexpected)";
   } catch (e: any) {
-    replay = `reverted: ${(e.shortMessage ?? e.message).split("\n")[0]}`;
+    replay = `reverted: ${e.cause?.reason ?? (e.shortMessage ?? e.message).split("\n")[0]}`;
   }
   console.log(`  replay ${replay}`);
 

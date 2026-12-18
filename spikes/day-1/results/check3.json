@@ -1,0 +1,181 @@
+{
+  "ranAt": "2026-12-18T09:15:11.779Z",
+  "evmSender": "0xFE9f043FE36E574c7847c67C7839B8Baf6d32510",
+  "stellarCaller": "GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP",
+  "trustlineTx": "9eecd8cc1acde5c83e000725a99f772283293b035a460192a23bf35afc13e14a",
+  "cRecipientDeployTx": "57dd8f2cad4fe2e7381d4015de8c6cdce2f02944896830511b52e1d3e4285f48",
+  "transfers": [
+    {
+      "recipient": {
+        "kind": "G",
+        "address": "GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP"
+      },
+      "amount": "1000000",
+      "fee": {
+        "tiers": [
+          {
+            "finalityThreshold": 1000,
+            "minimumFee": 1.3
+          },
+          {
+            "finalityThreshold": 2000,
+            "minimumFee": 0
+          }
+        ],
+        "minimumFeeBps": 1.3,
+        "protocolFee": "130",
+        "maxFee": "156"
+      },
+      "approveTx": "0x1c2e32bda0222b74a2e37ec4c363cf2d0f5de960440582e2da199570c82d67b2",
+      "burnTx": "0xf8305a31e287cf8f0da019725f892458d3cfd689e50a00be8a22457c58f2b46e",
+      "iris": {
+        "status": "complete",
+        "delayReason": null,
+        "eventNonce": "0x20cb33f5315272556dedf98ef716e8b170ecc235c7a72a190f7543602941a725",
+        "attestedAfterBurnBlockMs": 6844,
+        "feeExecuted": "130",
+        "finalityThresholdExecuted": 1000,
+        "answers": [
+          {
+            "at": "2026-12-18T09:14:44.562Z",
+            "http": 404,
+            "body": {
+              "error": "Message not found for provided parameters"
+            }
+          },
+          {
+            "at": "2026-12-18T09:14:49.843Z",
+            "http": 200,
+            "body": {
+              "messages": [
+                {
+                  "attestation": "0x17c2f3747429c1beda8e67bff2be58e17a253275000cd7da0d0cddd6c3c4b66b01174f3b0f707ce816fd61d0dd6d1dc6c91aaa196293d30c84e3c6c7dea393801c8c1a49ff2280deda567c513ef4fce9e55488c35b98d9ce4288799cc58fddc5e34c26c4dc6a3277b2fdcea0cf36b926ce279b04da8b9be5488e423b9d5484be051c",
+                  "message": "0x00000001000000060000001b20cb33f5315272556dedf98ef716e8b170ecc235c7a72a190f7543602941a7250000000000000000000000008fe6b999dc680ccfdd5bf7eb0974218be2542daada6f9ee0786c812344d82817ef19b648b4af120f8bd10bf658e6b99eacff24b83de86ac50b47eaf2840fe23e48179551660fd1072fba6f445d4a6bd7af4ab93e000003e8000003e800000001000000000000000000000000036cbd53842c5426634e7929541ec2318f3dcf7e3de86ac50b47eaf2840fe23e48179551660fd1072fba6f445d4a6bd7af4ab93e00000000000000000000000000000000000000000000000000000000000f4240000000000000000000000000fe9f043fe36e574c7847c67c7839b8baf6d32510000000000000000000000000000000000000000000000000000000000000009c0000000000000000000000000000000000000000000000000000000000000082000000000000000000000000000000000000000000000000000000000060950600000000000000000000000000000000000000000000000000000000000000384741523642553745544b364a345546424c46344a354d53545735524e374455594144594b4145505a3356414d464c57433445493441335050",
+                  "eventNonce": "0x20cb33f5315272556dedf98ef716e8b170ecc235c7a72a190f7543602941a725",
+                  "cctpVersion": 2,
+                  "status": "complete",
+                  "decodedMessage": {
+                    "sourceDomain": "6",
+                    "destinationDomain": "27",
+                    "nonce": "0x20cb33f5315272556dedf98ef716e8b170ecc235c7a72a190f7543602941a725",
+                    "sender": "0x8fe6b999dc680ccfdd5bf7eb0974218be2542daa",
+                    "recipient": null,
+                    "destinationCaller": null,
+                    "minFinalityThreshold": "1000",
+                    "finalityThresholdExecuted": "1000",
+                    "messageBody": "0x00000001000000000000000000000000036cbd53842c5426634e7929541ec2318f3dcf7e3de86ac50b47eaf2840fe23e48179551660fd1072fba6f445d4a6bd7af4ab93e00000000000000000000000000000000000000000000000000000000000f4240000000000000000000000000fe9f043fe36e574c7847c67c7839b8baf6d32510000000000000000000000000000000000000000000000000000000000000009c0000000000000000000000000000000000000000000000000000000000000082000000000000000000000000000000000000000000000000000000000060950600000000000000000000000000000000000000000000000000000000000000384741523642553745544b364a345546424c46344a354d53545735524e374455594144594b4145505a3356414d464c57433445493441335050",
+                    "decodedMessageBody": {
+                      "burnToken": "0x036cbd53842c5426634e7929541ec2318f3dcf7e",
+                      "mintRecipient": null,
+                      "amount": "1000000",
+                      "messageSender": "0xfe9f043fe36e574c7847c67c7839b8baf6d32510",
+                      "maxFee": "156",
+                      "feeExecuted": "130",
+                      "expirationBlock": "6329606",
+                      "hookData": "0x00000000000000000000000000000000000000000000000000000000000000384741523642553745544b364a345546424c46344a354d53545735524e374455594144594b4145505a3356414d464c57433445493441335050"
+                    },
+                    "decodedCctpXMessageBody": null
+                  },
+                  "delayReason": null
+                }
+              ],
+              "sourceTxHash": "0xf8305a31e287cf8f0da019725f892458d3cfd689e50a00be8a22457c58f2b46e"
+            }
+          }
+        ]
+      },
+      "expected": "9998700",
+      "mintAndForwardTx": "6b810f3f37a8f2ece95786e54203b14c369e29b58831c6b8ba96c11b1dc3fa20",
+      "balanceBefore": "0",
+      "balanceAfter": "9998700",
+      "received": "9998700",
+      "pass": true
+    },
+    {
+      "recipient": {
+        "kind": "C",
+        "address": "CBQKPQ7KH3WLRK4V3CH6UCIXALH7UIIZQDY6XYSEYBJ2IPHR2HO6IKZL"
+      },
+      "amount": "1000000",
+      "fee": {
+        "tiers": [
+          {
+            "finalityThreshold": 1000,
+            "minimumFee": 1.3
+          },
+          {
+            "finalityThreshold": 2000,
+            "minimumFee": 0
+          }
+        ],
+        "minimumFeeBps": 1.3,
+        "protocolFee": "130",
+        "maxFee": "156"
+      },
+      "approveTx": "0xcf770c30de5539e4af7bf3c4f59e301d2c6df5a48724112b40d760ece00a1fd6",
+      "burnTx": "0x1f13996e621b83aef4ed57c9f2e592fb66962723b8c655eda4869a3591b19ed3",
+      "iris": {
+        "status": "complete",
+        "delayReason": null,
+        "eventNonce": "0x8e69e83f49596738fd80833b01a9c7a4cb60acd0a615a082e21244752e366624",
+        "attestedAfterBurnBlockMs": 6126,
+        "feeExecuted": "130",
+        "finalityThresholdExecuted": 1000,
+        "answers": [
+          {
+            "at": "2026-12-18T09:14:59.845Z",
+            "http": 404,
+            "body": {
+              "error": "Message not found for provided parameters"
+            }
+          },
+          {
+            "at": "2026-12-18T09:15:05.126Z",
+            "http": 200,
+            "body": {
+              "messages": [
+                {
+                  "attestation": "0x9ab0a0bac7e563683a161207da3bb43dbcfbb00e23a507eca44c1565371eb7420afc01989425b61603c75d5b8f08bcdf427ae0400c649a44587faf3eff46cffe1c073959ab8eaa61ea329766f821a6623d2a2c1e75e352c7c925353079f90188a91b47445c4637129077c26e33823e30b8a9ef3e323f9baaf3a0999611091aaa3e1b",
+                  "message": "0x00000001000000060000001b8e69e83f49596738fd80833b01a9c7a4cb60acd0a615a082e21244752e3666240000000000000000000000008fe6b999dc680ccfdd5bf7eb0974218be2542daada6f9ee0786c812344d82817ef19b648b4af120f8bd10bf658e6b99eacff24b83de86ac50b47eaf2840fe23e48179551660fd1072fba6f445d4a6bd7af4ab93e000003e8000003e800000001000000000000000000000000036cbd53842c5426634e7929541ec2318f3dcf7e3de86ac50b47eaf2840fe23e48179551660fd1072fba6f445d4a6bd7af4ab93e00000000000000000000000000000000000000000000000000000000000f4240000000000000000000000000fe9f043fe36e574c7847c67c7839b8baf6d32510000000000000000000000000000000000000000000000000000000000000009c0000000000000000000000000000000000000000000000000000000000000082000000000000000000000000000000000000000000000000000000000060950900000000000000000000000000000000000000000000000000000000000000384342514b5051374b4833574c524b34563343483655434958414c48375549495a514459365859534559424a324950485232484f36494b5a4c",
+                  "eventNonce": "0x8e69e83f49596738fd80833b01a9c7a4cb60acd0a615a082e21244752e366624",
+                  "cctpVersion": 2,
+                  "status": "complete",
+                  "decodedMessage": {
+                    "sourceDomain": "6",
+                    "destinationDomain": "27",
+                    "nonce": "0x8e69e83f49596738fd80833b01a9c7a4cb60acd0a615a082e21244752e366624",
+                    "sender": "0x8fe6b999dc680ccfdd5bf7eb0974218be2542daa",
+                    "recipient": null,
+                    "destinationCaller": null,
+                    "minFinalityThreshold": "1000",
+                    "finalityThresholdExecuted": "1000",
+                    "messageBody": "0x00000001000000000000000000000000036cbd53842c5426634e7929541ec2318f3dcf7e3de86ac50b47eaf2840fe23e48179551660fd1072fba6f445d4a6bd7af4ab93e00000000000000000000000000000000000000000000000000000000000f4240000000000000000000000000fe9f043fe36e574c7847c67c7839b8baf6d32510000000000000000000000000000000000000000000000000000000000000009c0000000000000000000000000000000000000000000000000000000000000082000000000000000000000000000000000000000000000000000000000060950900000000000000000000000000000000000000000000000000000000000000384342514b5051374b4833574c524b34563343483655434958414c48375549495a514459365859534559424a324950485232484f36494b5a4c",
+                    "decodedMessageBody": {
+                      "burnToken": "0x036cbd53842c5426634e7929541ec2318f3dcf7e",
+                      "mintRecipient": null,
+                      "amount": "1000000",
+                      "messageSender": "0xfe9f043fe36e574c7847c67c7839b8baf6d32510",
+                      "maxFee": "156",
+                      "feeExecuted": "130",
+                      "expirationBlock": "6329609",
+                      "hookData": "0x00000000000000000000000000000000000000000000000000000000000000384342514b5051374b4833574c524b34563343483655434958414c48375549495a514459365859534559424a324950485232484f36494b5a4c"
+                    },
+                    "decodedCctpXMessageBody": null
+                  },
+                  "delayReason": null
+                }
+              ],
+              "sourceTxHash": "0x1f13996e621b83aef4ed57c9f2e592fb66962723b8c655eda4869a3591b19ed3"
+            }
+          }
+        ]
+      },
+      "expected": "9998700",
+      "mintAndForwardTx": "c8a3135dc91bfa3d996e6b7d571e4166c51288390e375dca7ab9ca5f2f9b52e2",
+      "balanceBefore": "0",
+      "balanceAfter": "9998700",
+      "received": "9998700",
+      "pass": true
+    }
+  ]
+}

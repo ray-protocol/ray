@@ -89,28 +89,39 @@ Sources: [SEP-53](https://github.com/stellar/stellar-protocol/blob/master/ecosys
 
 ## Day-1 checks
 
-Run on Dec 18, 2026 with [spikes/day-1](../../spikes/day-1). Raw output is in `spikes/day-1/results/`. Deeper source notes are in [cctp-day-1-sources.md](cctp-day-1-sources.md).
+Run on Dec 18, 2026 with [spikes/day-1](../../spikes/day-1). Raw output is in `spikes/day-1/results/`. Every hash below was read back from Stellar testnet RPC and Base Sepolia RPC after the run. Deeper source notes are in [cctp-day-1-sources.md](cctp-day-1-sources.md).
+
+**Result: go for [ADR 0001](../adr/0001-owner-approves-withdrawals-with-a-cctp-message.md).** All three checks passed.
 
 ### Check 1: a message from Stellar with no USDC
 
-- Sender: G account `GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP`, holding only friendbot XLM and no USDC trustline. It called `MessageTransmitterV2.send_message(caller, 6, recipient, 0, threshold, body)` directly.
-- Recipient: `0x1bfD4A5235115358Bdc78Ab9bce1D0357fad6229` on Base Sepolia, destination caller 0. That is where `SpikeReceiver` lands as the spike key's first deploy. It has no code until check 1's delivery half runs.
+- Sender: G account `GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP`, holding only friendbot XLM and no USDC. It called `MessageTransmitterV2.send_message(caller, 6, recipient, 0, threshold, body)` directly.
+- Recipient: `SpikeReceiver` at [`0x1bfD4A52…6229`](https://sepolia.basescan.org/address/0x1bfD4A5235115358Bdc78Ab9bce1D0357fad6229) on Base Sepolia, deployed in [`0x562200d8…4d50`](https://sepolia.basescan.org/tx/0x562200d8387967505849eccadf3f6674e307420e42d07dce96963f32783f4d50). Destination caller 0.
 - Body: a 157-byte Withdrawal body in the spec's layout (`version ‖ owner ‖ index ‖ amount ‖ maxFee ‖ recipient`).
-- **Iris attested both messages**, in about 11 s each. It answered 404 for the first seconds, then `pending_confirmations`, then `complete` with `delayReason: null`.
+- Iris attested both messages in about 11 s. It answered 404 for the first seconds, then `pending_confirmations`, then `complete` with `delayReason: null`. No fee was charged.
+- `receiveMessage` delivered both. The receiver logged `sourceDomain` 27, `sender` = the G account's raw ed25519 key (`0x23e0d3e4…11c0`) and the exact body.
+- Delivering the same message again reverts with `Nonce already used`.
 
-| `min_finality_threshold` | Stellar tx | Iris nonce | Attested after |
-|---|---|---|---|
-| 2000 | [`4a93d55b…2426a`](https://stellar.expert/explorer/testnet/tx/4a93d55bd8cd9ffbd9cb61feda93af8d6e6555d35e49a6c3f2a77e67cfb2426a) | `0x6eda3db1…0871` | 11.1 s |
-| 1000 | [`b060eba5…469aa`](https://stellar.expert/explorer/testnet/tx/b060eba5a49c2ab2f9bda132d3175f74d3b34d1f94a8b83b7470a73e7d2469aa) | `0xd8ef6e0c…a7cd` | 10.9 s |
+| `min_finality_threshold` | Stellar `send_message` | Iris nonce | Attested after | Base `receiveMessage` | Gas |
+|---|---|---|---|---|---|
+| 2000 | [`4a93d55b…2426a`](https://stellar.expert/explorer/testnet/tx/4a93d55bd8cd9ffbd9cb61feda93af8d6e6555d35e49a6c3f2a77e67cfb2426a) | `0x6eda3db1…0871` | 11.1 s | [`0x0d75d5fd…8b21`](https://sepolia.basescan.org/tx/0x0d75d5fd17959ab022a48f9f23dd0ef1659d897b77608e2606370d408aad8b21) | 93,342 |
+| 1000 | [`b060eba5…469aa`](https://stellar.expert/explorer/testnet/tx/b060eba5a49c2ab2f9bda132d3175f74d3b34d1f94a8b83b7470a73e7d2469aa) | `0xd8ef6e0c…a7cd` | 10.9 s | [`0xc5218af0…40bb`](https://sepolia.basescan.org/tx/0xc5218af0f0cba1c14c3a41b94519d353c89e63dc1629f77174cbe04e266140bb) | 93,325 |
 
-- Header of both messages: `sourceDomain` 27, `destinationDomain` 6, `sender` = the G account's raw ed25519 key (`0x23e0d3e4…11c0`), `recipient` = the receiver left-padded to 32 bytes.
-- `npm run simulate1` calls `receiveMessage` on the live Base Sepolia MessageTransmitterV2 through `eth_simulateV1`, with `SpikeReceiver`'s code put at the receiver address by a state override. It succeeded for both messages, and both reached `handleReceiveFinalizedMessage` with `sourceDomain` 27, threshold 2000 and the exact body (`results/simulate1.json`).
-- Delivery on chain: **pending**. It needs Base Sepolia ETH (`./wizard.sh`).
+### Check 2: `finalityThresholdExecuted` and the handler
 
-### Check 2: `finalityThresholdExecuted`
-
-- Circle gives a message from Stellar `finalityThresholdExecuted` **2000**, whether it asks for 2000 or 1000. Base Sepolia's MessageTransmitterV2 sends any value of 2000 or more to `handleReceiveFinalizedMessage` ([MessageTransmitterV2.sol L224–244](https://github.com/circlefin/evm-cctp-contracts/blob/a92a2b4e7e6ef99bf0b05dca71780f5ec190e729/src/v2/MessageTransmitterV2.sol#L224-L244)), so that is the handler `RayFactory` gets. On-chain confirmation is pending with check 1's delivery.
+- Circle gives a message from Stellar `finalityThresholdExecuted` **2000**, whether it asks for 2000 or 1000.
+- Both deliveries reached **`handleReceiveFinalizedMessage`**. MessageTransmitterV2 sends any value of 2000 or more there ([MessageTransmitterV2.sol L224–244](https://github.com/circlefin/evm-cctp-contracts/blob/a92a2b4e7e6ef99bf0b05dca71780f5ec190e729/src/v2/MessageTransmitterV2.sol#L224-L244)). `RayRouter` can send with threshold 2000, and `RayFactory` gets the finalized handler.
 
 ### Check 3: Fast Transfer to G… and C… through `CctpForwarder`
 
-- **Pending.** It needs 2 USDC and ETH on Base Sepolia (`./wizard.sh`).
+- 1 USDC each from Base Sepolia, `minFinalityThreshold` 1000, `mintRecipient` and `destinationCaller` both the CctpForwarder, recipient in the hook data.
+- Iris quoted 1.3 bps. Circle's formula gave a protocol fee of 130 subunits and a `maxFee` of 156, and Iris charged `feeExecuted` 130.
+- Both burns were attested at `finalityThresholdExecuted` 1000, with no delay, about 6 to 7 s after the burn's block.
+- `mint_and_forward` paid each recipient 9,998,700 Stellar subunits (0.99987 USDC), exactly `(1,000,000 − 130) × 10`.
+- The G recipient is the spike account, which first added a USDC trustline in [`9eecd8cc…e14a`](https://stellar.expert/explorer/testnet/tx/9eecd8cc1acde5c83e000725a99f772283293b035a460192a23bf35afc13e14a).
+- The C recipient is the Stellar Asset Contract of a throwaway asset, deployed in [`57dd8f2c…5f48`](https://stellar.expert/explorer/testnet/tx/57dd8f2cad4fe2e7381d4015de8c6cdce2f02944896830511b52e1d3e4285f48).
+
+| Recipient | Base `approve` | Base `depositForBurnWithHook` | Stellar `mint_and_forward` |
+|---|---|---|---|
+| G `GAR6BU7E…A3PP` | [`0x1c2e32bd…67b2`](https://sepolia.basescan.org/tx/0x1c2e32bda0222b74a2e37ec4c363cf2d0f5de960440582e2da199570c82d67b2) | [`0xf8305a31…b46e`](https://sepolia.basescan.org/tx/0xf8305a31e287cf8f0da019725f892458d3cfd689e50a00be8a22457c58f2b46e) | [`6b810f3f…fa20`](https://stellar.expert/explorer/testnet/tx/6b810f3f37a8f2ece95786e54203b14c369e29b58831c6b8ba96c11b1dc3fa20) |
+| C `CBQKPQ7K…IKZL` | [`0xcf770c30…a1fd6`](https://sepolia.basescan.org/tx/0xcf770c30de5539e4af7bf3c4f59e301d2c6df5a48724112b40d760ece00a1fd6) | [`0x1f13996e…9ed3`](https://sepolia.basescan.org/tx/0x1f13996e621b83aef4ed57c9f2e592fb66962723b8c655eda4869a3591b19ed3) | [`c8a3135d…52e2`](https://stellar.expert/explorer/testnet/tx/c8a3135dc91bfa3d996e6b7d571e4166c51288390e375dca7ab9ca5f2f9b52e2) |
