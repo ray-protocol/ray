@@ -5,9 +5,8 @@ node_modules/
 contracts/evm/out/
 contracts/evm/cache/
 contracts/evm/dependencies/
+contracts/evm/broadcast/
 
 # Cargo
 contracts/stellar/target/
-
-# Soroban test snapshots
 contracts/stellar/**/test_snapshots/

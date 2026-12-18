@@ -127,3 +127,30 @@ Run on Dec 18, 2026 with [spikes/day-1](../../spikes/day-1). Raw output is in `s
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | G `GAR6BU7E…A3PP` | [`0x1c2e32bd…67b2`](https://sepolia.basescan.org/tx/0x1c2e32bda0222b74a2e37ec4c363cf2d0f5de960440582e2da199570c82d67b2)  | [`0xf8305a31…b46e`](https://sepolia.basescan.org/tx/0xf8305a31e287cf8f0da019725f892458d3cfd689e50a00be8a22457c58f2b46e) | [`6b810f3f…fa20`](https://stellar.expert/explorer/testnet/tx/6b810f3f37a8f2ece95786e54203b14c369e29b58831c6b8ba96c11b1dc3fa20) |
 | C `CBQKPQ7K…IKZL` | [`0xcf770c30…a1fd6`](https://sepolia.basescan.org/tx/0xcf770c30de5539e4af7bf3c4f59e301d2c6df5a48724112b40d760ece00a1fd6) | [`0x1f13996e…9ed3`](https://sepolia.basescan.org/tx/0x1f13996e621b83aef4ed57c9f2e592fb66962723b8c655eda4869a3591b19ed3) | [`c8a3135d…52e2`](https://stellar.expert/explorer/testnet/tx/c8a3135dc91bfa3d996e6b7d571e4166c51288390e375dca7ab9ca5f2f9b52e2) |
+
+## Testnet deployments
+
+Deployed on Dec 18, 2026 for [issue #8](https://github.com/ray-protocol/ray/issues/8), from commit `2eca763`. Each address was read back from its chain after the deploy.
+
+| Contract     | Chain           | Address                                                                                                                                                                 | Transaction                                                                                                                    |
+| ------------ | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `RayRouter`  | Stellar testnet | [`CD4MVQGHHMAZZU5LVBJCVXGZDM34K4XDGSV6MSZ2YXQ3KDA5R5ZIPTTA`](https://stellar.expert/explorer/testnet/contract/CD4MVQGHHMAZZU5LVBJCVXGZDM34K4XDGSV6MSZ2YXQ3KDA5R5ZIPTTA) | [`359b8fa2…1aef`](https://stellar.expert/explorer/testnet/tx/359b8fa241e7ae1248dc1ace5fb7331cbe605b1c11820ed7e5b91e99ad1f1aef) |
+| `RayFactory` | Base Sepolia    | [`0x79aD1053391E3aDff27206E4dF113AdBfbf166D3`](https://sepolia.basescan.org/address/0x79aD1053391E3aDff27206E4dF113AdBfbf166D3)                                         | [`0x0fef411d…7f99`](https://sepolia.basescan.org/tx/0x0fef411d1dea6b4b2290d1a558cfa8a927bff357b1ba4cd0815fcf9c6ad77f99)        |
+| `RayAccount` | Base Sepolia    | [`0x987C3C47f5DDd3D9cf677f2A9210A5E7bC4b157a`](https://sepolia.basescan.org/address/0x987C3C47f5DDd3D9cf677f2A9210A5E7bC4b157a)                                         | Same as `RayFactory`, which deploys it                                                                                         |
+
+- `RayRouter` was deployed by `GBHIIKBWTOTNFFBMZLRY7MT7OOXQWUAEZSXK5QX7TUVZKECXHSVVDSGF` with salt 0 ([ADR 0008](../adr/0008-rayrouter-id-is-fixed-before-rayfactory-is-built.md)):
+  ```sh
+  cd contracts/stellar
+  stellar contract build --meta source_repo=github:ray-protocol/ray
+  stellar contract deploy --wasm target/wasm32v1-none/release/ray_router.wasm \
+    --salt 0000000000000000000000000000000000000000000000000000000000000000 \
+    --source-account ray-router-deployer --network testnet
+  ```
+- Its Wasm hash is `6c3d7f97b07ad58b35fd0a6447bd271381126fb1b51dfab168d89e15a02f1d30` (5,184 bytes, stellar-cli 30.1.0, soroban-sdk 30.1.0), uploaded in [`942b5463…5491`](https://stellar.expert/explorer/testnet/tx/942b5463b0fe18fe9b15c8d9903ce6304df7122ea6c0cdc8fbdc50496c545491). The only exported function is `withdraw`.
+- Before the real deploy, the same Wasm was deployed with salt 1 at `CDGAQHLD3D24GZHWYE66L63KW5Q7USLCS7RS6DFFDO3ACZVIB3EMCXAN` and `withdraw` was simulated against Circle's real MessageTransmitter. The simulated message had sender = that contract, recipient = `RayFactory` and the spike body from `test-vectors.json`. That instance is unused.
+- `RayFactory` was deployed through `0x4e59b448…4956C` with salt 0 ([ADR 0005](../adr/0005-rayfactory-address-is-pinned-by-its-bytecode.md)):
+  ```sh
+  cd contracts/evm
+  forge script script/DeployRayFactory.s.sol --rpc-url https://sepolia.base.org --private-key "$KEY" --broadcast
+  ```
+  `predict(spike Owner, 0)` on chain returns `0xe807138d58d3fdD0fF9Fab6bcf0751bB291878FB`, the Receiving address in `test-vectors.json`.
