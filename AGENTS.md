@@ -12,7 +12,7 @@ Solidity dependencies come from Soldeer, never git submodules: add them under `[
 
 ## Pull requests
 
-A PR's title and every commit message are [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), such as `feat(x402): get paid on three chains` or `fix(facilitator): reject a payTo of another Owner`. The type is one of `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci` and `chore`, and the scope is the package or area (`x402`, `facilitator`, `relayer`, `contracts`, `examples`). Add `!` after the scope for a breaking change. PRs merge by squash. GitHub titles the squash commit with the PR title and lists the PR's commits in its body, so never set the merge message by hand: fix the PR title instead.
+A PR's title and every commit message are [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), such as `feat(x402): get paid on three chains` or `fix(facilitator): reject a payTo of another Owner`. The type is one of `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci` and `chore`, and the scope is the package or area (`x402`, `facilitator`, `relayer`, `contracts`, `examples`). Add `!` after the scope for a breaking change. PRs merge by squash. GitHub titles the squash commit with the PR title and lists the PR's commits in its body, so never set the merge message by hand: fix the PR title instead. Before every `git push`, check that each commit being pushed (`git log @{upstream}..HEAD`) is a Conventional Commit, and reword any that isn't while it is still unpushed.
 
 ## Agent skills
 
