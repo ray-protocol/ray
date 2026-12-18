@@ -8,6 +8,7 @@ import {IMessageHandlerV2} from "./interfaces/IMessageHandlerV2.sol";
 
 contract RayFactory is IMessageHandlerV2 {
     uint256 private constant RECIPIENT_OFFSET = 101;
+    bytes32 private constant WALLET_ID_MASK = bytes32(type(uint256).max << 128);
 
     address public immutable ACCOUNT_IMPLEMENTATION;
 
@@ -69,7 +70,6 @@ contract RayFactory is IMessageHandlerV2 {
     }
 
     function _salt(bytes32 owner, uint32 index) private pure returns (bytes32) {
-        // forge-lint: disable-next-line(unsafe-typecast)
-        return bytes32(bytes16(keccak256(abi.encodePacked("ray.wallet.v1", owner, index))));
+        return keccak256(abi.encodePacked("ray.wallet.v1", owner, index)) & WALLET_ID_MASK;
     }
 }
