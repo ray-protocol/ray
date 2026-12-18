@@ -6,7 +6,7 @@ Write code with no comments: names, types and tests say what the code does, and 
 
 Solidity dependencies come from Soldeer, never git submodules: add them under `[dependencies]` in `contracts/evm/foundry.toml`, run `forge soldeer install` there, and commit `soldeer.lock`. The remappings in `foundry.toml` are written by hand.
 
-`test-vectors.json` holds the cases that the TypeScript, Solidity and Rust code must agree on (ADR 0006). The SDK generates it with `npm run test-vectors`; commit it after any change to a derivation. Changing what reaches RayFactory's bytecode moves RayFactory and every Receiving address (ADR 0005). Then run `npm run factory-address`, which needs Foundry: it writes RayFactory's new address to `packages/x402/src/ray-factory.json` and regenerates the vectors. Work the spike case in `packages/x402/test/wallet.test.ts` out again with `cast` (ADR 0006), and commit all three files.
+`test-vectors.json` holds the cases that the TypeScript, Solidity and Rust code must agree on (ADR 0006). The SDK generates it with `npm run test-vectors`; commit it after any change to a derivation. Changing what reaches RayFactory's bytecode moves RayFactory and every Receiving address (ADR 0005). Then run `npm run factory-address` (it needs Foundry), work the spike case in `packages/x402/test/wallet.test.ts` out again with `cast` (ADR 0006), and commit that test with `packages/x402/src/ray-factory.json` and `test-vectors.json`.
 
 ## Agent skills
 
