@@ -154,3 +154,22 @@ Deployed on Dec 18, 2026 for [issue #8](https://github.com/ray-protocol/ray/issu
   forge script script/DeployRayFactory.s.sol --rpc-url https://sepolia.base.org --private-key "$KEY" --broadcast
   ```
   `predict(spike Owner, 0)` on chain returns `0xe807138d58d3fdD0fF9Fab6bcf0751bB291878FB`, the Receiving address in `test-vectors.json`.
+
+## First Withdrawal
+
+Run on Dec 18, 2026 with `vp run withdraw` in [packages/relayer](../../packages/relayer). The saved run is in [`packages/relayer/results/withdrawal.json`](../../packages/relayer/results/withdrawal.json). Every hash below was read back from Stellar testnet and Base Sepolia after the run.
+
+- Owner `GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP`, Unified Wallet 0 (`ray_rdh2aj4khsfpktd6epzdntgfszuklo5a`), recipient the Owner.
+- The Receiving address `0xe807138d58d3fdD0fF9Fab6bcf0751bB291878FB` was funded with 20 USDC by a plain transfer from Circle's faucet while it had no code.
+- One Leg from Base Sepolia: `amount` 20,000,000, `max_fee` 3,120 (1.3 bps plus 20%).
+- Iris attested the Stellar message at `finalityThresholdExecuted` 2000. Its header had sender `RayRouter` (`0xf8cac0c7…7287`) and recipient `RayFactory`.
+- `receiveMessage` deployed the Receiving address (93 bytes of clone code) and burned its whole balance, using 229,227 gas. Its USDC balance is now 0, and the nonce `0xd8b94170…59e5` is used.
+- Iris attested the burn at `finalityThresholdExecuted` 1000 and charged `feeExecuted` 2,600.
+- `mint_and_forward` paid the Owner 199,974,000 Stellar subunits (19.9974 USDC), exactly `(20,000,000 − 2,600) × 10`.
+- **The Owner paid no XLM fee.** Its balance was 99,998,906,790 stroops before and after. Ray's fee account `GDSZTNUL7OB56SKPZJEDVBZ4RTLF7OPMDS5CBNN4S4JVKD574QAIF2UO` paid 5,148 stroops for the fee-bump and 111,848 for `mint_and_forward`.
+
+| Step                                      | Transaction                                                                                                                    |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Stellar `RayRouter.withdraw` (fee-bump)   | [`fadbce8e…6f0d`](https://stellar.expert/explorer/testnet/tx/fadbce8e28f0bcacd3d5cd61642bdf08fcca4c399f6638e1fc0cb8f9715b6f0d) |
+| Base Sepolia `receiveMessage`, Leg burned | [`0x33f0ed47…af96`](https://sepolia.basescan.org/tx/0x33f0ed4761f990decddae766078f4801eeede338128b4b037e065c7d2223af96)        |
+| Stellar `mint_and_forward`                | [`55364633…73e5`](https://stellar.expert/explorer/testnet/tx/55364633e4cb840307d051c1dc345dc766b086ed78bd53844e237e41b2e473e5) |
