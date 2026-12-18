@@ -23,6 +23,8 @@ const DURABLE_OBJECTS = ["packages/facilitator/src/owner.ts"];
 
 const THROWS_AT_PUBLIC_API = ["packages/x402/src/accepts.ts"];
 
+const WORKER_ENTRYPOINTS_READ_THE_CLOCK = ["packages/facilitator/src/index.ts"];
+
 export default defineConfig({
   fmt: {
     ignorePatterns: VENDORED,
@@ -64,6 +66,15 @@ export default defineConfig({
       {
         files: THROWS_UNTIL_RESULT_SLICE,
         rules: { "functional/no-class": "off", "functional/no-throw": "off" },
+      },
+      {
+        files: WORKER_ENTRYPOINTS_READ_THE_CLOCK,
+        rules: {
+          "no-restricted-properties": [
+            "error",
+            { object: "Math", property: "random", message: "Take randomness as a deps argument." },
+          ],
+        },
       },
       {
         files: DURABLE_OBJECTS,

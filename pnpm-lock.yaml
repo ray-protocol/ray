@@ -311,9 +311,9 @@ importers:
       '@scure/base':
         specifier: 'catalog:'
         version: 2.5.1
-      '@stellar/stellar-base':
+      '@stellar/stellar-sdk':
         specifier: 'catalog:'
-        version: 15.0.0
+        version: 17.5.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       '@x402/core':
         specifier: 'catalog:'
         version: 2.34.0

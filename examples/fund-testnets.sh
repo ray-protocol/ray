@@ -244,8 +244,11 @@ ENV_FILE=$FACILITATOR_ENV
 if [[ -z "$(key_in "$FACILITATOR_ENV" FACILITATOR_PRIVATE_KEY)" ]]; then
   write_env FACILITATOR_PRIVATE_KEY "$(cast wallet new --json | jq -r '(.data // .)[0].private_key')"
 fi
-if [[ -z "$(key_in "$FACILITATOR_ENV" SEED_TOKEN)" ]]; then
-  write_env SEED_TOKEN "$(openssl rand -hex 32)"
+if [[ -z "$(key_in "$FACILITATOR_ENV" SEP10_SIGNING_KEY)" ]]; then
+  write_env SEP10_SIGNING_KEY "$(cd packages/facilitator && node -e 'console.log(require("@stellar/stellar-sdk").Keypair.random().secret())')"
+fi
+if [[ -z "$(key_in "$FACILITATOR_ENV" SESSION_SECRET)" ]]; then
+  write_env SESSION_SECRET "$(openssl rand -hex 32)"
 fi
 ENV_FILE=$BUYER_ENV
 if [[ -z "$(key_in "$BUYER_ENV" BUYER_PRIVATE_KEY)" ]]; then

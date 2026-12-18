@@ -6,14 +6,8 @@ import { bodyLimit } from "hono/body-limit";
 import { createMiddleware } from "hono/factory";
 import { admit } from "./admission.ts";
 import type { Payment, PaymentRejectedError } from "./admission.ts";
-import {
-  API_KEY_SECRET_BYTES,
-  apiKeyFor,
-  apiKeyHash,
-  isOwner,
-  ownerOfApiKey,
-  sha256,
-} from "./api-key.ts";
+import { apiKeyHash, ownerOfApiKey } from "./api-key.ts";
+import { createOwnerApi } from "./owner-api.ts";
 import type { x402Facilitator } from "@x402/core/facilitator";
 
 type AppEnv = { Bindings: Env; Variables: { owner: string } };
@@ -26,14 +20,6 @@ const unauthorized = (c: Context<AppEnv>) =>
 
 const presentedCredential = (c: Context<AppEnv>) =>
   BEARER.exec(c.req.header("Authorization") ?? "")?.[1];
-
-const seedTokenAuth = createMiddleware<AppEnv>(async (c, next) => {
-  const presented = presentedCredential(c);
-  if (presented === undefined || !(await isSeedToken(presented, c.env.SEED_TOKEN))) {
-    return unauthorized(c);
-  }
-  return next();
-});
 
 const apiKeyAuth = createMiddleware<AppEnv>(async (c, next) => {
   const apiKey = presentedCredential(c);
@@ -56,7 +42,12 @@ const paymentBodyLimit = bodyLimit({
 
 export type FacilitatorFor = (env: Env) => x402Facilitator;
 
-export function createApp(facilitatorFor: FacilitatorFor): Hono<AppEnv> {
+export type AppDeps = {
+  readonly facilitatorFor: FacilitatorFor;
+  readonly now: () => number;
+};
+
+export function createApp({ facilitatorFor, now }: AppDeps): Hono<AppEnv> {
   const facilitators = new WeakMap<Env, x402Facilitator>();
   const rayFacilitator = (env: Env): x402Facilitator => {
     const cached = facilitators.get(env);
@@ -74,15 +65,7 @@ export function createApp(facilitatorFor: FacilitatorFor): Hono<AppEnv> {
       return c.json({ error: "The Facilitator failed. Try again" }, 500);
     })
     .get("/health", (c) => c.json({ status: "ok" }))
-    .post("/owners/:owner/api-keys", seedTokenAuth, async (c) => {
-      const owner = c.req.param("owner");
-      if (!isOwner(owner)) {
-        return c.json({ error: `The Owner must be a G… Stellar address, got "${owner}"` }, 400);
-      }
-      const apiKey = apiKeyFor(owner, crypto.getRandomValues(new Uint8Array(API_KEY_SECRET_BYTES)));
-      await exports.Owner.getByName(owner).addApiKey(await apiKeyHash(apiKey));
-      return c.json({ owner, apiKey }, 201);
-    })
+    .route("/", createOwnerApi({ now }))
     .use(apiKeyAuth)
     .get("/supported", (c) => c.json(rayFacilitator(c.env).getSupported()))
     .post("/verify", paymentBodyLimit, async (c) => {
@@ -124,8 +107,4 @@ async function admitted(c: Context<AppEnv>): Promise<Result<Payment, PaymentReje
 
 function statusOf({ reason }: Readonly<Pick<PaymentRejectedError, "reason">>): 200 | 400 {
   return reason === "invalid_payload" ? 400 : 200;
-}
-
-async function isSeedToken(presented: string, seedToken: string): Promise<boolean> {
-  return crypto.subtle.timingSafeEqual(await sha256(presented), await sha256(seedToken));
 }
