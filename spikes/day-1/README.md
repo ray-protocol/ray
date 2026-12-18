@@ -5,10 +5,10 @@ Throwaway testnet scripts that prove the Circle rails Ray depends on (issue #2, 
 ```sh
 cd spikes/day-1
 npm install
-./wizard.sh        # creates the keys, walks you through the faucets, runs checks 1 to 3
+npm run status     # creates the keys in .env and prints the Base Sepolia address to fund
 ```
 
-Or step by step:
+Fund that address with about 0.002 ETH from a [Base Sepolia faucet](https://docs.base.org/base-chain/tools/network-faucets) and 2 USDC from [Circle's faucet](https://faucet.circle.com), then run `npm run check1` and `npm run check3`.
 
 | Command | What it does |
 |---|---|

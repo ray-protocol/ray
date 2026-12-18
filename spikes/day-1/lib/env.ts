@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ENV_FILE = join(ROOT, ".env");
 
-/** Upserts KEY='value' in .env, the same format the wizard writes, and sets process.env. */
+/** Upserts KEY='value' in .env and sets process.env. */
 export function saveEnv(key: string, value: string) {
   const lines = existsSync(ENV_FILE) ? readFileSync(ENV_FILE, "utf8").split("\n") : [];
   const kept = lines.filter((l) => l && !l.startsWith(`${key}=`));
@@ -17,7 +17,7 @@ export function saveEnv(key: string, value: string) {
 
 export function need(key: string): string {
   const v = process.env[key];
-  if (!v) throw new Error(`${key} is not set. Run ./wizard.sh first.`);
+  if (!v) throw new Error(`${key} is not set. Run npm run status first.`);
   return v;
 }
 

@@ -95,7 +95,7 @@ if (attested.receiver.toLowerCase() !== receiverAddress.toLowerCase()) {
 // ── B. Deliver on Base Sepolia ────────────────────────────────────────────
 const gas = await publicClient.getBalance({ address: deployer });
 if (gas < NEEDS.wei) {
-  console.log(`\n${deployer} has ${gas} wei on Base Sepolia, needs ${NEEDS.wei}. Run ./wizard.sh, then run this again to deliver.`);
+  console.log(`\n${deployer} has ${gas} wei on Base Sepolia, needs ${NEEDS.wei}. Fund it (see README), then run this again to deliver.`);
   process.exit(0);
 }
 

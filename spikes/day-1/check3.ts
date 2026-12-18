@@ -67,7 +67,7 @@ const usdcOnBase = await publicClient.readContract({
   args: [wallet.account.address],
 });
 if (usdcOnBase < AMOUNT * BigInt(toBurn.length)) {
-  throw new Error(`${wallet.account.address} holds ${usdcOnBase} USDC subunits on Base Sepolia; needs ${AMOUNT * BigInt(toBurn.length)}. Run ./wizard.sh.`);
+  throw new Error(`${wallet.account.address} holds ${usdcOnBase} USDC subunits on Base Sepolia; needs ${AMOUNT * BigInt(toBurn.length)}. Fund it (see README).`);
 }
 
 for (const r of recipients) {
