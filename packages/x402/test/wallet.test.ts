@@ -5,7 +5,7 @@ import vectors from "../../../test-vectors.json" with { type: "json" };
 
 const SPIKE_OWNER = "GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP";
 const SPIKE_WALLET_ID = "ray_rdh2aj4khsfpktd6epzdntgfszuklo5a";
-const SPIKE_RECEIVING_ADDRESS = "0xb75fCE01cDE6dCa4be39e4a4701bbE4B6d5eb93a";
+const SPIKE_RECEIVING_ADDRESS = "0xC497849EE20A6820e7d202F316ee97336853782F";
 
 describe("walletId", () => {
   it("turns an Owner and a number into the Wallet ID worked out by hand", () => {

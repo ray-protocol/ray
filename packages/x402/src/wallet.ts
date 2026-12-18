@@ -18,15 +18,24 @@ const EIP1167_CLONE_INIT_CODE_HASH = keccak256(
   concat(["0x3d602d80600a3d3981f3363d3d373d3d3d363d73", RAY_ACCOUNT, "0x5af43d82803e903d91602b57fd5bf3"]),
 );
 
-export function walletId(owner: string, index: number): WalletId {
+export function ownerKey(owner: string): Uint8Array {
   if (!StrKey.isValidEd25519PublicKey(owner)) {
     throw new TypeError(`The Owner must be a G… Stellar address, got "${owner}"`);
   }
+  return StrKey.decodeEd25519PublicKey(owner);
+}
+
+export function indexBytes(index: number): Uint8Array {
   if (!Number.isInteger(index) || index < 0 || index > MAX_INDEX) {
     throw new RangeError(`The Unified Wallet number must be an integer from 0 to ${MAX_INDEX}, got ${index}`);
   }
-  const key = StrKey.decodeEd25519PublicKey(owner);
-  const walletIdBytes = keccak256(concat([WALLET_ID_TAG, key, numberToBytes(index, { size: 4 })]), "bytes").slice(0, 16);
+  return numberToBytes(index, { size: 4 });
+}
+
+export function walletId(owner: string, index: number): WalletId {
+  const key = ownerKey(owner);
+  const number = indexBytes(index);
+  const walletIdBytes = keccak256(concat([WALLET_ID_TAG, key, number]), "bytes").slice(0, 16);
   return `${PREFIX}${base32nopad.encode(concat([walletIdBytes, checksum(walletIdBytes)])).toLowerCase()}`;
 }
 
