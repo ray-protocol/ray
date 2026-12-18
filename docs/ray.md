@@ -264,22 +264,23 @@ It has no admin and no upgrade function.
 
 ```solidity
 interface IRayFactory is IMessageHandlerV2 {
-    event LegBurned(address indexed account, uint256 amount, uint256 maxFee, bytes recipient);
-    event LegFailed(address indexed account, uint256 amount, uint8 reason);
     function predict(bytes32 owner, uint32 index) external view returns (address);
     function deploy(bytes32 owner, uint32 index) external returns (address);
 }
 
 interface IRayAccount {
-    // Only RayFactory. Returns false, and moves nothing, if amount < 1 USDC or amount > balance.
-    function burn(uint256 amount, uint256 maxFee, bytes calldata recipient) external returns (bool);
+    event LegBurned(uint256 amount, uint256 maxFee, bytes recipient);
+    event LegFailed(uint256 amount, uint256 balance);
+    function burn(uint256 amount, uint256 maxFee, bytes calldata recipient) external;
 }
 ```
 
 The factory's message handlers run these steps:
 1. Check that `msg.sender` is Circle's MessageTransmitterV2, `sourceDomain == 27`, and `sender` is `RayRouter`.
 2. Decode the body, then find the Receiving address from `owner` and `index`, deploying it if it has no code.
-3. Call `burn`. If it returns false, emit `LegFailed` and still return true, so Circle closes the message. A failed Leg can never run later ([ADR 0001](adr/0001-owner-approves-withdrawals-with-a-cctp-message.md)).
+3. Call `burn`, then return true, so Circle closes the message even when the Leg failed. A failed Leg can never run later ([ADR 0001](adr/0001-owner-approves-withdrawals-with-a-cctp-message.md)).
+
+`burn` takes calls only from `RayFactory`. If `amount` is under 1 USDC or over the balance, it emits `LegFailed` and moves nothing. Otherwise it emits `LegBurned` and burns. Both events come from the Receiving address itself. They are emitted before the call to Circle, which `forge lint` requires.
 
 `burn` calls `depositForBurnWithHook` with:
 - domain 27
