@@ -2,21 +2,25 @@
   "name": "ray",
   "private": true,
   "type": "module",
-  "workspaces": [
-    "packages/*"
-  ],
   "scripts": {
-    "typecheck": "tsc",
-    "test": "node --test 'scripts/**/*.test.ts' && npm test --workspaces",
-    "lint:comments": "node scripts/comments.ts",
-    "test-vectors": "node scripts/test-vectors.ts",
-    "factory-address": "forge script --root contracts/evm contracts/evm/script/WriteRayFactoryAddress.s.sol && npm run -s test-vectors"
+    "ready": "vp check && vp run lint:comments && vp test"
+  },
+  "devDependencies": {
+    "@cloudflare/oxlint-config": "^0.2.0",
+    "@stellar/stellar-base": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "viem": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.30.1",
+      "onFail": "download"
+    }
   },
   "engines": {
     "node": ">=23.6"
-  },
-  "devDependencies": {
-    "@types/node": "^26.6.12",
-    "typescript": "^7.1.2"
   }
 }

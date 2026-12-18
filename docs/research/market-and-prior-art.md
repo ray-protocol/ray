@@ -15,6 +15,7 @@ Research behind [Ray](../ray.md), done Dec 15, 2026 for Stellar Hacks: Full Orbi
 ## Prior art scanned
 
 **Stellar, official and SDF-run**
+
 - Stellar Hacks: Agents (Mar 30 to Apr 13, 2026; sponsors SDF, Coinbase, Stripe, OpenZeppelin): [event summary repo](https://github.com/MartinPuli/stellarHackaton). The DoraHacks BUIDL gallery returned a human-verification wall (HTTP 405), so I could not read the winner list. I used public GitHub repos from that event instead.
 - Frontier Lab: [x402 Stellar Channels](https://stellar.org/frontier/projects/x402-stellar-channels/), [MPP Channel Demo](https://stellar.org/frontier/projects/mpp-channel-demo/) (pay-per-message chat, balance ticks down as tokens stream), [Quarterly Ascension](https://stellar.org/frontier/projects/quarterly-ascension/), [Polly Wallet](https://stellar.org/frontier/projects/polly-wallet/), [walleterm](https://stellar.org/frontier/projects/walleterm/).
 - [Stellar CLI plugins list](https://developers.stellar.org/docs/tools/cli/plugins-list): Soneso stellar-agent-wallet, JosueBrenes stellar-agent-pay (x402 with a spending policy), smart-account-sign.
@@ -22,6 +23,7 @@ Research behind [Ray](../ray.md), done Dec 15, 2026 for Stellar Hacks: Full Orbi
 - [x402 exact scheme on Stellar](https://github.com/x402-foundation/x402/blob/main/specs/schemes/exact/scheme_exact_stellar.md): facilitators must reject `sorobanCredentialsAddressWithDelegates` (CAP-71 delegated auth) credentials.
 
 **Stellar, community** (notable entries)
+
 - Agent wallets and policy: [Beaver402](https://github.com/emirykl/Beaver402) (two-party proof of intent, on mainnet since Oct 2026), [Soneso stellar-agent-wallet](https://github.com/Soneso/stellar-agent-wallet) (CLI plus MCP, policies, approvals, x402, MPP charge, smart accounts), [Agent-Paywall-Router](https://github.com/mokwathedeveloper/Agent-Paywall-Router), [PennyAgent](https://www.pennyagent.ai/), REAPP (SCF #43), Sly.
 - Orchestration and seller tooling: [Tollway](https://github.com/vegaforge/tollway) (x402 and MPP router, budgets, channel lifecycle), [kikis-app](https://github.com/mercyyaks80/kikis-app), [Tallybook](https://github.com/Tallybook-Org/tallybook), [Accensa](https://github.com/olatecki/accensa-contracts) (receipts, refund vault), [Nirium](https://github.com/nirium-protocol/nirium), [Fermah Pay](https://github.com/fermah-xyz/fermah-pay-stellar), [sorocharge-core](https://github.com/sorocharge/sorocharge-core).
 - Facilitators and discovery: [Rail402](https://github.com/tolgayayci/rail402) (plus explorer), [Periplo](https://github.com/Periplo402/Periplo), AgentSmith, Blockdaemon, Vellar, [Lodestar](https://github.com/kosisochukwu1234/lodestar).
@@ -30,6 +32,7 @@ Research behind [Ray](../ray.md), done Dec 15, 2026 for Stellar Hacks: Full Orbi
 - Instawards, Nov 2026: Beaver402, Wasit (x402 conformance), Fonnazo (internet paid per MB), PaperPay. [Ambassador Program Nov 2026](https://stellar.org/blog/developers/stellar-ambassador-program-november-2026)
 
 **Other chains**
+
 - [Meridian](https://github.com/meridian-protocol/demo) (mrdn.finance): cross-chain x402 between EVM chains that settles to Base through its own facilitator with an API key. Also offers escrow and disputes.
 - Escrow for agent payments: [Boson x402B](https://github.com/bosonprotocol/x402B), [AEGIS](https://github.com/im-sham/aegis-protocol/blob/main/README.md), [Surety](https://github.com/kamalbuilds/surety), Masumi on Cardano.
 - Analytics: [x402scan](https://github.com/Merit-Systems/x402scan), [x402stats](https://x402stats.io/), [agenteconomy.to](https://agenteconomy.to/). None of the three shows Stellar data.

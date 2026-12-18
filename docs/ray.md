@@ -28,7 +28,12 @@ Most x402 buyers pay with USDC on Base, where about 45% of x402 transactions set
 
    const routes = {
      "GET /weather": {
-       accepts: await accepts({ walletId: "ray_5kq3…", price: "$0.01", env: "testnet", facilitator }),
+       accepts: await accepts({
+         walletId: "ray_5kq3…",
+         price: "$0.01",
+         env: "testnet",
+         facilitator,
+       }),
      },
    };
 
@@ -37,6 +42,7 @@ Most x402 buyers pay with USDC on Base, where about 45% of x402 transactions set
    ```
 
    `accepts()` returns one USDC payment option per chain that both Ray and the Seller's facilitators support, and all the options pay the same Receiving address. If the Seller passes CDP's facilitator and CDP only supports Base, the Seller is paid only on Base. To be paid on every chain, the Seller uses Ray's Facilitator.
+
 5. **Get paid.** A Buyer's x402 client picks its chain and signs an EIP-3009 payment. The facilitator settles it, and USDC lands at the Receiving address, even before anything is deployed there.
 6. **Withdraw to Stellar.** The Seller picks an amount for each chain and a Stellar recipient (by default the Owner). It then approves one Stellar transaction in its wallet. Ray's Stellar contract sends one Circle message per chain. On each chain, `RayFactory` receives the message and burns the USDC through CCTP to Stellar. Ray's Relayer carries each step and pays the gas.
 
@@ -59,16 +65,16 @@ address   = CREATE2(RayFactory, salt = bytes32(walletId), init code = ERC-1167 c
 
 ## Components
 
-| Component | Runs on | What it does |
-|---|---|---|
-| Website | Web | Wallet sign-in (SEP-10), Unified Wallets, API keys, balances and payments per chain, Withdrawals |
-| `@rayprotocol/x402` | Seller's server | `createFacilitator({ apiKey })` and `accepts({ walletId, price, env, facilitator })` |
-| Facilitator | Ray infra | Stock `@x402/core` EVM facilitator for USDC on every Ray chain. Needs an API key, and settles only to Receiving addresses of that key's Owner. Pays the gas |
-| `RayRouter` | Stellar | Ray's Soroban contract. Checks the Owner's approval and the recipient, then sends one Circle message per Leg. No admin, no upgrade |
-| `RayFactory` | Each EVM chain | Receives Circle messages from `RayRouter`, deploys Receiving addresses, and tells them to burn. No admin |
-| `RayAccount` | Each EVM chain | The code behind every Receiving address, each a minimal clone of it. Holds USDC and only burns it to Stellar through CCTP when `RayFactory` says so. No admin |
-| Relayer | Ray infra | Quotes, fee-bumps and sends the Owner's transaction, polls Circle Iris, delivers each message, calls `mint_and_forward`, pays gas. Can't move funds on its own |
-| Circle CCTP V2 + Iris | Circle | Carries messages from Stellar, burns USDC on EVM, attests, and mints on Stellar through `CctpForwarder` |
+| Component             | Runs on         | What it does                                                                                                                                                   |
+| --------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Website               | Web             | Wallet sign-in (SEP-10), Unified Wallets, API keys, balances and payments per chain, Withdrawals                                                               |
+| `@rayprotocol/x402`   | Seller's server | `createFacilitator({ apiKey })` and `accepts({ walletId, price, env, facilitator })`                                                                           |
+| Facilitator           | Ray infra       | Stock `@x402/core` EVM facilitator for USDC on every Ray chain. Needs an API key, and settles only to Receiving addresses of that key's Owner. Pays the gas    |
+| `RayRouter`           | Stellar         | Ray's Soroban contract. Checks the Owner's approval and the recipient, then sends one Circle message per Leg. No admin, no upgrade                             |
+| `RayFactory`          | Each EVM chain  | Receives Circle messages from `RayRouter`, deploys Receiving addresses, and tells them to burn. No admin                                                       |
+| `RayAccount`          | Each EVM chain  | The code behind every Receiving address, each a minimal clone of it. Holds USDC and only burns it to Stellar through CCTP when `RayFactory` says so. No admin  |
+| Relayer               | Ray infra       | Quotes, fee-bumps and sends the Owner's transaction, polls Circle Iris, delivers each message, calls `mint_and_forward`, pays gas. Can't move funds on its own |
+| Circle CCTP V2 + Iris | Circle          | Carries messages from Stellar, burns USDC on EVM, attests, and mints on Stellar through `CctpForwarder`                                                        |
 
 ## Architecture
 
@@ -218,18 +224,18 @@ If Ray is down, the Owner can still finish a Withdrawal without Ray. It calls `R
 
 A Withdrawal exists once the Owner approves it. Before that, it is only a quote on screen, and it lapses after 5 minutes.
 
-| Withdrawal | Meaning |
-|---|---|
-| **In progress** | Some money is still on its way |
-| **Done** | All the money arrived |
+| Withdrawal      | Meaning                                       |
+| --------------- | --------------------------------------------- |
+| **In progress** | Some money is still on its way                |
+| **Done**        | All the money arrived                         |
 | **Partly done** | Some chains sent their money, and some failed |
-| **Failed** | No money moved |
+| **Failed**      | No money moved                                |
 
-| Each chain (Leg) | Meaning |
-|---|---|
-| **Sending** | The money is on its way to Stellar |
-| **Arrived** | The money is at the recipient |
-| **Failed** | Nothing moved from this chain, for example because the balance was too low. The money stays in the Unified Wallet for the next Withdrawal |
+| Each chain (Leg) | Meaning                                                                                                                                   |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Sending**      | The money is on its way to Stellar                                                                                                        |
+| **Arrived**      | The money is at the recipient                                                                                                             |
+| **Failed**       | Nothing moved from this chain, for example because the balance was too low. The money stays in the Unified Wallet for the next Withdrawal |
 
 ## Contracts
 
@@ -246,6 +252,7 @@ fn withdraw(env: Env, owner: Address, index: u32, recipient: String, legs: Vec<L
 ```
 
 `withdraw` can be called by anyone and checks five things:
+
 1. `owner.require_auth()`. The Owner signed this transaction in its wallet.
 2. `owner` is a G… account.
 3. `recipient` parses as a G…, C… or M… address with a correct checksum, and isn't the USDC contract or the CctpForwarder.
@@ -253,6 +260,7 @@ fn withdraw(env: Env, owner: Address, index: u32, recipient: String, legs: Vec<L
 5. There are at most 3 Legs.
 
 For each Leg it calls Circle's `MessageTransmitterV2.send_message` with:
+
 - `destination_domain = leg.domain`
 - `recipient = RayFactory`
 - `destination_caller = 0`, so anyone can deliver
@@ -276,6 +284,7 @@ interface IRayAccount {
 ```
 
 The factory's message handlers run these steps:
+
 1. Check that `msg.sender` is Circle's MessageTransmitterV2, `sourceDomain == 27`, and `sender` is `RayRouter`.
 2. Decode the body, then find the Receiving address from `owner` and `index`, deploying it if it has no code.
 3. Call `burn`, then return true, so Circle closes the message even when the Leg failed. A failed Leg can never run later ([ADR 0001](adr/0001-owner-approves-withdrawals-with-a-cctp-message.md)).
@@ -283,6 +292,7 @@ The factory's message handlers run these steps:
 `burn` takes calls only from `RayFactory`. If `amount` is under 1 USDC or over the balance, it emits `LegFailed` and moves nothing. Otherwise it emits `LegBurned` and burns. Both events come from the Receiving address itself. They are emitted before the call to Circle, which `forge lint` requires.
 
 `burn` calls `depositForBurnWithHook` with:
+
 - domain 27
 - `minFinalityThreshold = 1000` (Fast Transfer)
 - `mintRecipient` and `destinationCaller` both set to Stellar's `CctpForwarder`
@@ -292,21 +302,22 @@ The USDC address per chain, domain 27, the CctpForwarder, TokenMessengerV2, Mess
 
 ## Security
 
-| Risk | How Ray handles it |
-|---|---|
-| Ray or its Relayer tries to take funds | A Receiving address only burns to Stellar, only on an order from `RayFactory`, and only for a message from `RayRouter` that Circle attested. The Relayer can carry messages but can't change them |
-| Someone changes the recipient or amounts | They are inside the Owner's signed Stellar transaction and the Circle message |
-| Someone else's Owner moves a Unified Wallet | The Receiving address is found from the `owner` in the message, and `RayRouter` only puts an `owner` there after `owner.require_auth()` |
-| Replay | Each Leg is one Circle message, and Circle uses up its nonce on delivery. A Leg that can't run is marked Failed and also used up |
-| Wrong Stellar recipient | Checked by Soroban's address parser in `RayRouter` before any message is sent. The website also checks that a G… recipient has a USDC trustline before the Owner signs |
-| `RayRouter` is changed | It has no admin and no upgrade function. A fix means a new Router, a new factory and new Unified Wallets |
-| Circle moves the CctpForwarder | Current Unified Wallets can't withdraw until a new factory exists ([ADR 0002](adr/0002-cctp-values-are-constants-in-the-bytecode.md)) |
-| Ray goes offline | Every step is open to anyone, and every Receiving address can be rebuilt from public data |
-| Someone spends Ray's gas | Ray's Facilitator needs an API key and settles only to that Owner's Receiving addresses. The Relayer applies the limits below |
+| Risk                                        | How Ray handles it                                                                                                                                                                                |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ray or its Relayer tries to take funds      | A Receiving address only burns to Stellar, only on an order from `RayFactory`, and only for a message from `RayRouter` that Circle attested. The Relayer can carry messages but can't change them |
+| Someone changes the recipient or amounts    | They are inside the Owner's signed Stellar transaction and the Circle message                                                                                                                     |
+| Someone else's Owner moves a Unified Wallet | The Receiving address is found from the `owner` in the message, and `RayRouter` only puts an `owner` there after `owner.require_auth()`                                                           |
+| Replay                                      | Each Leg is one Circle message, and Circle uses up its nonce on delivery. A Leg that can't run is marked Failed and also used up                                                                  |
+| Wrong Stellar recipient                     | Checked by Soroban's address parser in `RayRouter` before any message is sent. The website also checks that a G… recipient has a USDC trustline before the Owner signs                            |
+| `RayRouter` is changed                      | It has no admin and no upgrade function. A fix means a new Router, a new factory and new Unified Wallets                                                                                          |
+| Circle moves the CctpForwarder              | Current Unified Wallets can't withdraw until a new factory exists ([ADR 0002](adr/0002-cctp-values-are-constants-in-the-bytecode.md))                                                             |
+| Ray goes offline                            | Every step is open to anyone, and every Receiving address can be rebuilt from public data                                                                                                         |
+| Someone spends Ray's gas                    | Ray's Facilitator needs an API key and settles only to that Owner's Receiving addresses. The Relayer applies the limits below                                                                     |
 
 ## Limits
 
 Ray pays all gas and earns nothing during the hackathon, so it caps what it sponsors:
+
 - 1 USDC minimum per Leg, enforced on-chain.
 - 10 Withdrawals per Unified Wallet per day, enforced by the Relayer.
 - 3 Unified Wallets per Owner, enforced by the Relayer.
@@ -315,32 +326,32 @@ Anyone who pays their own gas can go beyond the two Relayer limits.
 
 ## Chains
 
-| Environment | Paid on | Withdrawn to |
-|---|---|---|
-| Testnet | Base Sepolia, Arbitrum Sepolia, Arc testnet | Stellar testnet |
-| Mainnet (after audit) | Base, Arbitrum, Arc | Stellar mainnet |
+| Environment           | Paid on                                     | Withdrawn to    |
+| --------------------- | ------------------------------------------- | --------------- |
+| Testnet               | Base Sepolia, Arbitrum Sepolia, Arc testnet | Stellar testnet |
+| Mainnet (after audit) | Base, Arbitrum, Arc                         | Stellar mainnet |
 
 USDC only. CCTP moves only USDC, so any other asset could never reach Stellar.
 
 ## Score
 
-| Criterion | Score | Reason |
-|---|---|---|
-| Working product | 26/30 | Every rail runs on testnet. The main risk is Circle attesting a message from Stellar that carries no USDC, which is checked on day 1 with a fallback ready |
-| Innovation | 24/25 | Nothing found lets a Stellar wallet control funds on EVM chains through CCTP messages, or brings x402 revenue from EVM chains to Stellar without custody |
-| Market fit | 24/25 | It goes after the measured gap: Stellar sellers reach Base's x402 buyers with only their Stellar wallet |
-| Code quality | 19/20 | Three small immutable contracts with tests, a thin SDK, and clear trust boundaries |
-| **Total** | **93/100** | |
+| Criterion       | Score      | Reason                                                                                                                                                     |
+| --------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Working product | 26/30      | Every rail runs on testnet. The main risk is Circle attesting a message from Stellar that carries no USDC, which is checked on day 1 with a fallback ready |
+| Innovation      | 24/25      | Nothing found lets a Stellar wallet control funds on EVM chains through CCTP messages, or brings x402 revenue from EVM chains to Stellar without custody   |
+| Market fit      | 24/25      | It goes after the measured gap: Stellar sellers reach Base's x402 buyers with only their Stellar wallet                                                    |
+| Code quality    | 19/20      | Three small immutable contracts with tests, a thin SDK, and clear trust boundaries                                                                         |
+| **Total**       | **93/100** |                                                                                                                                                            |
 
 ## MVP
 
-| # | Feature | Estimate |
-|---|---|---|
-| 1 | `RayFactory` + `RayAccount` with message handling and CCTP burn, Foundry tests | 1.5 days |
-| 2 | `RayRouter` on Soroban with auth, recipient and Leg checks, Rust tests | 1 day |
-| 3 | Website: wallet sign-in with SEP-10, Unified Wallets, API keys, balances and payments read from the chains | 1 day |
-| 4 | `@rayprotocol/x402` SDK + Facilitator + example paid API and Buyer | 1 day |
-| 5 | Withdraw flow: quote, approval, Relayer (fee-bump, Iris, `receiveMessage`, `mint_and_forward`), states | 1.5 days |
+| #   | Feature                                                                                                    | Estimate |
+| --- | ---------------------------------------------------------------------------------------------------------- | -------- |
+| 1   | `RayFactory` + `RayAccount` with message handling and CCTP burn, Foundry tests                             | 1.5 days |
+| 2   | `RayRouter` on Soroban with auth, recipient and Leg checks, Rust tests                                     | 1 day    |
+| 3   | Website: wallet sign-in with SEP-10, Unified Wallets, API keys, balances and payments read from the chains | 1 day    |
+| 4   | `@rayprotocol/x402` SDK + Facilitator + example paid API and Buyer                                         | 1 day    |
+| 5   | Withdraw flow: quote, approval, Relayer (fee-bump, Iris, `receiveMessage`, `mint_and_forward`), states     | 1.5 days |
 
 That is 6 days of AI-driven work. Starting Dec 16, the MVP lands by Dec 22 or 23, which leaves the rest for the README, contract addresses and tx hashes on every chain. How judges run the demo will be decided after the build.
 

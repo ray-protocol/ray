@@ -14,11 +14,11 @@ Need a spark? Here are directions built around what shipped on Stellar in 2026 a
 
 **Name it and prove it.** Publish a contract to Stellar Registry with a reproducible build, and show a "verified source" badge for it.
 
-**Proof-of-balance / proof-of-funds.** Prove your account holds at least *X* USDC without revealing the exact balance. A classic "range proof" wrapped in a Stellar verifier—a perfect first ZK project.
+**Proof-of-balance / proof-of-funds.** Prove your account holds at least _X_ USDC without revealing the exact balance. A classic "range proof" wrapped in a Stellar verifier—a perfect first ZK project.
 
 **Age / eligibility check.** Prove you're over 18 (or in an allowed region) to access a service, without disclosing your birthdate or address.
 
-**Private allowlist membership.** Prove you're on an approved list (an airdrop, a beta, a DAO) without revealing *which* member you are—a Merkle-membership proof verified on-chain.
+**Private allowlist membership.** Prove you're on an approved list (an airdrop, a beta, a DAO) without revealing _which_ member you are—a Merkle-membership proof verified on-chain.
 
 **Verifiable off-chain computation.** Run a calculation off-chain (a credit score, a tax estimate, a game result) and post a succinct proof that it was done correctly, using a RISC Zero or Noir circuit + a Stellar verifier.
 

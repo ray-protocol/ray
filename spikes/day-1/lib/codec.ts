@@ -9,12 +9,16 @@ const u256 = (v: bigint) => Buffer.from(v.toString(16).padStart(64, "0"), "hex")
 
 export function isStellarRecipient(s: string): boolean {
   return (
-    StrKey.isValidEd25519PublicKey(s) || StrKey.isValidContract(s) || StrKey.isValidMed25519PublicKey(s)
+    StrKey.isValidEd25519PublicKey(s) ||
+    StrKey.isValidContract(s) ||
+    StrKey.isValidMed25519PublicKey(s)
   );
 }
 
 export function forwarderHookData(recipient: string): Hex {
-  if (!isStellarRecipient(recipient)) throw new Error(`Invalid forward recipient: ${recipient}`);
+  if (!isStellarRecipient(recipient)) {
+    throw new Error(`Invalid forward recipient: ${recipient}`);
+  }
   const r = Buffer.from(recipient, "utf8");
   const out = Buffer.alloc(32 + r.length);
   out.writeUInt32BE(FORWARDER_HOOK_VERSION, 24);
@@ -24,17 +28,27 @@ export function forwarderHookData(recipient: string): Hex {
 }
 
 export function contractBytes32(c: string): Hex {
-  if (!StrKey.isValidContract(c)) throw new Error(`Invalid contract strkey: ${c}`);
+  if (!StrKey.isValidContract(c)) {
+    throw new Error(`Invalid contract strkey: ${c}`);
+  }
   return hex(StrKey.decodeContract(c));
 }
 
 export function evmBytes32(addr: string): Buffer {
   const a = addr.toLowerCase().replace(/^0x/, "");
-  if (!/^[0-9a-f]{40}$/.test(a)) throw new Error(`Invalid EVM address: ${addr}`);
+  if (!/^[0-9a-f]{40}$/.test(a)) {
+    throw new Error(`Invalid EVM address: ${addr}`);
+  }
   return Buffer.from(a.padStart(64, "0"), "hex");
 }
 
-export function withdrawalBody(p: { owner: string; index: number; amount: bigint; maxFee: bigint; recipient: string }) {
+export function withdrawalBody(p: {
+  owner: string;
+  index: number;
+  amount: bigint;
+  maxFee: bigint;
+  recipient: string;
+}) {
   const idx = Buffer.alloc(4);
   idx.writeUInt32BE(p.index);
   return Buffer.concat([
@@ -49,7 +63,9 @@ export function withdrawalBody(p: { owner: string; index: number; amount: bigint
 
 export function parseMessage(message: string) {
   const b = Buffer.from(message.replace(/^0x/, ""), "hex");
-  if (b.length < 148) throw new Error(`Message too short: ${b.length} bytes`);
+  if (b.length < 148) {
+    throw new Error(`Message too short: ${b.length} bytes`);
+  }
   return {
     version: b.readUInt32BE(0),
     sourceDomain: b.readUInt32BE(4),

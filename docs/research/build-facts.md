@@ -21,11 +21,11 @@ Sources: [Circle Stellar contracts](https://developers.circle.com/cctp/reference
 
 ## EVM chains
 
-| Chain | Chain ID | USDC | P-256 precompile at `0x100` |
-|---|---|---|---|
-| Base Sepolia | 84532 | `0x036CbD53842c5426634e7929541eC2318f3dCF7e` | Yes (live call) |
-| Arbitrum Sepolia | 421614 | `0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d` | Yes (live call) |
-| Arc testnet | 5042002 | `0x3600000000000000000000000000000000000000` | Yes (live call, EIP-7951) |
+| Chain            | Chain ID | USDC                                         | P-256 precompile at `0x100` |
+| ---------------- | -------- | -------------------------------------------- | --------------------------- |
+| Base Sepolia     | 84532    | `0x036CbD53842c5426634e7929541eC2318f3dCF7e` | Yes (live call)             |
+| Arbitrum Sepolia | 421614   | `0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d` | Yes (live call)             |
+| Arc testnet      | 5042002  | `0x3600000000000000000000000000000000000000` | Yes (live call, EIP-7951)   |
 
 - Arc testnet uses USDC as gas (18 decimals natively, 6 through the ERC-20). The RPC is `https://rpc.testnet.arc.io`. The mempool drops transactions with `maxFeePerGas` under 20 gwei. Arc USDC supports EIP-3009 (EIP-712 domain `USDC`, version `2`). Faucet: https://faucet.circle.com.
 - The CREATE2 deployers `0x4e59b44847b379578588920cA78FbF26c0B4956C`, `0x914d7Fec6aaC8cd542e72Bca78B30650d45643d7` and CreateX `0x0000000000FFe8B47B3e2130213B802212439497` are deployed on all three testnets (live `eth_getCode`).
@@ -65,6 +65,7 @@ Sources: [smart-account-kit](https://github.com/stellar/smart-account-kit) (`src
 Checked Dec 16, 2026.
 
 **Option 1: the wallet signs a message, and the EVM contract checks the signature.**
+
 - SEP-53 (Final 1.0.0): the wallet signs `SHA256("Stellar Signed Message:\n" || message)` with ed25519, giving a 64-byte signature.
 - Stellar Wallets Kit (`@stellar-wallets-kit/kit` 3.0.0-beta.1, or the legacy `@creit.tech/stellar-wallets-kit` 2.8.0) offers `signMessage(string)`.
   - Varial, xBull, LOBSTR, Hana and WalletConnect (optional) support it, plus others.
@@ -75,6 +76,7 @@ Checked Dec 16, 2026.
   - Arc has a native precompile at `0x1800000000000000000000000000000000000006`, `verifyEd25519(vk, message, sig)`, costing about 25K gas. It went live on testnet on Dec 7, 2026.
 
 **Option 2: the Stellar side sends a CCTP message.**
+
 - The Stellar MessageTransmitterV2 has a public `send_message(caller, destination_domain, recipient, destination_caller, min_finality_threshold, message_body)`.
   - It calls `caller.require_auth()`, and any G or C address can call it.
   - The message header `sender` is the caller's raw 32 bytes: the ed25519 key for G, the contract hash for C.
@@ -102,10 +104,10 @@ Run on Dec 18, 2026 with [spikes/day-1](../../spikes/day-1). Raw output is in `s
 - `receiveMessage` delivered both. The receiver logged `sourceDomain` 27, `sender` = the G account's raw ed25519 key (`0x23e0d3e4…11c0`) and the exact body.
 - Delivering the same message again reverts with `Nonce already used`.
 
-| `min_finality_threshold` | Stellar `send_message` | Iris nonce | Attested after | Base `receiveMessage` | Gas |
-|---|---|---|---|---|---|
-| 2000 | [`4a93d55b…2426a`](https://stellar.expert/explorer/testnet/tx/4a93d55bd8cd9ffbd9cb61feda93af8d6e6555d35e49a6c3f2a77e67cfb2426a) | `0x6eda3db1…0871` | 11.1 s | [`0x0d75d5fd…8b21`](https://sepolia.basescan.org/tx/0x0d75d5fd17959ab022a48f9f23dd0ef1659d897b77608e2606370d408aad8b21) | 93,342 |
-| 1000 | [`b060eba5…469aa`](https://stellar.expert/explorer/testnet/tx/b060eba5a49c2ab2f9bda132d3175f74d3b34d1f94a8b83b7470a73e7d2469aa) | `0xd8ef6e0c…a7cd` | 10.9 s | [`0xc5218af0…40bb`](https://sepolia.basescan.org/tx/0xc5218af0f0cba1c14c3a41b94519d353c89e63dc1629f77174cbe04e266140bb) | 93,325 |
+| `min_finality_threshold` | Stellar `send_message`                                                                                                          | Iris nonce        | Attested after | Base `receiveMessage`                                                                                                   | Gas    |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------- | ----------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------- | ------ |
+| 2000                     | [`4a93d55b…2426a`](https://stellar.expert/explorer/testnet/tx/4a93d55bd8cd9ffbd9cb61feda93af8d6e6555d35e49a6c3f2a77e67cfb2426a) | `0x6eda3db1…0871` | 11.1 s         | [`0x0d75d5fd…8b21`](https://sepolia.basescan.org/tx/0x0d75d5fd17959ab022a48f9f23dd0ef1659d897b77608e2606370d408aad8b21) | 93,342 |
+| 1000                     | [`b060eba5…469aa`](https://stellar.expert/explorer/testnet/tx/b060eba5a49c2ab2f9bda132d3175f74d3b34d1f94a8b83b7470a73e7d2469aa) | `0xd8ef6e0c…a7cd` | 10.9 s         | [`0xc5218af0…40bb`](https://sepolia.basescan.org/tx/0xc5218af0f0cba1c14c3a41b94519d353c89e63dc1629f77174cbe04e266140bb) | 93,325 |
 
 ### Check 2: `finalityThresholdExecuted` and the handler
 
@@ -121,7 +123,7 @@ Run on Dec 18, 2026 with [spikes/day-1](../../spikes/day-1). Raw output is in `s
 - The G recipient is the spike account, which first added a USDC trustline in [`9eecd8cc…e14a`](https://stellar.expert/explorer/testnet/tx/9eecd8cc1acde5c83e000725a99f772283293b035a460192a23bf35afc13e14a).
 - The C recipient is the Stellar Asset Contract of a throwaway asset, deployed in [`57dd8f2c…5f48`](https://stellar.expert/explorer/testnet/tx/57dd8f2cad4fe2e7381d4015de8c6cdce2f02944896830511b52e1d3e4285f48).
 
-| Recipient | Base `approve` | Base `depositForBurnWithHook` | Stellar `mint_and_forward` |
-|---|---|---|---|
-| G `GAR6BU7E…A3PP` | [`0x1c2e32bd…67b2`](https://sepolia.basescan.org/tx/0x1c2e32bda0222b74a2e37ec4c363cf2d0f5de960440582e2da199570c82d67b2) | [`0xf8305a31…b46e`](https://sepolia.basescan.org/tx/0xf8305a31e287cf8f0da019725f892458d3cfd689e50a00be8a22457c58f2b46e) | [`6b810f3f…fa20`](https://stellar.expert/explorer/testnet/tx/6b810f3f37a8f2ece95786e54203b14c369e29b58831c6b8ba96c11b1dc3fa20) |
+| Recipient         | Base `approve`                                                                                                           | Base `depositForBurnWithHook`                                                                                           | Stellar `mint_and_forward`                                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| G `GAR6BU7E…A3PP` | [`0x1c2e32bd…67b2`](https://sepolia.basescan.org/tx/0x1c2e32bda0222b74a2e37ec4c363cf2d0f5de960440582e2da199570c82d67b2)  | [`0xf8305a31…b46e`](https://sepolia.basescan.org/tx/0xf8305a31e287cf8f0da019725f892458d3cfd689e50a00be8a22457c58f2b46e) | [`6b810f3f…fa20`](https://stellar.expert/explorer/testnet/tx/6b810f3f37a8f2ece95786e54203b14c369e29b58831c6b8ba96c11b1dc3fa20) |
 | C `CBQKPQ7K…IKZL` | [`0xcf770c30…a1fd6`](https://sepolia.basescan.org/tx/0xcf770c30de5539e4af7bf3c4f59e301d2c6df5a48724112b40d760ece00a1fd6) | [`0x1f13996e…9ed3`](https://sepolia.basescan.org/tx/0x1f13996e621b83aef4ed57c9f2e592fb66962723b8c655eda4869a3591b19ed3) | [`c8a3135d…52e2`](https://stellar.expert/explorer/testnet/tx/c8a3135dc91bfa3d996e6b7d571e4166c51288390e375dca7ab9ca5f2f9b52e2) |

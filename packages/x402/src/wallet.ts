@@ -1,6 +1,7 @@
 import { base32nopad } from "@scure/base";
 import { StrKey } from "@stellar/stellar-base";
-import { concat, getContractAddress, keccak256, numberToBytes, pad, stringToBytes, type Address } from "viem";
+import { concat, getContractAddress, keccak256, numberToBytes, pad, stringToBytes } from "viem";
+import type { Address } from "viem";
 import { RAY_ACCOUNT, RAY_FACTORY } from "./deployment.ts";
 
 export type WalletId = `ray_${string}`;
@@ -12,10 +13,14 @@ export class WalletIdError extends Error {
 const PREFIX = "ray_";
 const BODY = /^[a-z2-7]{32}$/;
 const WALLET_ID_TAG = stringToBytes("ray.wallet.v1");
-const MAX_INDEX = 0xffff_ffff;
+const MAX_INDEX = 0xff_ff_ff_ff;
 
 const EIP1167_CLONE_INIT_CODE_HASH = keccak256(
-  concat(["0x3d602d80600a3d3981f3363d3d373d3d3d363d73", RAY_ACCOUNT, "0x5af43d82803e903d91602b57fd5bf3"]),
+  concat([
+    "0x3d602d80600a3d3981f3363d3d373d3d3d363d73",
+    RAY_ACCOUNT,
+    "0x5af43d82803e903d91602b57fd5bf3",
+  ]),
 );
 
 export function ownerKey(owner: string): Uint8Array {
@@ -27,7 +32,9 @@ export function ownerKey(owner: string): Uint8Array {
 
 export function indexBytes(index: number): Uint8Array {
   if (!Number.isInteger(index) || index < 0 || index > MAX_INDEX) {
-    throw new RangeError(`The Unified Wallet number must be an integer from 0 to ${MAX_INDEX}, got ${index}`);
+    throw new RangeError(
+      `The Unified Wallet number must be an integer from 0 to ${MAX_INDEX}, got ${index}`,
+    );
   }
   return numberToBytes(index, { size: 4 });
 }

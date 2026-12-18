@@ -10,8 +10,8 @@ Ray's code has no comments. This skill clears the comments that are already ther
 
 The scope is the paths the user names. If they name none, ask. Then run:
 
-- `npm run -s lint:comments -- --list <path>...` to list every comment line in scope.
-- `npm run -s lint:comments -- --report` to get the "before" total.
+- `vp run lint:comments --list <path>...` to list every comment line in scope.
+- `vp run lint:comments --report` to get the "before" total.
 
 Group the lines into comments: a block, or a run of adjacent line comments, is one comment.
 
@@ -39,7 +39,7 @@ Done when every comment has one category and a one-line reason in a table.
 ## 4. Ratchet
 
 1. Run the checks and tests of every language you touched, as the jobs in `.github/workflows/ci.yml` do.
-2. Run `npm run lint:comments -- --update`, then `npm run lint:comments` until it passes.
+2. Run `vp run lint:comments --update`, then `vp run lint:comments` until it passes.
 3. Commit the code, the ADRs and `comment-baseline.json` together.
 
 Done when every CI check passes locally and the baseline total is lower than before.

@@ -1,21 +1,25 @@
 {
   "name": "@rayprotocol/x402",
   "version": "0.0.0",
-  "description": "Accept x402 payments on every EVM chain into one Ray Receiving address",
   "private": true,
+  "description": "Accept x402 payments on every EVM chain into one Ray Receiving address",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
   },
   "scripts": {
-    "test": "node --test 'test/**/*.test.ts'"
+    "test": "vp test"
+  },
+  "dependencies": {
+    "@scure/base": "catalog:",
+    "@stellar/stellar-base": "catalog:",
+    "viem": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "vite-plus": "catalog:"
   },
   "engines": {
     "node": ">=23.6"
-  },
-  "dependencies": {
-    "@scure/base": "^2.5.1",
-    "@stellar/stellar-base": "^15.0.0",
-    "viem": "^2.58.14"
   }
 }
