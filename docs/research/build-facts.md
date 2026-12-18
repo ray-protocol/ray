@@ -81,8 +81,36 @@ Checked Dec 16, 2026.
 - On EVM, the recipient implements `handleReceiveFinalizedMessage` and `handleReceiveUnfinalizedMessage(uint32 sourceDomain, bytes32 sender, uint32 finalityThresholdExecuted, bytes messageBody)`. It must check that `msg.sender` is MessageTransmitterV2. With `destinationCaller = 0`, anyone can deliver the message.
 - Each message goes to one destination domain.
 - Stellar finality is 1 block, about 5 s. The default body limit is 8192 bytes.
-- Not found in any doc: whether Iris attests generic (non-burn) messages from Stellar domain 27, and whether there is a fee for them. A live test is needed.
+- Iris attests generic (non-burn) messages from a Stellar G account with no USDC, and there is no fee for them. See [Day-1 checks](#day-1-checks) below.
 
 **Passkeys:** Smart Account Kit can add Stellar Wallets Kit wallets as delegated signers next to a passkey. A classic G account can't have a passkey signer.
 
 Sources: [SEP-53](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0053.md), [Stellar Wallets Kit](https://github.com/Creit-Tech/Stellar-Wallets-Kit), [freighter PR #2815](https://github.com/stellar/freighter/pull/2815), [SCL](https://github.com/get-smooth/crypto-lib), [Arc IEd25519](https://github.com/circlefin/arc-node/blob/main/contracts/src/ed25519/IEd25519.sol), [Stellar MessageTransmitterV2](https://github.com/circlefin/stellar-cctp/blob/main/contracts/message-transmitter-v2/src/contract.rs), [IMessageHandlerV2](https://github.com/circlefin/evm-cctp-contracts/blob/master/src/interfaces/v2/IMessageHandlerV2.sol), [MessageTransmitterV2.sol](https://github.com/circlefin/evm-cctp-contracts/blob/master/src/v2/MessageTransmitterV2.sol), [Circle technical guide](https://developers.circle.com/cctp/references/technical-guide.md).
+
+## Day-1 checks
+
+Run on Dec 18, 2026 with [spikes/day-1](../../spikes/day-1). Raw output is in `spikes/day-1/results/`. Deeper source notes are in [cctp-day-1-sources.md](cctp-day-1-sources.md).
+
+### Check 1: a message from Stellar with no USDC
+
+- Sender: G account `GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP`, holding only friendbot XLM and no USDC trustline. It called `MessageTransmitterV2.send_message(caller, 6, recipient, 0, threshold, body)` directly.
+- Recipient: `SpikeReceiver` at `0x1bfD4A5235115358Bdc78Ab9bce1D0357fad6229` on Base Sepolia, destination caller 0.
+- Body: a 157-byte Withdrawal body in the spec's layout (`version ‖ owner ‖ index ‖ amount ‖ maxFee ‖ recipient`).
+- **Iris attested both messages**, in about 11 s each. It answered 404 for the first seconds, then `pending_confirmations`, then `complete` with `delayReason: null`.
+
+| `min_finality_threshold` | Stellar tx | Iris nonce | Attested after |
+|---|---|---|---|
+| 2000 | [`4a93d55b…2426a`](https://stellar.expert/explorer/testnet/tx/4a93d55bd8cd9ffbd9cb61feda93af8d6e6555d35e49a6c3f2a77e67cfb2426a) | `0x6eda3db1…0871` | 11.1 s |
+| 1000 | [`b060eba5…469aa`](https://stellar.expert/explorer/testnet/tx/b060eba5a49c2ab2f9bda132d3175f74d3b34d1f94a8b83b7470a73e7d2469aa) | `0xd8ef6e0c…a7cd` | 10.9 s |
+
+- Header of both messages: `sourceDomain` 27, `destinationDomain` 6, `sender` = the G account's raw ed25519 key (`0x23e0d3e4…11c0`), `recipient` = the receiver left-padded to 32 bytes.
+- A simulation of `receiveMessage` on the live Base Sepolia MessageTransmitterV2, with `SpikeReceiver`'s code put at its address by a state override, succeeded for both messages. Both reached `handleReceiveFinalizedMessage` with `sourceDomain` 27, threshold 2000 and the exact body.
+- Delivery on chain: **pending**. It needs Base Sepolia ETH (`./wizard.sh`).
+
+### Check 2: `finalityThresholdExecuted`
+
+- Circle gives a message from Stellar `finalityThresholdExecuted` **2000**, whether it asks for 2000 or 1000. Base Sepolia's MessageTransmitterV2 sends any value of 2000 or more to `handleReceiveFinalizedMessage`, so that is the handler `RayFactory` gets. On-chain confirmation is pending with check 1's delivery.
+
+### Check 3: Fast Transfer to G… and C… through `CctpForwarder`
+
+- **Pending.** It needs 2 USDC and ETH on Base Sepolia (`./wizard.sh`).
