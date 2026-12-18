@@ -14,6 +14,8 @@ const READONLY_ALLOW = [
 
 const THROWS_UNTIL_RESULT_SLICE = ["packages/x402/src/leg.ts", "packages/x402/src/wallet.ts"];
 
+const THROWS_AT_PUBLIC_API = ["packages/x402/src/accepts.ts"];
+
 export default defineConfig({
   fmt: {
     ignorePatterns: VENDORED,
@@ -55,6 +57,10 @@ export default defineConfig({
       {
         files: THROWS_UNTIL_RESULT_SLICE,
         rules: { "functional/no-class": "off", "functional/no-throw": "off" },
+      },
+      {
+        files: THROWS_AT_PUBLIC_API,
+        rules: { "functional/no-throw": "off" },
       },
       {
         files: ["lint/**"],
