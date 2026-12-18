@@ -173,3 +173,21 @@ Run on Dec 18, 2026 with `vp run withdraw` in [packages/relayer](../../packages/
 | Stellar `RayRouter.withdraw` (fee-bump)   | [`fadbce8e…6f0d`](https://stellar.expert/explorer/testnet/tx/fadbce8e28f0bcacd3d5cd61642bdf08fcca4c399f6638e1fc0cb8f9715b6f0d) |
 | Base Sepolia `receiveMessage`, Leg burned | [`0x33f0ed47…af96`](https://sepolia.basescan.org/tx/0x33f0ed4761f990decddae766078f4801eeede338128b4b037e065c7d2223af96)        |
 | Stellar `mint_and_forward`                | [`55364633…73e5`](https://stellar.expert/explorer/testnet/tx/55364633e4cb840307d051c1dc345dc766b086ed78bd53844e237e41b2e473e5) |
+
+## Day-1 check 4: paid on three chains
+
+Run on Dec 18, 2026 for [issue #4](https://github.com/ray-protocol/ray/issues/4), from commit `3290578`, with the Facilitator under `cf dev` and the [examples](../../examples). The saved run is in [`examples/buyer/results/payments.json`](../../examples/buyer/results/payments.json). Every hash below was read back from its chain after the run.
+
+**Result: passed.** A stock x402 Buyer paid the example API on each chain through Ray's Facilitator, into a Receiving address with no code.
+
+- Owner `GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP`, Unified Wallet 1 (`ray_s47yi426uczhfrz52xqtsqunrplhtqfl`), Receiving address `0x62961eDcB906CF3c112F97EBb91113A7D00583DD` from the `RayFactory` deployed for issue #8.
+- The 402 offered one `exact` option per chain, $0.01 each (10,000 USDC subunits), all paying that address.
+- Buyer `0x721b6Cc64636C97ca54abD0E887669Db1F9781D3` signed EIP-3009 with `@x402/fetch` and `@x402/evm`. Facilitator `0x259B11940A27C28336603604AaA45F158d8cB7C5` sent each `transferWithAuthorization` and paid its gas.
+- Each receipt has status success and one USDC `Transfer` of 10,000 to the Receiving address. Its balance went from 0 to 10,000 on each chain, and it still has no code.
+- On Arc the transaction set `maxFeePerGas` 54 gwei, above the 20 gwei floor, and paid 25 gwei. Arc's receipt also logs the same 0.01 USDC as a native-balance transfer from `0xffff…fffe`, because USDC is Arc's gas token.
+
+| Chain            | Block       | Gas     | `transferWithAuthorization`                                                                                             |
+| ---------------- | ----------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Base Sepolia     | 73,548,557  | 102,840 | [`0xce9ad634…174d`](https://sepolia.basescan.org/tx/0xce9ad634829d022b370b7bf7dfbfcf810bb33aefba9b4d0126e6e2144057174d) |
+| Arbitrum Sepolia | 338,847,952 | 102,840 | [`0x517aa87c…6beb`](https://sepolia.arbiscan.io/tx/0x517aa87ccdb0a7d23f3ee1672dcbf21933c2ff41b1b17d1620d6e9acab1b6beb)  |
+| Arc testnet      | 78,047,384  | 116,641 | [`0xa3b75ddc…15a1f`](https://testnet.arcscan.app/tx/0xa3b75ddc4def6b751a6504772295c878540cddc9f59860ea328b3770b1715a1f) |

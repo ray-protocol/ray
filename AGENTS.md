@@ -10,6 +10,10 @@ Solidity dependencies come from Soldeer, never git submodules: add them under `[
 
 `test-vectors.json` holds the cases that the TypeScript, Solidity and Rust code must agree on (ADR 0006). The SDK generates it with `vp run test-vectors`; commit it after any change to a derivation. Changing what reaches RayFactory's bytecode moves RayFactory and every Receiving address (ADR 0005). Then run `vp run factory-address` (it needs Foundry), work the spike case in `packages/x402/test/wallet.test.ts` out again with `cast` (ADR 0006), and commit that test with `packages/x402/src/ray-factory.json` and `test-vectors.json`.
 
+## Pull requests
+
+A PR's title and every commit message are [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), such as `feat(x402): get paid on three chains` or `fix(facilitator): reject a payTo of another Owner`. The type is one of `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci` and `chore`, and the scope is the package or area (`x402`, `facilitator`, `relayer`, `contracts`, `examples`). Add `!` after the scope for a breaking change. PRs merge by squash. GitHub titles the squash commit with the PR title and lists the PR's commits in its body, so never set the merge message by hand: fix the PR title instead. Before every `git push`, check that each commit being pushed (`git log @{upstream}..HEAD`) is a Conventional Commit, and reword any that isn't while it is still unpushed.
+
 ## Agent skills
 
 ### Issue tracker

@@ -13,6 +13,8 @@
   "dependencies": {
     "@scure/base": "catalog:",
     "@stellar/stellar-base": "catalog:",
+    "@x402/core": "catalog:",
+    "better-result": "catalog:",
     "viem": "catalog:"
   },
   "devDependencies": {

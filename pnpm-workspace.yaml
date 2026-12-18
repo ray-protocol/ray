@@ -1,6 +1,7 @@
 packages:
   - packages/*
   - spikes/*
+  - examples/*
 
 catalogMode: prefer
 
@@ -14,6 +15,16 @@ catalog:
   better-result: ^3.0.1
   vite-plus: 1.10.0
   "@stellar/stellar-sdk": ^17.5.0
+  "@x402/core": 2.34.0
+  "@x402/evm": 2.34.0
+  hono: ^4.13.27
+  "@cloudflare/vite-plugin": ^2.2.0
+  "@cloudflare/vitest-plugin": 1.13.0
+  cf: ^1.2.0
+  vitest: 5.1.2
+  "@hono/node-server": ^2.1.13
+  "@x402/hono": 2.34.0
+  "@x402/fetch": 2.34.0
 overrides:
   vite@*: "catalog:"
 minimumReleaseAgeExclude:
@@ -39,3 +50,13 @@ minimumReleaseAgeExclude:
   - "@typescript/typescript-win32-arm64@7.1.2"
   - "@typescript/typescript-win32-x64@7.1.2"
   - typescript@7.1.2
+  - "@cloudflare/build-output-utils@1.0.4"
+  - "@cloudflare/config@1.3.0"
+  - "@cloudflare/runtime-types@1.0.6"
+  - "@cloudflare/vite-plugin@2.2.0"
+  - "@cloudflare/vitest-plugin@1.13.0"
+  - cf@1.2.0
+  - miniflare@5.20261216.0
+allowBuilds:
+  esbuild: true
+  workerd: true
