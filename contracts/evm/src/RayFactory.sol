@@ -29,10 +29,10 @@ contract RayFactory {
 
     /// @notice Deploys the Receiving address of the Owner's Unified Wallet number `index` if it has no
     /// code yet, and returns it. Open to anyone; calling it again returns the same address.
-    function deploy(bytes32 owner, uint32 index) external returns (address account) {
+    function deploy(bytes32 owner, uint32 index) external returns (address receivingAddress) {
         bytes32 salt = _salt(owner, index);
-        account = Clones.predictDeterministicAddress(ACCOUNT_IMPLEMENTATION, salt);
-        if (account.code.length == 0) {
+        receivingAddress = Clones.predictDeterministicAddress(ACCOUNT_IMPLEMENTATION, salt);
+        if (receivingAddress.code.length == 0) {
             Clones.cloneDeterministic(ACCOUNT_IMPLEMENTATION, salt);
         }
     }

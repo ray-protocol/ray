@@ -15,6 +15,8 @@ struct VectorWallet {
 }
 
 contract RayFactoryTest is Test {
+    string internal constant VECTORS = "../../test-vectors.json";
+
     RayFactory internal factory;
 
     function setUp() public {
@@ -24,7 +26,7 @@ contract RayFactoryTest is Test {
     /// The SDK computes Receiving addresses offline from these two addresses, so they pin
     /// RayFactory's bytecode and the compiler settings in foundry.toml.
     function test_FactoryAndRayAccountSitAtTheAddressesInTheSharedVectors() public view {
-        string memory vectors = vm.readFile("../../test-vectors.json");
+        string memory vectors = vm.readFile(VECTORS);
 
         string memory hint = string.concat(
             "RayFactory moved to ",
@@ -36,8 +38,7 @@ contract RayFactoryTest is Test {
     }
 
     function test_PredictMatchesEveryWalletInTheSharedVectors() public view {
-        VectorWallet[] memory wallets =
-            abi.decode(vm.parseJson(vm.readFile("../../test-vectors.json"), ".wallets"), (VectorWallet[]));
+        VectorWallet[] memory wallets = abi.decode(vm.parseJson(vm.readFile(VECTORS), ".wallets"), (VectorWallet[]));
         assertGt(wallets.length, 0);
 
         for (uint256 i; i < wallets.length; ++i) {
@@ -51,12 +52,12 @@ contract RayFactoryTest is Test {
         address predicted = factory.predict(owner, 0);
         assertEq(predicted.code.length, 0);
 
-        address account = factory.deploy(owner, 0);
+        address receivingAddress = factory.deploy(owner, 0);
 
-        assertEq(account, predicted);
+        assertEq(receivingAddress, predicted);
         // ERC-1167 minimal proxy runtime code, from the EIP.
         assertEq(
-            account.code,
+            receivingAddress.code,
             abi.encodePacked(
                 hex"363d3d373d3d3d363d73", factory.ACCOUNT_IMPLEMENTATION(), hex"5af43d82803e903d91602b57fd5bf3"
             )
@@ -76,10 +77,10 @@ contract RayFactoryTest is Test {
         address predicted = factory.predict(owner, index);
 
         vm.prank(caller);
-        address account = factory.deploy(owner, index);
+        address receivingAddress = factory.deploy(owner, index);
 
-        assertEq(account, predicted);
-        assertGt(account.code.length, 0);
+        assertEq(receivingAddress, predicted);
+        assertGt(receivingAddress.code.length, 0);
     }
 
     function testFuzz_EachOwnerAndNumberHasItsOwnAddress(bytes32 ownerA, uint32 indexA, bytes32 ownerB, uint32 indexB)

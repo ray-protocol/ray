@@ -16,7 +16,7 @@ export class WalletIdError extends Error {
 
 const PREFIX = "ray_";
 const BODY = /^[a-z2-7]{32}$/;
-const DOMAIN = stringToBytes("ray.wallet.v1");
+const WALLET_ID_TAG = stringToBytes("ray.wallet.v1");
 const MAX_INDEX = 0xffff_ffff;
 
 // ERC-1167 minimal clone init code, the code RayFactory deploys at every Receiving address.
@@ -28,6 +28,8 @@ const CLONE_INIT_CODE_HASH = keccak256(CLONE_INIT_CODE);
  *
  * @param owner The Owner's G… Stellar address.
  * @param index The Unified Wallet's number, an integer from 0 to 4294967295.
+ * @throws {TypeError} If `owner` isn't a G… address.
+ * @throws {RangeError} If `index` isn't an integer from 0 to 4294967295.
  */
 export function walletId(owner: string, index: number): WalletId {
   if (!StrKey.isValidEd25519PublicKey(owner)) {
@@ -37,8 +39,8 @@ export function walletId(owner: string, index: number): WalletId {
     throw new RangeError(`The Unified Wallet number must be an integer from 0 to ${MAX_INDEX}, got ${index}`);
   }
   const key = StrKey.decodeEd25519PublicKey(owner);
-  const id = keccak256(concat([DOMAIN, key, numberToBytes(index, { size: 4 })]), "bytes").slice(0, 16);
-  return `${PREFIX}${base32nopad.encode(concat([id, checksum(id)])).toLowerCase()}`;
+  const walletIdBytes = keccak256(concat([WALLET_ID_TAG, key, numberToBytes(index, { size: 4 })]), "bytes").slice(0, 16);
+  return `${PREFIX}${base32nopad.encode(concat([walletIdBytes, checksum(walletIdBytes)])).toLowerCase()}`;
 }
 
 /**
@@ -47,16 +49,15 @@ export function walletId(owner: string, index: number): WalletId {
  * @throws {WalletIdError} If the Wallet ID has a wrong prefix, length, character or checksum.
  */
 export function receivingAddress(walletId: string): Address {
-  const id = decode(walletId);
   return getContractAddress({
     opcode: "CREATE2",
     from: RAY_FACTORY,
-    salt: pad(id, { dir: "right", size: 32 }),
+    salt: pad(decodeWalletId(walletId), { dir: "right", size: 32 }),
     bytecodeHash: CLONE_INIT_CODE_HASH,
   });
 }
 
-function decode(walletId: string): Uint8Array {
+function decodeWalletId(walletId: string): Uint8Array {
   if (typeof walletId !== "string" || !walletId.startsWith(PREFIX)) {
     throw new WalletIdError(`A Wallet ID starts with "${PREFIX}", got "${walletId}"`);
   }
@@ -67,17 +68,17 @@ function decode(walletId: string): Uint8Array {
     );
   }
   const bytes = base32nopad.decode(body.toUpperCase());
-  const id = bytes.slice(0, 16);
-  if (!equal(bytes.slice(16), checksum(id))) {
+  const walletIdBytes = bytes.slice(0, 16);
+  if (!bytesEqual(bytes.slice(16), checksum(walletIdBytes))) {
     throw new WalletIdError(`Wallet ID "${walletId}" has a bad checksum. Check it for a typo`);
   }
-  return id;
+  return walletIdBytes;
 }
 
-function checksum(id: Uint8Array): Uint8Array {
-  return keccak256(id, "bytes").slice(0, 4);
+function checksum(walletIdBytes: Uint8Array): Uint8Array {
+  return keccak256(walletIdBytes, "bytes").slice(0, 4);
 }
 
-function equal(a: Uint8Array, b: Uint8Array): boolean {
+function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
   return a.length === b.length && a.every((byte, i) => byte === b[i]);
 }

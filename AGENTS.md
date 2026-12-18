@@ -2,7 +2,7 @@
 
 Every check that CI runs is in `.github/workflows/ci.yml`.
 
-`test-vectors.json` holds the cases that the TypeScript, Solidity and Rust code must agree on. The SDK generates it with `npm run test-vectors`; commit it after any change to a derivation. Any change to RayFactory's or RayAccount's source, to OpenZeppelin, or to a compiler setting in `contracts/evm/foundry.toml` moves RayFactory and every Receiving address. The Foundry test then prints the new factory address: put it in `packages/x402/src/deployment.ts` and regenerate the vectors.
+`test-vectors.json` holds the cases that the TypeScript, Solidity and Rust code must agree on. The SDK generates it with `npm run test-vectors`; commit it after any change to a derivation. Any change to RayFactory's or RayAccount's source, to OpenZeppelin, to the deployer or salt in `contracts/evm/script/DeployRayFactory.s.sol`, or to a compiler setting in `contracts/evm/foundry.toml` moves RayFactory and every Receiving address. The Foundry test then prints the new factory address: put it in `packages/x402/src/deployment.ts` and regenerate the vectors.
 
 ## Agent skills
 

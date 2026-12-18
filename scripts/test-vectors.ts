@@ -7,11 +7,12 @@ import { RAY_ACCOUNT, RAY_FACTORY } from "../packages/x402/src/deployment.ts";
 import { receivingAddress, walletId } from "../packages/x402/src/index.ts";
 
 const ownerOfKey = (key: Uint8Array) => StrKey.encodeEd25519PublicKey(Buffer.from(key));
+const SPIKE_OWNER = "GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP"; // the day-1 spike account
 
 const cases: [owner: string, index: number][] = [
-  ["GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP", 0], // the day-1 spike account
-  ["GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP", 1],
-  ["GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP", 2],
+  [SPIKE_OWNER, 0],
+  [SPIKE_OWNER, 1],
+  [SPIKE_OWNER, 2],
   [ownerOfKey(new Uint8Array(32)), 0],
   [ownerOfKey(new Uint8Array(32).fill(0xff)), 0xffff_ffff],
   [ownerOfKey(Uint8Array.from({ length: 32 }, (_, i) => i)), 7],
