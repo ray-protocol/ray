@@ -47,9 +47,7 @@ const supportedByFacilitator = new WeakMap<
   Promise<Result<SupportedResponse, FacilitatorSupportedError>>
 >();
 
-export async function accepts(
-  options: Readonly<AcceptsOptions>,
-): Promise<ReadonlyArray<RayPaymentOption>> {
+export async function accepts(options: Readonly<AcceptsOptions>): Promise<Array<RayPaymentOption>> {
   const result = await tryAccepts(options);
   if (result.isErr()) {
     throw result.error;
@@ -62,7 +60,7 @@ async function tryAccepts({
   price,
   env,
   facilitator,
-}: Readonly<AcceptsOptions>): Promise<Result<ReadonlyArray<RayPaymentOption>, AcceptsError>> {
+}: Readonly<AcceptsOptions>): Promise<Result<Array<RayPaymentOption>, AcceptsError>> {
   if (!isRayEnv(env)) {
     return Result.err(
       new UnknownEnvError({

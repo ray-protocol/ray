@@ -1,0 +1,16 @@
+{
+  "name": "@rayprotocol/example-buyer",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A Buyer that pays an x402 API with stock x402 tooling, on the chain it picks",
+  "type": "module",
+  "dependencies": {
+    "@x402/core": "catalog:",
+    "@x402/evm": "catalog:",
+    "@x402/fetch": "catalog:",
+    "viem": "catalog:"
+  },
+  "engines": {
+    "node": ">=23.6"
+  }
+}

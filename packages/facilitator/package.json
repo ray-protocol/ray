@@ -5,12 +5,9 @@
   "description": "Ray's x402 Facilitator: settles USDC payments to an Owner's Receiving addresses and pays the gas",
   "type": "module",
   "scripts": {
-    "dev": "cf dev --port 8787",
     "build": "cf build",
-    "deploy": "cf deploy",
     "types": "cf workers types",
-    "test": "vp test",
-    "seed": "vpx bin/seed.ts"
+    "test": "vp test"
   },
   "dependencies": {
     "@rayprotocol/x402": "workspace:*",

@@ -82,7 +82,7 @@ export default defineConfig({
         rules: { "typescript/prefer-readonly-parameter-types": "off" },
       },
       {
-        files: ["scripts/**", "spikes/**", "packages/*/bin/**"],
+        files: ["scripts/**", "spikes/**", "packages/*/bin/**", "examples/**"],
         rules: { "no-console": "off" },
       },
       {

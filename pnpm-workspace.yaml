@@ -1,6 +1,7 @@
 packages:
   - packages/*
   - spikes/*
+  - examples/*
 
 catalogMode: prefer
 
@@ -21,6 +22,9 @@ catalog:
   "@cloudflare/vitest-plugin": 1.13.0
   cf: ^1.2.0
   vitest: 5.1.2
+  "@hono/node-server": ^2.1.13
+  "@x402/hono": 2.34.0
+  "@x402/fetch": 2.34.0
 overrides:
   vite@*: "catalog:"
 minimumReleaseAgeExclude:

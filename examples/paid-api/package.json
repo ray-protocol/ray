@@ -1,0 +1,18 @@
+{
+  "name": "@rayprotocol/example-paid-api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A Seller's paid API that takes x402 payments on three chains into one Ray Receiving address",
+  "type": "module",
+  "dependencies": {
+    "@hono/node-server": "catalog:",
+    "@rayprotocol/x402": "workspace:*",
+    "@x402/core": "catalog:",
+    "@x402/evm": "catalog:",
+    "@x402/hono": "catalog:",
+    "hono": "catalog:"
+  },
+  "engines": {
+    "node": ">=23.6"
+  }
+}
