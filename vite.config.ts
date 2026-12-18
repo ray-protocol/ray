@@ -1,6 +1,8 @@
 import cloudflare from "@cloudflare/oxlint-config/vite-plus";
 import { defineConfig } from "vite-plus";
 
+const WORKERS = ["packages/facilitator/**"];
+
 const VENDORED = [".agents/**", ".kiro/**", "contracts/**"];
 
 const READONLY_ALLOW = [
@@ -10,9 +12,14 @@ const READONLY_ALLOW = [
     package: "@stellar/stellar-sdk",
     name: ["Keypair", "Transaction", "FeeBumpTransaction", "Operation"],
   },
+  { from: "package" as const, package: "hono", name: ["Context"] },
+  { from: "package" as const, package: "viem", name: ["Chain"] },
+  { from: "file" as const, name: ["DurableObjectState", "Env"] },
 ];
 
 const THROWS_UNTIL_RESULT_SLICE = ["packages/x402/src/leg.ts", "packages/x402/src/wallet.ts"];
+
+const DURABLE_OBJECTS = ["packages/facilitator/src/owner.ts"];
 
 const THROWS_AT_PUBLIC_API = ["packages/x402/src/accepts.ts"];
 
@@ -57,6 +64,14 @@ export default defineConfig({
       {
         files: THROWS_UNTIL_RESULT_SLICE,
         rules: { "functional/no-class": "off", "functional/no-throw": "off" },
+      },
+      {
+        files: DURABLE_OBJECTS,
+        rules: { "functional/no-class": "off" },
+      },
+      {
+        files: ["packages/*/cloudflare.config.ts"],
+        rules: { "import/no-namespace": "off" },
       },
       {
         files: THROWS_AT_PUBLIC_API,
@@ -126,5 +141,6 @@ export default defineConfig({
       "packages/*/test/**/*.test.ts",
       "spikes/*/lib/**/*.test.ts",
     ],
+    exclude: [...WORKERS],
   },
 });

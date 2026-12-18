@@ -18,5 +18,6 @@
     "packages/*/src/**/*.ts",
     "packages/*/test/**/*.ts",
     "packages/*/bin/**/*.ts"
-  ]
+  ],
+  "exclude": ["packages/facilitator/src", "packages/facilitator/test"]
 }
