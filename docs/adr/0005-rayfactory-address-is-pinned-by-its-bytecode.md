@@ -9,6 +9,6 @@
 
 ## Consequences
 
-- Any change to the factory's or RayAccount's source, to a dependency version, to the deployer or salt, or to a pinned compiler setting moves `RayFactory` and every Receiving address. A Foundry test checks the factory against the address in `test-vectors.json`, and it prints the new address when they differ.
+- Any change to the factory's or RayAccount's source, to a dependency version, to the deployer or salt, or to a pinned compiler setting moves `RayFactory` and every Receiving address. `npm run factory-address` runs a Foundry script that writes the new address into the SDK's `packages/x402/src/ray-factory.json`, with the deployer and salt that `DeployRayFactory` uses, and then regenerates `test-vectors.json`. Both files are committed, so the SDK's tests need only Node. CI fails when either file is stale, and a Foundry test prints the new address when the factory and `test-vectors.json` differ.
 - The SDK depends on RayAccount being the factory's first CREATE. A second CREATE in the constructor before it would move every Receiving address.
 - Freeze the contracts before real Unified Wallets exist.

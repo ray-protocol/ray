@@ -26,9 +26,7 @@ contract RayFactoryTest is Test {
         string memory vectors = vm.readFile(VECTORS);
 
         string memory hint = string.concat(
-            "RayFactory moved to ",
-            vm.toString(address(factory)),
-            ". Set RAY_FACTORY in packages/x402/src/deployment.ts to it, then run `npm run test-vectors`"
+            "RayFactory moved to ", vm.toString(address(factory)), ". Run `npm run factory-address` at the repo root"
         );
         assertEq(address(factory), vm.parseJsonAddress(vectors, ".factory"), hint);
         assertEq(factory.ACCOUNT_IMPLEMENTATION(), vm.parseJsonAddress(vectors, ".accountImplementation"));
