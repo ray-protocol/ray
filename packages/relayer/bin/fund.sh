@@ -303,7 +303,7 @@ usdc_stage "Arbitrum Sepolia" "$ARBITRUM_SEPOLIA_RPC" "$ARBITRUM_SEPOLIA_USDC"
 usdc_stage "Arc testnet" "$ARC_TESTNET_RPC" "$ARC_TESTNET_USDC"
 
 finish
-say "Next, withdraw from all three chains: vp run withdraw -- --index $INDEX"
+say "Next, withdraw from all three chains: vp run withdraw --index $INDEX"
 }
 
 run_wizard "$@"; exit
