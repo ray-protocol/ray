@@ -192,6 +192,9 @@ catalogs:
     '@types/node':
       specifier: ^26.6.12
       version: 26.6.12
+    better-result:
+      specifier: ^3.0.1
+      version: 3.0.1
     typescript:
       specifier: ^7.1.2
       version: 7.1.2
@@ -218,6 +221,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      better-result:
+        specifier: 'catalog:'
+        version: 3.0.1
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -1100,6 +1106,9 @@ packages:
 
   base64-js@1.5.1:
     resolution: {integrity: sha512-AKpaYlHn8t4SVbOHCy+b5+KKgvR4vrsD8vbvrbiQJps7fKDTkjkDry6ji0rUJjC0kzbNePLwzxq8iypo41qeWA==}
+
+  better-result@3.0.1:
+    resolution: {integrity: sha512-rnCeqEXkKPHmz5MO5ZroPRDyHe4YvlNPyy7qj8cVcWs/GnvSvC3086G74/220W+wWcIWlXgzvcjskFV0A4blUQ==}
 
   bignumber.js@11.1.5:
     resolution: {integrity: sha512-6WmzCNtUnfKpbozq+hOgWaZMMzORmYBwF1xZScyoIX3QRYWeKTtxxwDOW5tIz7C9BdjkIYHGTcelCLkXg0mndw==}
@@ -2247,6 +2256,8 @@ snapshots:
   base32.js@0.1.0: {}
 
   base64-js@1.5.1: {}
+
+  better-result@3.0.1: {}
 
   bignumber.js@11.1.5: {}
 

@@ -18,6 +18,8 @@ const totalCents = (cart: Cart): number =>
 
 ## Tagged errors and `Result` (rule 2)
 
+These are the shapes the other examples build on. For naming, message content, defect versus recoverable, and boundary codecs, follow `adopt-better-result`'s `references/tagged-errors.md` and `references/result-boundaries.md`.
+
 One class per distinct failure, with the facts a caller needs as fields:
 
 ```ts
@@ -49,19 +51,7 @@ const validateEmail = (raw: string): Result<string, EmailError> => {
 };
 ```
 
-Wrap a throwing API where it is called, and keep the cause:
-
-```ts
-import { Result, TaggedError } from "better-result";
-
-class ParseJsonError extends TaggedError("ParseJsonError")<{ message: string; cause: unknown }> {}
-
-const parseJson = (raw: string): Result<unknown, ParseJsonError> =>
-  Result.try({
-    try: (): unknown => JSON.parse(raw),
-    catch: (cause) => new ParseJsonError({ message: "The body is not valid JSON", cause }),
-  });
-```
+Wrap a throwing API where it is called and keep the cause: `parseSettings` under rule 6 wraps `JSON.parse`, and `saveUser` under rule 3 wraps a database call.
 
 A broken invariant is a defect, not a recoverable error:
 
@@ -156,7 +146,7 @@ const renderStatus = (state: RequestState<string>): string => {
 
 ## Flat composition (rule 5)
 
-Chain short pipelines with methods; reach for `Result.gen` when there are three or more fallible steps:
+Chain short pipelines with methods; reach for `Result.gen` when there are three or more fallible steps. For async pipelines, `adopt-better-result`'s `references/vertical-slice-migration.md` gives the order of preference:
 
 ```ts
 const emailDomain = (raw: string): Result<string, EmailError> =>
@@ -165,8 +155,15 @@ const emailDomain = (raw: string): Result<string, EmailError> =>
 
 ## Type guards instead of casts (rule 6)
 
+Narrow parsed data with a guard inside the `try`, so no `unknown` or `any` leaves the boundary:
+
 ```ts
+import { Result, TaggedError } from "better-result";
+
 type Settings = { readonly retries: number };
+
+class ParseJsonError extends TaggedError("ParseJsonError")<{ message: string; cause: unknown }> {}
+class SettingsShapeError extends TaggedError("SettingsShapeError")<{ message: string }> {}
 
 const isSettings = (value: unknown): value is Settings =>
   typeof value === "object" &&
@@ -174,13 +171,19 @@ const isSettings = (value: unknown): value is Settings =>
   "retries" in value &&
   typeof value.retries === "number";
 
-class SettingsShapeError extends TaggedError("SettingsShapeError")<{ message: string }> {}
+const readSettings = (raw: string): Settings | undefined => {
+  const value: unknown = JSON.parse(raw);
+  return isSettings(value) ? value : undefined;
+};
 
 const parseSettings = (raw: string): Result<Settings, ParseJsonError | SettingsShapeError> =>
-  parseJson(raw).andThen((value) =>
-    isSettings(value)
-      ? Result.ok(value)
-      : Result.err(new SettingsShapeError({ message: "Settings need a numeric retries field" })),
+  Result.try({
+    try: () => readSettings(raw),
+    catch: (cause) => new ParseJsonError({ message: "The settings are not valid JSON", cause }),
+  }).andThen((settings) =>
+    settings === undefined
+      ? Result.err(new SettingsShapeError({ message: "Settings need a numeric retries field" }))
+      : Result.ok(settings),
   );
 ```
 

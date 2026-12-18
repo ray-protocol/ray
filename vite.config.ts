@@ -3,6 +3,8 @@ import { defineConfig } from "vite-plus";
 
 const VENDORED = [".agents/**", ".kiro/**", "contracts/**"];
 
+const THROWS_UNTIL_RESULT_SLICE = ["packages/x402/src/leg.ts", "packages/x402/src/wallet.ts"];
+
 export default defineConfig({
   fmt: {
     ignorePatterns: VENDORED,
@@ -12,13 +14,43 @@ export default defineConfig({
     env: cloudflare.env,
     ignorePatterns: [...cloudflare.ignorePatterns, ...VENDORED],
     options: { typeCheck: true },
-    jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
+    jsPlugins: [
+      { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
+      "./lint/functional.ts",
+    ],
     rules: {
       "no-console": ["error", { allow: ["error"] }],
-      "typescript/no-non-null-assertion": "off",
       "vite-plus/prefer-vite-plus-imports": "error",
+      "no-param-reassign": ["error", { props: true }],
+      "typescript/consistent-type-assertions": ["error", { assertionStyle: "never" }],
+      "typescript/prefer-readonly-parameter-types": [
+        "error",
+        { ignoreInferredTypes: true, allow: [{ from: "lib", name: "Uint8Array" }] },
+      ],
+      "functional/no-class": "error",
+      "functional/no-throw": "error",
+      "functional/no-try": "error",
     },
     overrides: [
+      {
+        files: ["packages/*/src/**"],
+        rules: {
+          "no-restricted-globals": ["error", "process"],
+          "no-restricted-properties": [
+            "error",
+            { object: "Date", property: "now", message: "Take the clock as a deps argument." },
+            { object: "Math", property: "random", message: "Take randomness as a deps argument." },
+          ],
+        },
+      },
+      {
+        files: THROWS_UNTIL_RESULT_SLICE,
+        rules: { "functional/no-class": "off", "functional/no-throw": "off" },
+      },
+      {
+        files: ["lint/**"],
+        rules: { "typescript/prefer-readonly-parameter-types": "off" },
+      },
       {
         files: ["scripts/**", "spikes/**"],
         rules: { "no-console": "off" },
@@ -34,6 +66,11 @@ export default defineConfig({
           "typescript/no-unsafe-member-access": "off",
           "typescript/no-unsafe-return": "off",
           "typescript/no-unsafe-type-assertion": "off",
+          "typescript/consistent-type-assertions": "off",
+          "typescript/no-non-null-assertion": "off",
+          "typescript/prefer-readonly-parameter-types": "off",
+          "functional/no-throw": "off",
+          "functional/no-try": "off",
         },
       },
     ],
@@ -53,6 +90,11 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["scripts/**/*.test.ts", "packages/*/test/**/*.test.ts", "spikes/*/lib/**/*.test.ts"],
+    include: [
+      "lint/**/*.test.ts",
+      "scripts/**/*.test.ts",
+      "packages/*/test/**/*.test.ts",
+      "spikes/*/lib/**/*.test.ts",
+    ],
   },
 });

@@ -4,11 +4,11 @@ import type { Hex } from "viem";
 import { indexBytes, ownerKey } from "./wallet.ts";
 
 export type LegMessage = {
-  owner: string;
-  index: number;
-  amount: bigint;
-  maxFee: bigint;
-  recipient: string;
+  readonly owner: string;
+  readonly index: number;
+  readonly amount: bigint;
+  readonly maxFee: bigint;
+  readonly recipient: string;
 };
 
 const BODY_VERSION = 1;

@@ -1,8 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { Result, TaggedError, panic } from "better-result";
 
 export type Comment = { line: number; fullLine: boolean; text: string };
-type Span = { start: number; end: number };
+type Span = { readonly start: number; readonly end: number };
+type TemplateScan = { readonly end: number; readonly opensExpression: boolean };
 type Language = "script" | "solidity" | "rust" | "toml" | "yaml";
 type Entry = { path: string; now: number; allowed: number };
 
@@ -60,7 +62,10 @@ export function findComments(path: string, source: string): Array<Comment> | und
   return toLines(source, kept);
 }
 
-export function ratchet(counts: Record<string, number>, baseline: Record<string, number>) {
+export function ratchet(
+  counts: Readonly<Record<string, number>>,
+  baseline: Readonly<Record<string, number>>,
+) {
   const grown: Array<Entry> = [];
   const shrunk: Array<Entry> = [];
   const tightened: Record<string, number> = {};
@@ -87,6 +92,13 @@ function codeSpans(s: string, language: "script" | "solidity" | "rust"): Array<S
   let prev = "";
   let prevWord = "";
   let i = 0;
+  const enterTemplate = (from: number): number => {
+    const { end, opensExpression } = scanTemplate(s, from);
+    if (opensExpression) {
+      templates.push(depth);
+    }
+    return end;
+  };
   while (i < s.length) {
     const c = s.charAt(i);
     const n = s[i + 1];
@@ -109,11 +121,11 @@ function codeSpans(s: string, language: "script" | "solidity" | "rust"): Array<S
       i = rawEnd;
       prev = '"';
     } else if (language === "script" && c === "`") {
-      ({ i, depth } = scanTemplate(s, i + 1, templates, depth));
+      i = enterTemplate(i + 1);
       prev = c;
     } else if (language === "script" && c === "}" && templates.at(-1) === depth) {
       templates.pop();
-      ({ i, depth } = scanTemplate(s, i + 1, templates, depth));
+      i = enterTemplate(i + 1);
       prev = "`";
     } else if (language === "script" && c === "/" && regexAllowed(prev, prevWord)) {
       i = regexEnd(s, i);
@@ -144,21 +156,20 @@ function codeSpans(s: string, language: "script" | "solidity" | "rust"): Array<S
   return spans;
 }
 
-function scanTemplate(s: string, from: number, templates: Array<number>, depth: number) {
+function scanTemplate(s: string, from: number): TemplateScan {
   let i = from;
   while (i < s.length) {
     if (s[i] === "\\") {
       i += 2;
     } else if (s[i] === "`") {
-      return { i: i + 1, depth };
+      return { end: i + 1, opensExpression: false };
     } else if (s[i] === "$" && s[i + 1] === "{") {
-      templates.push(depth);
-      return { i: i + 2, depth };
+      return { end: i + 2, opensExpression: true };
     } else {
       i++;
     }
   }
-  return { i, depth };
+  return { end: i, opensExpression: false };
 }
 
 function regexAllowed(prev: string, prevWord: string): boolean {
@@ -348,7 +359,7 @@ function yamlCommentStart(line: string): number | undefined {
   return undefined;
 }
 
-function toLines(s: string, spans: Array<Span>): Array<Comment> {
+function toLines(s: string, spans: ReadonlyArray<Span>): Array<Comment> {
   const starts = [0];
   for (let i = 0; i < s.length; i++) {
     if (s[i] === "\n") {
@@ -392,13 +403,10 @@ function toLines(s: string, spans: Array<Span>): Array<Comment> {
 
 function offsetOfLine(starts: ReadonlyArray<number>, line: number): number {
   const offset = starts[line];
-  if (offset === undefined) {
-    throw new RangeError(`No line ${line} in a file of ${starts.length} lines`);
-  }
-  return offset;
+  return offset ?? panic(`No line ${line} in a file of ${starts.length} lines`);
 }
 
-function lineIndex(starts: Array<number>, offset: number): number {
+function lineIndex(starts: ReadonlyArray<number>, offset: number): number {
   let low = 0;
   let high = starts.length - 1;
   while (low < high) {
@@ -450,27 +458,48 @@ function scanRepo(): Map<string, Array<Comment>> {
   return found;
 }
 
-function parseBaseline(json: string): Record<string, number> {
-  const parsed: unknown = JSON.parse(json);
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-    throw new TypeError("comment-baseline.json must be an object of file paths to counts");
-  }
-  return Object.fromEntries(
-    Object.entries(parsed).map(([path, count]: [string, unknown]) => {
-      if (typeof count !== "number" || !Number.isInteger(count) || count < 0) {
-        throw new TypeError(
-          `comment-baseline.json: ${path} must map to a count, got ${String(count)}`,
-        );
-      }
-      return [path, count];
-    }),
-  );
-}
+class BaselineError extends TaggedError("BaselineError")<{ message: string; cause?: unknown }> {}
 
-function main(args: Array<string>): number {
+const isBaseline = (value: unknown): value is Readonly<Record<string, number>> =>
+  typeof value === "object" &&
+  value !== null &&
+  !Array.isArray(value) &&
+  Object.values(value).every(
+    (count) => typeof count === "number" && Number.isInteger(count) && count >= 0,
+  );
+
+const toBaseline = (json: string): Readonly<Record<string, number>> | undefined => {
+  const parsed: unknown = JSON.parse(json);
+  return isBaseline(parsed) ? parsed : undefined;
+};
+
+const parseBaseline = (json: string): Result<Readonly<Record<string, number>>, BaselineError> =>
+  Result.try({
+    try: () => toBaseline(json),
+    catch: (cause) =>
+      new BaselineError({ message: "comment-baseline.json is not valid JSON", cause }),
+  }).andThen((baseline) =>
+    baseline === undefined
+      ? Result.err(
+          new BaselineError({
+            message:
+              "comment-baseline.json must map each file path to a whole number of comment lines",
+          }),
+        )
+      : Result.ok(baseline),
+  );
+
+function main(args: ReadonlyArray<string>): number {
   const found = scanRepo();
   const counts = Object.fromEntries([...found].map(([path, comments]) => [path, comments.length]));
-  const baseline = existsSync(BASELINE) ? parseBaseline(readFileSync(BASELINE, "utf8")) : {};
+  const parsed = existsSync(BASELINE)
+    ? parseBaseline(readFileSync(BASELINE, "utf8"))
+    : Result.ok<Readonly<Record<string, number>>>({});
+  if (parsed.isErr()) {
+    console.error(parsed.error.message);
+    return 1;
+  }
+  const baseline = parsed.value;
   const { grown, shrunk, tightened } = ratchet(counts, baseline);
 
   if (args[0] === "--list") {

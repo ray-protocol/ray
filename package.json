@@ -9,6 +9,7 @@
     "@cloudflare/oxlint-config": "^0.2.0",
     "@stellar/stellar-base": "catalog:",
     "@types/node": "catalog:",
+    "better-result": "catalog:",
     "typescript": "catalog:",
     "viem": "catalog:",
     "vite-plus": "catalog:"

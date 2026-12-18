@@ -2,7 +2,7 @@
 
 Every check that CI runs is in `.github/workflows/ci.yml`. `vp run ready` runs the TypeScript ones.
 
-TypeScript follows the `functional-typescript` skill. `/functional-typescript` sweeps a path into that style.
+TypeScript follows the `functional-typescript` skill. `vp check` enforces most of its rules, set in the `lint` block of `vite.config.ts`. `/functional-typescript` sweeps a path into that style, and `/adopt-better-result` moves error handling onto `Result`.
 
 Write code with no comments: names, types and tests say what the code does, and a decision goes in an ADR. `vp run lint:comments` holds each file to its count in `comment-baseline.json`, which only goes down. `/delete-comment` clears old comments.
 
