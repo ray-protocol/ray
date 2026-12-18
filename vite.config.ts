@@ -34,7 +34,7 @@ export default defineConfig({
     options: { typeCheck: true },
     jsPlugins: [
       { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
-      "./lint/functional.ts",
+      "./tools/lint/functional.ts",
     ],
     rules: {
       "no-console": ["error", { allow: ["error"] }],
@@ -78,11 +78,11 @@ export default defineConfig({
         rules: { "functional/no-throw": "off" },
       },
       {
-        files: ["lint/**"],
+        files: ["tools/lint/**"],
         rules: { "typescript/prefer-readonly-parameter-types": "off" },
       },
       {
-        files: ["scripts/**", "spikes/**", "packages/*/bin/**", "examples/**"],
+        files: ["scripts/**", "packages/*/bin/**", "examples/**"],
         rules: { "no-console": "off" },
       },
       {
@@ -98,24 +98,6 @@ export default defineConfig({
               ],
             },
           ],
-        },
-      },
-      {
-        files: ["spikes/**"],
-        rules: {
-          "quality/no-unsafe-dictionary-type": "off",
-          "typescript/no-explicit-any": "off",
-          "typescript/no-unsafe-argument": "off",
-          "typescript/no-unsafe-assignment": "off",
-          "typescript/no-unsafe-call": "off",
-          "typescript/no-unsafe-member-access": "off",
-          "typescript/no-unsafe-return": "off",
-          "typescript/no-unsafe-type-assertion": "off",
-          "typescript/consistent-type-assertions": "off",
-          "typescript/no-non-null-assertion": "off",
-          "typescript/prefer-readonly-parameter-types": "off",
-          "functional/no-throw": "off",
-          "functional/no-try": "off",
         },
       },
     ],
@@ -135,12 +117,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: [
-      "lint/**/*.test.ts",
-      "scripts/**/*.test.ts",
-      "packages/*/test/**/*.test.ts",
-      "spikes/*/lib/**/*.test.ts",
-    ],
+    include: ["tools/lint/**/*.test.ts", "scripts/**/*.test.ts", "packages/*/test/**/*.test.ts"],
     exclude: [...WORKERS],
   },
 });

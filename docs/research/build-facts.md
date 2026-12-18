@@ -91,7 +91,7 @@ Sources: [SEP-53](https://github.com/stellar/stellar-protocol/blob/master/ecosys
 
 ## Day-1 checks
 
-Run on Dec 18, 2026 with [spikes/day-1](../../spikes/day-1). Raw output is in `spikes/day-1/results/`. Every hash below was read back from Stellar testnet RPC and Base Sepolia RPC after the run. Deeper source notes are in [cctp-day-1-sources.md](cctp-day-1-sources.md).
+Run on Dec 18, 2026 with the day-1 spike, which was removed after the run. Its code and raw output are at [spikes/day-1 in commit 2151bf6](https://github.com/ray-protocol/ray/tree/2151bf62d888fdb3951a70a08033a13485713263/spikes/day-1) (raw output in `results/`). Every hash below was read back from Stellar testnet RPC and Base Sepolia RPC after the run. Deeper source notes are in [cctp-day-1-sources.md](cctp-day-1-sources.md).
 
 **Result: go for [ADR 0001](../adr/0001-owner-approves-withdrawals-with-a-cctp-message.md).** All three checks passed.
 
