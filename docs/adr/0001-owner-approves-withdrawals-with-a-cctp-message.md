@@ -9,7 +9,7 @@ The Owner signs an ordinary Stellar transaction to Ray's contract on Stellar. Th
 
 ## Consequences
 
-- Circle's docs don't say whether Iris attests messages from Stellar that carry no USDC. This is the first check on day 1. If Iris doesn't attest them, we switch to the SEP-53 fallback.
+- Circle's docs don't say whether Iris attests messages from Stellar that carry no USDC. The day-1 checks on Dec 18, 2026 showed that it does, with no fee, and that they reach `handleReceiveFinalizedMessage` on EVM ([build-facts.md](../research/build-facts.md#day-1-checks)). If Circle ever stops attesting them, the SEP-53 fallback is the way out.
 - A Withdrawal takes one Stellar transaction plus one Circle attestation before any Leg can run.
 - Each Leg is one CCTP message. Circle marks a message's nonce as used on delivery, so Ray keeps no nonce, run mark or deadline of its own.
 - The Owner signs a whole Stellar transaction, and Ray wraps it in a fee-bump transaction to pay the fee, because LOBSTR, Albedo, Rabet and Ledger can't sign a bare authorization entry.
