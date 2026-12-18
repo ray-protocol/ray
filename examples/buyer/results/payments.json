@@ -1,0 +1,50 @@
+{
+  "base-sepolia": {
+    "network": "eip155:84532",
+    "url": "http://localhost:4021/weather",
+    "buyer": "0x721b6Cc64636C97ca54abD0E887669Db1F9781D3",
+    "payTo": "0x62961eDcB906CF3c112F97EBb91113A7D00583DD",
+    "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "amount": "10000",
+    "codeBefore": "0x",
+    "codeAfter": "0x",
+    "balanceBefore": "0",
+    "balanceAfter": "10000",
+    "transaction": "0xce9ad634829d022b370b7bf7dfbfcf810bb33aefba9b4d0126e6e2144057174d",
+    "blockNumber": "73548557",
+    "explorer": "https://sepolia.basescan.org/tx/0xce9ad634829d022b370b7bf7dfbfcf810bb33aefba9b4d0126e6e2144057174d",
+    "paidAt": "2026-12-18T22:06:20.919Z"
+  },
+  "arbitrum-sepolia": {
+    "network": "eip155:421614",
+    "url": "http://localhost:4021/weather",
+    "buyer": "0x721b6Cc64636C97ca54abD0E887669Db1F9781D3",
+    "payTo": "0x62961eDcB906CF3c112F97EBb91113A7D00583DD",
+    "asset": "0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d",
+    "amount": "10000",
+    "codeBefore": "0x",
+    "codeAfter": "0x",
+    "balanceBefore": "0",
+    "balanceAfter": "10000",
+    "transaction": "0x517aa87ccdb0a7d23f3ee1672dcbf21933c2ff41b1b17d1620d6e9acab1b6beb",
+    "blockNumber": "338847952",
+    "explorer": "https://sepolia.arbiscan.io/tx/0x517aa87ccdb0a7d23f3ee1672dcbf21933c2ff41b1b17d1620d6e9acab1b6beb",
+    "paidAt": "2026-12-18T22:06:30.025Z"
+  },
+  "arc-testnet": {
+    "network": "eip155:5042002",
+    "url": "http://localhost:4021/weather",
+    "buyer": "0x721b6Cc64636C97ca54abD0E887669Db1F9781D3",
+    "payTo": "0x62961eDcB906CF3c112F97EBb91113A7D00583DD",
+    "asset": "0x3600000000000000000000000000000000000000",
+    "amount": "10000",
+    "codeBefore": "0x",
+    "codeAfter": "0x",
+    "balanceBefore": "0",
+    "balanceAfter": "10000",
+    "transaction": "0xa3b75ddc4def6b751a6504772295c878540cddc9f59860ea328b3770b1715a1f",
+    "blockNumber": "78047384",
+    "explorer": "https://testnet.arcscan.app/tx/0xa3b75ddc4def6b751a6504772295c878540cddc9f59860ea328b3770b1715a1f",
+    "paidAt": "2026-12-18T22:06:31.653Z"
+  }
+}
