@@ -12,7 +12,7 @@ export const STELLAR = {
 } as const;
 
 export const BASE_SEPOLIA = {
-  chainId: 84532,
+  chainId: 84_532,
   rpcUrl: process.env.BASE_SEPOLIA_RPC_URL || "https://sepolia.base.org",
   domain: 6,
   usdc: "0x036CbD53842c5426634e7929541eC2318f3dCF7e",

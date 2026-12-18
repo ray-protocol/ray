@@ -3,6 +3,7 @@
 Facts checked on Dec 18, 2026 for the two day-1 flows: a generic `send_message` from Stellar testnet to Base Sepolia, and Fast Transfers from Base Sepolia to Stellar through the CctpForwarder. Each one comes from source code, Circle's docs, or a live call.
 
 Code links are pinned to these commits:
+
 - `circlefin/stellar-cctp` at [`45746f2`](https://github.com/circlefin/stellar-cctp/tree/45746f2c803198bc6cd586475eb3c925f12bb488). The contract code is identical to tag `release-2026-06-18T213546`. Links below use `SC/` as shorthand for `https://github.com/circlefin/stellar-cctp/blob/45746f2c803198bc6cd586475eb3c925f12bb488/`.
 - `circlefin/evm-cctp-contracts` at [`a92a2b4`](https://github.com/circlefin/evm-cctp-contracts/tree/a92a2b4e7e6ef99bf0b05dca71780f5ec190e729) (master). Links below use `EV/` as shorthand for `https://github.com/circlefin/evm-cctp-contracts/blob/a92a2b4e7e6ef99bf0b05dca71780f5ec190e729/`. Base's TokenMessengerV2 runs the older commit [`7d70310`](https://github.com/circlefin/evm-cctp-contracts/blob/7d703109a2cfcb3f76375fef5f1a97f03c447b94/src/v2/TokenMessengerV2.sol), according to [CCTP fees](https://developers.circle.com/cctp/concepts/fees.md).
 
@@ -54,18 +55,18 @@ Code links are pinned to these commits:
   - `function handleReceiveUnfinalizedMessage(uint32 sourceDomain, bytes32 sender, uint32 finalityThresholdExecuted, bytes calldata messageBody) external returns (bool);`
 - V2 header layout (`EV/src/messages/v2/MessageV2.sol` L31–41 and L52–61; identical in Stellar `SC/packages/cctp-utils/src/message/mod.rs` L45–54):
 
-| Field | Offset | Bytes | Type |
-|---|---|---|---|
-| version | 0 | 4 | uint32 BE |
-| sourceDomain | 4 | 4 | uint32 BE |
-| destinationDomain | 8 | 4 | uint32 BE |
-| nonce | 12 | 32 | bytes32 |
-| sender | 44 | 32 | bytes32 |
-| recipient | 76 | 32 | bytes32 |
-| destinationCaller | 108 | 32 | bytes32 |
-| minFinalityThreshold | 140 | 4 | uint32 BE |
-| finalityThresholdExecuted | 144 | 4 | uint32 BE |
-| messageBody | 148 | dynamic | bytes |
+| Field                     | Offset | Bytes   | Type      |
+| ------------------------- | ------ | ------- | --------- |
+| version                   | 0      | 4       | uint32 BE |
+| sourceDomain              | 4      | 4       | uint32 BE |
+| destinationDomain         | 8      | 4       | uint32 BE |
+| nonce                     | 12     | 32      | bytes32   |
+| sender                    | 44     | 32      | bytes32   |
+| recipient                 | 76     | 32      | bytes32   |
+| destinationCaller         | 108    | 32      | bytes32   |
+| minFinalityThreshold      | 140    | 4       | uint32 BE |
+| finalityThresholdExecuted | 144    | 4       | uint32 BE |
+| messageBody               | 148    | dynamic | bytes     |
 
 - Docs: the recipient must implement `handleReceiveFinalizedMessage` for `finalityThresholdExecuted` ≥ 2000 and `handleReceiveUnfinalizedMessage` for < 2000. Also: "Any `minFinalityThreshold` value below **1000** is treated as **1000**, and any value above **1000** is treated as **2000**." ([technical guide](https://developers.circle.com/cctp/references/technical-guide.md)).
 
@@ -78,14 +79,32 @@ Code links are pinned to these commits:
   - This is the `sendResult.hash` that `@stellar/stellar-sdk` returns, which Circle's quickstart passes straight into the URL ([Stellar→Arc quickstart](https://developers.circle.com/cctp/quickstarts/transfer-usdc-stellar-arc.md), lines around `retrieveAttestation`).
 - Live response for a generic (non-burn) Stellar `send_message`, 27 → 26, tx `0b23d46bfef1ac2f496c530dcefcb737df26aad8479e2ddb2e7b401bce04f65f`:
   ```json
-  {"messages":[{"attestation":"0x78cf…1c","message":"0x000000010000001b0000001a<nonce>…","eventNonce":"0xef0638a2…3946",
-    "cctpVersion":2,"status":"complete",
-    "decodedMessage":{"sourceDomain":"27","destinationDomain":"26","nonce":"0xef06…3946","sender":null,
-      "recipient":"0x243d7a1e9b96239cabf29fb8398ba282baca0fde","destinationCaller":"0x00…00",
-      "minFinalityThreshold":"2000","finalityThresholdExecuted":"2000","messageBody":"0x0101…",
-      "decodedMessageBody":null,"decodedCctpXMessageBody":null},
-    "delayReason":null}],
-   "sourceTxHash":"0b23d46b…f65f"}
+  {
+    "messages": [
+      {
+        "attestation": "0x78cf…1c",
+        "message": "0x000000010000001b0000001a<nonce>…",
+        "eventNonce": "0xef0638a2…3946",
+        "cctpVersion": 2,
+        "status": "complete",
+        "decodedMessage": {
+          "sourceDomain": "27",
+          "destinationDomain": "26",
+          "nonce": "0xef06…3946",
+          "sender": null,
+          "recipient": "0x243d7a1e9b96239cabf29fb8398ba282baca0fde",
+          "destinationCaller": "0x00…00",
+          "minFinalityThreshold": "2000",
+          "finalityThresholdExecuted": "2000",
+          "messageBody": "0x0101…",
+          "decodedMessageBody": null,
+          "decodedCctpXMessageBody": null
+        },
+        "delayReason": null
+      }
+    ],
+    "sourceTxHash": "0b23d46b…f65f"
+  }
   ```
 - Field notes:
   - `eventNonce` and `nonce` are 0x-hex bytes32.

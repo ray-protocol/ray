@@ -21,18 +21,18 @@ export function irisHash(sourceDomain: number, hash: string) {
 export async function waitForAttestation(
   sourceDomain: number,
   txHash: string,
-  { timeoutMs = 30 * 60_000, everyMs = 5_000 } = {},
-): Promise<{ messages: IrisMessage[]; answers: IrisAnswer[] }> {
+  { timeoutMs = 30 * 60_000, everyMs = 5000 } = {},
+): Promise<{ messages: Array<IrisMessage>; answers: Array<IrisAnswer> }> {
   const url = `${IRIS}/v2/messages/${sourceDomain}?transactionHash=${irisHash(sourceDomain, txHash)}`;
-  const answers: IrisAnswer[] = [];
+  const answers: Array<IrisAnswer> = [];
   const deadline = Date.now() + timeoutMs;
   let last = "";
   while (Date.now() < deadline) {
     let res: Response;
     try {
       res = await fetch(url);
-    } catch (e: any) {
-      console.log(`  iris ${sourceDomain}: network error, retrying (${e.message})`);
+    } catch (error: any) {
+      console.log(`  iris ${sourceDomain}: network error, retrying (${error.message})`);
       await sleep(everyMs);
       continue;
     }
@@ -43,21 +43,31 @@ export async function waitForAttestation(
       console.log(`  iris ${sourceDomain}: ${summary}`);
       last = summary;
     }
-    const msgs: IrisMessage[] | undefined = body?.messages;
-    if (res.ok && msgs?.length && msgs.every((m) => m.status === "complete" && m.attestation?.startsWith("0x"))) {
+    const msgs: Array<IrisMessage> | undefined = body?.messages;
+    if (
+      res.ok &&
+      msgs?.length &&
+      msgs.every((m) => m.status === "complete" && m.attestation?.startsWith("0x"))
+    ) {
       return { messages: msgs, answers };
     }
     await sleep(res.status === 429 ? 30_000 : everyMs);
   }
-  throw Object.assign(new Error(`Iris did not attest ${txHash} within ${timeoutMs / 1000}s`), { answers });
+  throw Object.assign(new Error(`Iris did not attest ${txHash} within ${timeoutMs / 1000}s`), {
+    answers,
+  });
 }
 
 export async function fastMaxFee(src: number, dst: number, amount: bigint) {
   const res = await fetch(`${IRIS}/v2/burn/USDC/fees/${src}/${dst}`);
-  if (!res.ok) throw new Error(`Iris fees ${src}→${dst}: HTTP ${res.status} ${await res.text()}`);
-  const tiers: { finalityThreshold: number; minimumFee: number }[] = await res.json();
+  if (!res.ok) {
+    throw new Error(`Iris fees ${src}→${dst}: HTTP ${res.status} ${await res.text()}`);
+  }
+  const tiers: Array<{ finalityThreshold: number; minimumFee: number }> = await res.json();
   const fast = tiers.find((t) => t.finalityThreshold === 1000);
-  if (!fast) throw new Error(`No Fast tier in ${JSON.stringify(tiers)}`);
+  if (!fast) {
+    throw new Error(`No Fast tier in ${JSON.stringify(tiers)}`);
+  }
   return { tiers, minimumFeeBps: fast.minimumFee, ...maxFeeFor(amount, fast.minimumFee) };
 }
 

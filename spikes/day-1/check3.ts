@@ -1,5 +1,5 @@
 import { xdr } from "@stellar/stellar-sdk";
-import { type Hex } from "viem";
+import type { Hex } from "viem";
 import { BASE_SEPOLIA, STELLAR } from "./lib/config.ts";
 import { contractBytes32, forwarderHookData, parseMessage } from "./lib/codec.ts";
 import { erc20, evmTx, evmWallet, publicClient, tokenMessenger } from "./lib/evm.ts";
@@ -43,8 +43,11 @@ type Transfer = {
   expected?: bigint;
   pass?: boolean;
 };
-const previous = loadResult<{ transfers: Transfer[] }>("check3");
-const transfers: Transfer[] = (previous?.transfers ?? []).map((t) => ({ ...t, amount: BigInt(t.amount) }));
+const previous = loadResult<{ transfers: Array<Transfer> }>("check3");
+const transfers: Array<Transfer> = (previous?.transfers ?? []).map((t) => ({
+  ...t,
+  amount: BigInt(t.amount),
+}));
 const save = () =>
   saveResult("check3", {
     ranAt: new Date().toISOString(),
@@ -63,7 +66,9 @@ const usdcOnBase = await publicClient.readContract({
   args: [wallet.account.address],
 });
 if (usdcOnBase < ONE_USDC * BigInt(toBurn.length)) {
-  throw new Error(`${wallet.account.address} holds ${usdcOnBase} USDC subunits on Base Sepolia; needs ${ONE_USDC * BigInt(toBurn.length)}. Fund it (see README).`);
+  throw new Error(
+    `${wallet.account.address} holds ${usdcOnBase} USDC subunits on Base Sepolia; needs ${ONE_USDC * BigInt(toBurn.length)}. Fund it (see README).`,
+  );
 }
 
 for (const r of recipients) {
@@ -90,11 +95,22 @@ for (const r of recipients) {
       address: BASE_SEPOLIA.tokenMessenger,
       abi: tokenMessenger,
       functionName: "depositForBurnWithHook",
-      args: [ONE_USDC, STELLAR.domain, forwarder, BASE_SEPOLIA.usdc, forwarder, fee.maxFee, FAST_TRANSFER, forwarderHookData(r.address)],
+      args: [
+        ONE_USDC,
+        STELLAR.domain,
+        forwarder,
+        BASE_SEPOLIA.usdc,
+        forwarder,
+        fee.maxFee,
+        FAST_TRANSFER,
+        forwarderHookData(r.address),
+      ],
     });
     const burnReceipt = await publicClient.waitForTransactionReceipt({ hash: burnTx });
     console.log(`  burn ${burnReceipt.status} ${evmTx(burnTx)}`);
-    if (burnReceipt.status !== "success") throw new Error(`burn ${burnTx} reverted`);
+    if (burnReceipt.status !== "success") {
+      throw new Error(`burn ${burnTx} reverted`);
+    }
     t = { recipient: r, amount: ONE_USDC, fee, approveTx, burnTx };
     transfers.push(t);
     save();
@@ -103,12 +119,13 @@ for (const r of recipients) {
   }
 
   const burnBlock = await publicClient.getTransactionReceipt({ hash: t.burnTx });
-  const burnedAt = Number((await publicClient.getBlock({ blockNumber: burnBlock.blockNumber })).timestamp) * 1000;
+  const burnedAt =
+    Number((await publicClient.getBlock({ blockNumber: burnBlock.blockNumber })).timestamp) * 1000;
   const { messages, answers } = await waitForAttestation(BASE_SEPOLIA.domain, t.burnTx);
   const [m] = messages;
   const header = parseMessage(m.message);
   const decoded = m.decodedMessage?.decodedMessageBody ?? {};
-  const feeExecuted = decoded.feeExecuted != null ? BigInt(decoded.feeExecuted) : null;
+  const feeExecuted = (decoded.feeExecuted ?? null) !== null ? BigInt(decoded.feeExecuted) : null;
   t.iris = {
     status: m.status,
     delayReason: m.delayReason,
@@ -128,9 +145,21 @@ for (const r of recipients) {
   const after = await usdcBalance(r.address);
   console.log(`  mint_and_forward ${stellarTx(minted.hash)}`);
 
-  t.expected = feeExecuted == null ? undefined : (t.amount - feeExecuted) * STELLAR_SUBUNITS_PER_CCTP_SUBUNIT;
-  Object.assign(t, { mintAndForwardTx: minted.hash, balanceBefore: before, balanceAfter: after, received: after - before });
-  t.pass = t.received! > 0n && t.received === t.expected && header.finalityThresholdExecuted === FAST_TRANSFER && m.delayReason == null;
-  console.log(`  ${r.kind} balance ${before} → ${after}, expected +${t.expected}: ${t.pass ? "PASS" : "FAIL"}`);
+  t.expected =
+    feeExecuted === null ? undefined : (t.amount - feeExecuted) * STELLAR_SUBUNITS_PER_CCTP_SUBUNIT;
+  Object.assign(t, {
+    mintAndForwardTx: minted.hash,
+    balanceBefore: before,
+    balanceAfter: after,
+    received: after - before,
+  });
+  t.pass =
+    t.received! > 0n &&
+    t.received === t.expected &&
+    header.finalityThresholdExecuted === FAST_TRANSFER &&
+    (m.delayReason ?? null) === null;
+  console.log(
+    `  ${r.kind} balance ${before} → ${after}, expected +${t.expected}: ${t.pass ? "PASS" : "FAIL"}`,
+  );
   save();
 }
