@@ -189,6 +189,9 @@ catalogs:
     '@stellar/stellar-base':
       specifier: ^15.0.0
       version: 15.0.0
+    '@stellar/stellar-sdk':
+      specifier: ^17.5.0
+      version: 17.5.0
     '@types/node':
       specifier: ^26.6.12
       version: 26.6.12
@@ -230,6 +233,28 @@ importers:
       viem:
         specifier: 'catalog:'
         version: 2.58.14(typescript@7.1.2)
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.10.0(@types/node@26.6.12)(@vitest/ui@5.1.2)(typescript@7.1.2)
+
+  packages/relayer:
+    dependencies:
+      '@rayprotocol/x402':
+        specifier: workspace:*
+        version: link:../x402
+      '@stellar/stellar-sdk':
+        specifier: 'catalog:'
+        version: 17.5.0(debug@4.4.3)
+      better-result:
+        specifier: 'catalog:'
+        version: 3.0.1
+      viem:
+        specifier: 'catalog:'
+        version: 2.58.14(typescript@7.1.2)
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
       vite-plus:
         specifier: 'catalog:'
         version: 1.10.0(@types/node@26.6.12)(@vitest/ui@5.1.2)(typescript@7.1.2)

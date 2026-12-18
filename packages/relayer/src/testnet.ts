@@ -1,0 +1,27 @@
+import { Networks } from "@stellar/stellar-sdk";
+
+export const STELLAR_TESTNET = {
+  rpcUrl: "https://soroban-testnet.stellar.org",
+  networkPassphrase: Networks.TESTNET,
+  domain: 27,
+  messageTransmitter: "CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY",
+  cctpForwarder: "CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ",
+  usdc: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+  usdcIssuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+  rayRouter: "CD4MVQGHHMAZZU5LVBJCVXGZDM34K4XDGSV6MSZ2YXQ3KDA5R5ZIPTTA",
+} as const;
+
+export const RAY_ROUTER_DEPLOYMENT = {
+  deployer: "GBHIIKBWTOTNFFBMZLRY7MT7OOXQWUAEZSXK5QX7TUVZKECXHSVVDSGF",
+  salt: "0000000000000000000000000000000000000000000000000000000000000000",
+} as const;
+
+export const BASE_SEPOLIA = {
+  chainId: 84_532,
+  domain: 6,
+  rpcUrl: "https://sepolia.base.org",
+  messageTransmitter: "0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275",
+  usdc: "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+} as const;
+
+export const IRIS_SANDBOX = "https://iris-api-sandbox.circle.com";

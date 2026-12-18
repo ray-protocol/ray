@@ -25,7 +25,18 @@ export default defineConfig({
       "typescript/consistent-type-assertions": ["error", { assertionStyle: "never" }],
       "typescript/prefer-readonly-parameter-types": [
         "error",
-        { ignoreInferredTypes: true, allow: [{ from: "lib", name: "Uint8Array" }] },
+        {
+          ignoreInferredTypes: true,
+          allow: [
+            { from: "lib", name: "Uint8Array" },
+            {
+              from: "package",
+              package: "@stellar/stellar-sdk",
+              name: ["Keypair", "Transaction", "FeeBumpTransaction"],
+            },
+            { from: "package", package: "better-result", name: ["Ok", "Err"] },
+          ],
+        },
       ],
       "functional/no-class": "error",
       "functional/no-throw": "error",
@@ -52,7 +63,7 @@ export default defineConfig({
         rules: { "typescript/prefer-readonly-parameter-types": "off" },
       },
       {
-        files: ["scripts/**", "spikes/**"],
+        files: ["scripts/**", "spikes/**", "packages/*/bin/**"],
         rules: { "no-console": "off" },
       },
       {
