@@ -8,14 +8,21 @@ export type Payment = {
   readonly paymentRequirements: PaymentRequirements;
 };
 
+export type RejectionReason =
+  | "invalid_payload"
+  | "invalid_x402_version"
+  | "unsupported_scheme"
+  | "invalid_network"
+  | "invalid_payment_requirements"
+  | "invalid_exact_evm_payload_recipient_mismatch";
+
 export class PaymentRejectedError extends TaggedError("PaymentRejectedError")<{
-  reason: string;
-  malformed: boolean;
-  network: string;
+  reason: RejectionReason;
+  network: string | undefined;
   message: string;
 }> {}
 
-export const WALLETS_PER_OWNER = 3;
+const WALLETS_PER_OWNER = 3;
 const X402_VERSION = 2;
 const SCHEME = "exact";
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
@@ -24,9 +31,8 @@ export function admit(owner: string, body: unknown): Result<Payment, PaymentReje
   if (!isPaymentBody(body)) {
     return reject(
       "invalid_payload",
-      "",
+      undefined,
       "The body must be { x402Version, paymentPayload, paymentRequirements } in x402 v2",
-      true,
     );
   }
   const { paymentPayload, paymentRequirements } = body;
@@ -42,7 +48,7 @@ export function admit(owner: string, body: unknown): Result<Payment, PaymentReje
     return reject(
       "invalid_network",
       network,
-      `Ray's Facilitator settles on ${RAY_CHAINS.testnet.map(({ name }) => name).join(", ")} only`,
+      `Ray's Facilitator settles on ${RAY_CHAINS.testnet.map((ray) => ray.name).join(", ")} only`,
     );
   }
   if (!isSameAddress(asset, chain.usdc)) {
@@ -86,10 +92,9 @@ function isPaymentBody(body: unknown): body is Payment & { readonly x402Version:
 }
 
 function reject(
-  reason: string,
-  network: string,
+  reason: RejectionReason,
+  network: string | undefined,
   message: string,
-  malformed = false,
 ): Result<never, PaymentRejectedError> {
-  return Result.err(new PaymentRejectedError({ reason, network, message, malformed }));
+  return Result.err(new PaymentRejectedError({ reason, network, message }));
 }

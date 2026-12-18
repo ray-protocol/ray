@@ -34,7 +34,7 @@ type ChainName = keyof typeof CHAINS;
 type Payment = Readonly<{
   network: string;
   url: string;
-  payer: Address;
+  buyer: Address;
   payTo: Address;
   asset: Address;
   amount: string;
@@ -99,9 +99,17 @@ async function pay(name: ChainName): Promise<Payment> {
       args: [payTo],
     });
 
+  if (!/^[0-9]+$/.test(amount)) {
+    return fail(`${args.url} asks for ${amount} on ${chain.name}, which isn't a USDC amount`);
+  }
   const codeBefore = (await reader.getCode({ address: payTo })) ?? "0x";
+  if (codeBefore !== "0x") {
+    return fail(
+      `${payTo} already has code on ${chain.name}. Day-1 check 4 pays an address with none`,
+    );
+  }
   const balanceBefore = await balanceOf();
-  console.log(`\n${chain.name}: paying ${amount} to ${payTo} (code ${codeBefore})`);
+  console.log(`\n${chain.name}: paying ${amount} to ${payTo}, which has no code`);
 
   const client = new x402Client().register(network, new ExactEvmScheme(account));
   const paid = await wrapFetchWithPayment(fetch, client)(args.url);
@@ -128,7 +136,7 @@ async function pay(name: ChainName): Promise<Payment> {
   return {
     network,
     url: args.url,
-    payer: account.address,
+    buyer: account.address,
     payTo,
     asset,
     amount,

@@ -209,7 +209,6 @@ BASE_SEPOLIA_USDC=0x036CbD53842c5426634e7929541eC2318f3dCF7e
 ARBITRUM_SEPOLIA_USDC=0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d
 ARC_TESTNET_USDC=0x3600000000000000000000000000000000000000
 
-# balance_of RPC ADDRESS [TOKEN] prints the native balance, or the ERC-20 balance of TOKEN.
 balance_of() {
   if [[ -n "${3:-}" ]]; then
     cast call "$3" 'balanceOf(address)(uint256)' "$2" --rpc-url "$1" | awk '{print $1}'
@@ -218,7 +217,6 @@ balance_of() {
   fi
 }
 
-# wait_for_funds LABEL RPC ADDRESS [TOKEN] polls until the balance is above zero.
 wait_for_funds() {
   local label="$1" balance
   printf '  %swaiting for %s to arrive…%s' "$DIM" "$label" "$RESET"
@@ -228,7 +226,6 @@ wait_for_funds() {
   printf '\n  %s✓ %s arrived%s (%s)\n' "$GREEN" "$label" "$RESET" "$balance"
 }
 
-# key_in FILE NAME prints NAME's value from FILE, or nothing.
 key_in() {
   ENV_FILE="$1" _existing "$2" || true
 }

@@ -1,5 +1,6 @@
-import { app } from "./app.ts";
+import { createApp } from "./app.ts";
+import { rayFacilitator } from "./evm.ts";
 
 export { Owner } from "./owner.ts";
 
-export default app;
+export default createApp(rayFacilitator);

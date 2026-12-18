@@ -1,18 +1,15 @@
 import { x402Facilitator } from "@x402/core/facilitator";
 import { toFacilitatorEvmSigner } from "@x402/evm";
+import type { FacilitatorEvmSigner } from "@x402/evm";
 import { ExactEvmScheme } from "@x402/evm/exact/facilitator";
-import { Result, TaggedError } from "better-result";
+import { panic } from "better-result";
 import { createWalletClient, http, isHex, parseGwei, publicActions } from "viem";
 import type { Chain, Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { estimateMaxPriorityFeePerGas } from "viem/actions";
 import { arbitrumSepolia, arcTestnet, baseSepolia } from "viem/chains";
 
-export class FacilitatorKeyError extends TaggedError("FacilitatorKeyError")<{
-  message: string;
-}> {}
-
-export const ARC_MIN_MAX_FEE_PER_GAS = parseGwei("20");
+const ARC_MIN_MAX_FEE_PER_GAS = parseGwei("20");
 const POLLING_INTERVAL_MS = 2000;
 const CONFIRMATION_TIMEOUT_MS = 60_000;
 
@@ -40,32 +37,39 @@ type RpcUrls = Pick<
   "BASE_SEPOLIA_RPC_URL" | "ARBITRUM_SEPOLIA_RPC_URL" | "ARC_TESTNET_RPC_URL"
 >;
 
-export function rayFacilitator(
-  env: Readonly<RpcUrls & Pick<Env, "FACILITATOR_PRIVATE_KEY">>,
-): Result<x402Facilitator, FacilitatorKeyError> {
-  const key = env.FACILITATOR_PRIVATE_KEY;
-  if (!isPrivateKey(key)) {
-    return Result.err(
-      new FacilitatorKeyError({
-        message: "FACILITATOR_PRIVATE_KEY must be a 32-byte hex private key with 0x",
-      }),
-    );
-  }
-  const chains = [
+export type RayEvmChain = {
+  readonly network: "eip155:84532" | "eip155:421614" | "eip155:5042002";
+  readonly chain: Chain;
+  readonly rpcUrl: string;
+};
+
+export function facilitatorWith(
+  signerFor: (chain: RayEvmChain) => FacilitatorEvmSigner,
+  env: Readonly<RpcUrls>,
+): x402Facilitator {
+  const chains: ReadonlyArray<RayEvmChain> = [
     { network: "eip155:84532", chain: baseSepolia, rpcUrl: env.BASE_SEPOLIA_RPC_URL },
     { network: "eip155:421614", chain: arbitrumSepolia, rpcUrl: env.ARBITRUM_SEPOLIA_RPC_URL },
     { network: "eip155:5042002", chain: arcWithFeeFloor, rpcUrl: env.ARC_TESTNET_RPC_URL },
-  ] as const;
-  return Result.ok(
-    chains.reduce(
-      (facilitator, { network, chain, rpcUrl }) =>
-        facilitator.register(network, new ExactEvmScheme(signer(key, chain, rpcUrl))),
-      new x402Facilitator(),
-    ),
+  ];
+  return chains.reduce(
+    (facilitator, chain) =>
+      facilitator.register(chain.network, new ExactEvmScheme(signerFor(chain))),
+    new x402Facilitator(),
   );
 }
 
-function signer(key: Hex, chain: Chain, rpcUrl: string) {
+export function rayFacilitator(
+  env: Readonly<RpcUrls & Pick<Env, "FACILITATOR_PRIVATE_KEY">>,
+): x402Facilitator {
+  const key = env.FACILITATOR_PRIVATE_KEY;
+  if (!isPrivateKey(key)) {
+    return panic("FACILITATOR_PRIVATE_KEY must be a 32-byte hex private key with 0x");
+  }
+  return facilitatorWith(({ chain, rpcUrl }) => signer(key, chain, rpcUrl), env);
+}
+
+function signer(key: Hex, chain: Chain, rpcUrl: string): FacilitatorEvmSigner {
   const account = privateKeyToAccount(key);
   const client = createWalletClient({
     account,
@@ -88,7 +92,7 @@ function signer(key: Hex, chain: Chain, rpcUrl: string) {
 }
 
 function refuseTypedDataUnusedByExactEvm(): Promise<boolean> {
-  return Promise.resolve(false);
+  return panic("@x402/evm called verifyTypedData, which 2.34.0 never does. Wire it to viem");
 }
 
 function isPrivateKey(key: string): key is Hex {

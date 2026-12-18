@@ -108,6 +108,11 @@ function supportedOnce(
         message: `A facilitator didn't say which chains it supports: ${cause instanceof Error ? cause.message : String(cause)}`,
         cause,
       }),
+  }).then((result) => {
+    if (result.isErr()) {
+      supportedByFacilitator.delete(facilitator);
+    }
+    return result;
   });
   supportedByFacilitator.set(facilitator, answer);
   return answer;

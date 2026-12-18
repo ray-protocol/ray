@@ -95,6 +95,24 @@ describe("accepts", () => {
     expect(facilitator.supportedCalls()).toBe(1);
   });
 
+  it("asks a facilitator again after its getSupported() failed", async () => {
+    let answers = 0;
+    const flaky = fakeFacilitator(() => {
+      answers += 1;
+      return answers === 1
+        ? Promise.reject(new Error("Facilitator getSupported failed (503)"))
+        : Promise.resolve(supporting("eip155:84532"));
+    });
+    const call = () =>
+      accepts({ walletId: SPIKE_WALLET_ID, price: "$0.01", env: "testnet", facilitator: flaky });
+
+    await expect(call()).rejects.toMatchObject({ _tag: "FacilitatorSupportedError" });
+    expect((await call()).map((option) => option.network)).toEqual(["eip155:84532"]);
+    await call();
+
+    expect(flaky.supportedCalls()).toBe(2);
+  });
+
   it("ignores chains that aren't Ray chains, other schemes and x402 v1", async () => {
     const options = accepts({
       walletId: SPIKE_WALLET_ID,

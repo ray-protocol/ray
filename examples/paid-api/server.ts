@@ -14,15 +14,17 @@ if (existsSync(ENV_FILE)) {
 }
 
 function need(name: string): string {
-  return (
-    process.env[name] ||
-    (console.error(`✗ ${name} is not set. Put it in examples/paid-api/.env.`), process.exit(1))
-  );
+  const value = process.env[name];
+  if (!value) {
+    console.error(`✗ ${name} is not set. Put it in examples/paid-api/.env.`);
+    return process.exit(1);
+  }
+  return value;
 }
 
 const facilitator = createFacilitator({
   apiKey: need("RAY_API_KEY"),
-  url: process.env.FACILITATOR_URL || "http://localhost:8787",
+  url: process.env.FACILITATOR_URL ?? "http://localhost:8787",
 });
 
 const routes = {

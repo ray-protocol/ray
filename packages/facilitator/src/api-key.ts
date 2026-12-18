@@ -11,7 +11,7 @@ export function apiKeyFor(owner: string, secret: Uint8Array): string {
 
 export function ownerOfApiKey(apiKey: string): string | undefined {
   const owner = API_KEY.exec(apiKey)?.[1];
-  return owner !== undefined && StrKey.isValidEd25519PublicKey(owner) ? owner : undefined;
+  return owner !== undefined && isOwner(owner) ? owner : undefined;
 }
 
 export function isOwner(owner: string): boolean {

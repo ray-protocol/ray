@@ -34,7 +34,7 @@ const response = await Result.tryPromise(() =>
 if (response.isErr()) {
   fail(`The Facilitator at ${args.url} didn't answer. Is it running (vp run dev)?`);
 }
-const answer: unknown = await response.value.json();
+const answer: unknown = (await Result.tryPromise(() => response.value.json())).unwrapOr(undefined);
 if (
   !response.value.ok ||
   typeof answer !== "object" ||
