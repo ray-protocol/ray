@@ -11,7 +11,7 @@ library Constants {
     address internal constant TOKEN_MESSENGER = 0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA;
     bytes32 internal constant STELLAR_CCTP_FORWARDER =
         0x3de86ac50b47eaf2840fe23e48179551660fd1072fba6f445d4a6bd7af4ab93e;
-    bytes32 internal constant RAY_ROUTER = bytes32(0);
+    bytes32 internal constant RAY_ROUTER = 0xf8cac0c73b019cd3aba8522adcd91b37c572e334abe64b3ac5e1b50c1d8f7287;
 
     uint256 internal constant BASE_SEPOLIA = 84532;
     uint256 internal constant ARBITRUM_SEPOLIA = 421614;
