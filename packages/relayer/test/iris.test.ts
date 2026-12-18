@@ -29,6 +29,14 @@ const replay = (answers: ReadonlyArray<Answer | "network error">) => {
   return { deps, urls };
 };
 
+const twoMessages = (body: unknown) => {
+  const messages =
+    typeof body === "object" && body !== null && "messages" in body && Array.isArray(body.messages)
+      ? body.messages
+      : [];
+  return { messages: [...messages, ...messages] };
+};
+
 describe("waitForAttestation", () => {
   it("waits through a 404 and pending_confirmations, then returns the message Circle attested from Stellar", async () => {
     const { deps, urls } = replay(fixtures.stellarMessage.answers);
@@ -96,6 +104,23 @@ describe("waitForAttestation", () => {
         },
       },
     ]);
+  });
+
+  it("keeps waiting while Iris lists fewer messages than the Withdrawal has Legs", async () => {
+    const complete = fixtures.stellarMessage.answers[2];
+    const { deps, urls } = replay([
+      complete ?? { http: 404, body: {} },
+      { http: 200, body: twoMessages(complete?.body) },
+    ]);
+
+    const result = await waitForAttestation(deps, {
+      sourceDomain: 27,
+      txHash: fixtures.stellarMessage.txHash,
+      count: 2,
+    });
+
+    expect(urls).toHaveLength(2);
+    expect(result.isOk() && result.value).toHaveLength(2);
   });
 
   it("retries after a network failure", async () => {

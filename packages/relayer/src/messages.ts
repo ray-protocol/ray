@@ -12,6 +12,12 @@ export class UnexpectedMessageError extends TaggedError("UnexpectedMessageError"
   message: string;
 }> {}
 
+export class LegMessagesError extends TaggedError("LegMessagesError")<{
+  domain: number;
+  messages: number;
+  message: string;
+}> {}
+
 const contractBytes32 = (contract: string): Hex => bytesToHex(StrKey.decodeContract(contract));
 
 const RAY_ROUTER_SENDER = contractBytes32(STELLAR_TESTNET.rayRouter);
@@ -35,6 +41,27 @@ export function checkLegMessage(
           `a Leg from RayRouter to RayFactory on domain ${destinationDomain}`,
         ),
       );
+}
+
+export function matchLegMessages(
+  legs: ReadonlyArray<{ readonly domain: number }>,
+  messages: ReadonlyArray<AttestedMessage>,
+): Result<ReadonlyArray<AttestedMessage>, LegMessagesError | UnexpectedMessageError> {
+  return Result.all(
+    legs.map(({ domain }) => {
+      const sent = messages.filter(({ header }) => header.destinationDomain === domain);
+      const [message] = sent;
+      return message === undefined || sent.length !== 1
+        ? Result.err(
+            new LegMessagesError({
+              domain,
+              messages: sent.length,
+              message: `Circle Iris lists ${sent.length} messages from the Withdrawal to domain ${domain}, not one, so the relay script stopped before delivering any Leg`,
+            }),
+          )
+        : checkLegMessage(message, domain);
+    }),
+  );
 }
 
 export function checkBurnToStellar(

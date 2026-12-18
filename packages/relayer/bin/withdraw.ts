@@ -4,28 +4,39 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { receivingAddress, walletId } from "@rayprotocol/x402";
 import { Keypair, StrKey, TransactionBuilder, rpc } from "@stellar/stellar-sdk";
-import { Result } from "better-result";
+import { Result, TaggedError } from "better-result";
 import { isHex } from "viem";
 import type { Hex } from "viem";
 import {
-  BASE_SEPOLIA,
+  EVM_TESTNETS,
   STELLAR_TESTNET,
-  baseSepoliaRelayer,
   buildWithdrawal,
   checkBurnToStellar,
-  checkLegMessage,
+  evmRelayer,
   fastTransferFeeBps,
   feeBump,
   findTransaction,
+  legStatus,
+  matchLegMessages,
   maxFeeFor,
   mintAndForward,
+  parseLegArgs,
+  planLegs,
   signTransaction,
   submit,
   usdcBalance,
   waitForAttestation,
+  withdrawalStatus,
   xlmBalance,
 } from "../src/index.ts";
-import type { AttestedMessage, IrisDeps } from "../src/index.ts";
+import type {
+  EvmChain,
+  EvmTestnet,
+  EvmTestnetName,
+  IrisDeps,
+  LegProgress,
+  LegQuote,
+} from "../src/index.ts";
 
 type Quote = Readonly<{
   owner: string;
@@ -33,7 +44,7 @@ type Quote = Readonly<{
   walletId: string;
   receivingAddress: Hex;
   recipient: string;
-  leg: Readonly<{ domain: number; amount: string; maxFee: string; feeBps: number }>;
+  legs: ReadonlyArray<LegProgress>;
 }>;
 type Signed = Readonly<{
   unsignedXdr: string;
@@ -44,71 +55,22 @@ type Signed = Readonly<{
   ownerXlmBefore: string;
 }>;
 type Landed = Signed & Readonly<{ ledger: number; ownerXlmAfter: string }>;
-type Delivery = Readonly<{ hash: Hex; relayer: Hex }>;
-type Mint = Readonly<{
-  hash: string;
-  ledger: number;
-  recipientUsdcBefore: string;
-  recipientUsdcAfter: string;
-}>;
 
+type Submitted = Quote & Readonly<{ stage: "submitted"; withdrawal: Landed }>;
 type Progress =
   | (Quote & Readonly<{ stage: "quoted" }>)
   | (Quote & Readonly<{ stage: "signed"; withdrawal: Signed }>)
-  | (Quote & Readonly<{ stage: "submitted"; withdrawal: Landed }>)
-  | (Quote & Readonly<{ stage: "attested"; withdrawal: Landed; message: AttestedMessage }>)
-  | (Quote &
-      Readonly<{
-        stage: "delivered";
-        withdrawal: Landed;
-        message: AttestedMessage;
-        delivery: Delivery;
-      }>)
-  | (Quote &
-      Readonly<{
-        stage: "legFailed";
-        withdrawal: Landed;
-        message: AttestedMessage;
-        delivery: Delivery;
-        failure: Readonly<{ amount: string; balance: string }>;
-      }>)
-  | (Quote &
-      Readonly<{
-        stage: "burned";
-        withdrawal: Landed;
-        message: AttestedMessage;
-        delivery: Delivery;
-      }>)
-  | (Quote &
-      Readonly<{
-        stage: "burnAttested";
-        withdrawal: Landed;
-        message: AttestedMessage;
-        delivery: Delivery;
-        burn: AttestedMessage;
-      }>)
-  | (Quote &
-      Readonly<{
-        stage: "minted";
-        withdrawal: Landed;
-        message: AttestedMessage;
-        delivery: Delivery;
-        burn: AttestedMessage;
-        mint: Mint;
-      }>);
+  | Submitted;
+type Run = Pick<Quote, "receivingAddress" | "recipient">;
 
-const STAGES: ReadonlyArray<Progress["stage"]> = [
-  "quoted",
-  "signed",
-  "submitted",
-  "attested",
-  "delivered",
-  "legFailed",
-  "burned",
-  "burnAttested",
-  "minted",
-];
-const ONE_USDC = 1_000_000n;
+class LegStoppedError extends TaggedError("LegStoppedError")<{
+  chain: EvmTestnetName;
+  resumeFrom: LegProgress;
+  message: string;
+  cause: unknown;
+}> {}
+
+const STAGES: ReadonlyArray<Progress["stage"]> = ["quoted", "signed", "submitted"];
 const ENV_FILE = new URL("../.env", import.meta.url);
 
 if (existsSync(ENV_FILE)) {
@@ -118,7 +80,7 @@ if (existsSync(ENV_FILE)) {
 const { values: args } = parseArgs({
   options: {
     index: { type: "string", default: "0" },
-    amount: { type: "string" },
+    leg: { type: "string", multiple: true, default: [] },
     recipient: { type: "string" },
     out: { type: "string", default: "results/withdrawal.json" },
   },
@@ -148,12 +110,19 @@ const keypair = (name: string) =>
 const owner = keypair("OWNER_SECRET");
 const feeSource = keypair("RELAYER_STELLAR_SECRET");
 const evmKey = need("RELAYER_EVM_PRIVATE_KEY");
-const evm = baseSepoliaRelayer(
+const evmPrivateKey: Hex =
   isHex(evmKey) && evmKey.length === 66
     ? evmKey
-    : fail("RELAYER_EVM_PRIVATE_KEY isn't a 0x-prefixed 32-byte hex key"),
-  process.env.BASE_SEPOLIA_RPC_URL || BASE_SEPOLIA.rpcUrl,
+    : fail("RELAYER_EVM_PRIVATE_KEY isn't a 0x-prefixed 32-byte hex key");
+const relayers = Object.fromEntries(
+  EVM_TESTNETS.map((testnet) => [
+    testnet.name,
+    evmRelayer(testnet, evmPrivateKey, process.env[testnet.rpcUrlVariable] || testnet.rpcUrl),
+  ]),
 );
+const relayerOn = (chain: EvmTestnetName): EvmChain =>
+  relayers[chain] ?? fail(`No relayer for ${chain}`);
+const testnetOf = (chain: EvmTestnetName): EvmTestnet => relayerOn(chain).testnet;
 const server = new rpc.Server(STELLAR_TESTNET.rpcUrl);
 const iris: IrisDeps = {
   fetch: (url) => fetch(url),
@@ -167,6 +136,7 @@ const index = Number(args.index);
 if (!Number.isInteger(index) || index < 0 || index > 0xff_ff_ff_ff) {
   fail(`--index must be a Unified Wallet number from 0 to ${0xff_ff_ff_ff}, got ${args.index}`);
 }
+const requests = unwrap(parseLegArgs(args.leg));
 const outFile = resolve(import.meta.dirname, "..", args.out);
 
 const isProgress = (value: unknown): value is Progress =>
@@ -174,6 +144,8 @@ const isProgress = (value: unknown): value is Progress =>
   value !== null &&
   "stage" in value &&
   STAGES.some((stage) => stage === value.stage) &&
+  "legs" in value &&
+  Array.isArray(value.legs) &&
   "owner" in value &&
   value.owner === owner.publicKey() &&
   "index" in value &&
@@ -200,29 +172,63 @@ const load = (): Progress | undefined => {
   );
 };
 
-const save = (progress: Progress) => {
+const save = (saved: Progress) => {
   mkdirSync(dirname(outFile), { recursive: true });
-  writeFileSync(outFile, `${JSON.stringify(progress, null, 2)}\n`);
+  const status = saved.stage === "submitted" ? withdrawalStatus(saved.legs) : "In progress";
+  const legs = saved.legs.map((leg) => ({ ...leg, status: legStatus(leg) }));
+  writeFileSync(outFile, `${JSON.stringify({ ...saved, status, legs }, null, 2)}\n`);
+};
+
+let stellarQueue: Promise<unknown> = Promise.resolve();
+const oneStellarTransactionAtATime = <T>(task: () => Promise<T>): Promise<T> => {
+  const run = stellarQueue.then(task, task);
+  stellarQueue = run.catch(() => undefined);
+  return run;
 };
 
 async function quote(): Promise<Progress> {
   const id = walletId(owner.publicKey(), index);
   const receiving = receivingAddress(id);
   const recipient = args.recipient ?? owner.publicKey();
-  const balance = unwrap(await evm.usdcBalance(receiving));
-  const amount = args.amount === undefined ? balance : BigInt(args.amount);
-  if (amount < ONE_USDC || amount > balance) {
-    fail(
-      `Receiving address ${receiving} holds ${balance} USDC subunits on Base Sepolia. A Leg needs at least ${ONE_USDC} and at most the balance. Fund it from https://faucet.circle.com first.`,
-    );
-  }
+  const balances = await Promise.all(
+    EVM_TESTNETS.map(
+      async (testnet) =>
+        [testnet.name, unwrap(await relayerOn(testnet.name).usdcBalance(receiving))] as const,
+    ),
+  );
+  const planned = unwrap(
+    planLegs(
+      {
+        "base-sepolia": 0n,
+        "arbitrum-sepolia": 0n,
+        "arc-testnet": 0n,
+        ...Object.fromEntries(balances),
+      },
+      requests,
+    ),
+  );
   if (StrKey.isValidEd25519PublicKey(recipient) || StrKey.isValidMed25519PublicKey(recipient)) {
     if (unwrap(await usdcBalance(server, recipient)) === undefined) {
       fail(`${recipient} has no USDC trustline, so mint_and_forward would fail. Add one first.`);
     }
   }
-  const feeBps = unwrap(
-    await fastTransferFeeBps(fetch, BASE_SEPOLIA.domain, STELLAR_TESTNET.domain),
+  const legs = await Promise.all(
+    planned.map(async (leg): Promise<LegProgress> => {
+      const testnet = testnetOf(leg.chain);
+      if (!unwrap(await relayerOn(leg.chain).hasRayFactory())) {
+        fail(`RayFactory has no code on ${testnet.label}, so its Leg can't be delivered.`);
+      }
+      const feeBps = unwrap(await fastTransferFeeBps(fetch, leg.domain, STELLAR_TESTNET.domain));
+      return {
+        stage: "sending",
+        chain: leg.chain,
+        domain: leg.domain,
+        amount: leg.amount.toString(),
+        maxFee: maxFeeFor(leg.amount, feeBps).toString(),
+        feeBps,
+        balance: leg.balance.toString(),
+      };
+    }),
   );
   return {
     stage: "quoted",
@@ -231,16 +237,11 @@ async function quote(): Promise<Progress> {
     walletId: id,
     receivingAddress: receiving,
     recipient,
-    leg: {
-      domain: BASE_SEPOLIA.domain,
-      amount: amount.toString(),
-      maxFee: maxFeeFor(amount, feeBps).toString(),
-      feeBps,
-    },
+    legs,
   };
 }
 
-async function step(progress: Progress): Promise<Progress> {
+async function step(progress: Exclude<Progress, Submitted>): Promise<Progress> {
   switch (progress.stage) {
     case "quoted": {
       console.log("1. Build the unsigned RayRouter.withdraw transaction");
@@ -249,13 +250,11 @@ async function step(progress: Progress): Promise<Progress> {
           owner: progress.owner,
           index: progress.index,
           recipient: progress.recipient,
-          legs: [
-            {
-              domain: progress.leg.domain,
-              amount: BigInt(progress.leg.amount),
-              maxFee: BigInt(progress.leg.maxFee),
-            },
-          ],
+          legs: progress.legs.map((leg) => ({
+            domain: leg.domain,
+            amount: BigInt(leg.amount),
+            maxFee: BigInt(leg.maxFee),
+          })),
         }),
       );
       const unsignedXdr = unsigned.toXDR();
@@ -295,86 +294,6 @@ async function step(progress: Progress): Promise<Progress> {
         withdrawal: { ...withdrawal, ledger: landed.ledger, ownerXlmAfter },
       };
     }
-    case "submitted": {
-      console.log("4. Poll Iris for the message from Stellar");
-      const messages = unwrap(
-        await waitForAttestation(iris, {
-          sourceDomain: STELLAR_TESTNET.domain,
-          txHash: progress.withdrawal.hash,
-        }),
-      );
-      const [message] = messages;
-      if (message === undefined || messages.length !== 1) {
-        fail(`Iris attested ${messages.length} messages for one Leg`);
-      }
-      return {
-        ...progress,
-        stage: "attested",
-        message: unwrap(checkLegMessage(message, progress.leg.domain)),
-      };
-    }
-    case "attested": {
-      console.log(
-        `   receiveMessage for nonce ${progress.message.header.nonce} from ${evm.relayer}`,
-      );
-      if (unwrap(await evm.isDelivered(progress.message))) {
-        fail(
-          `Message ${progress.message.header.nonce} was already delivered. Find that receiveMessage transaction and save it in ${outFile}.`,
-        );
-      }
-      const hash = unwrap(await evm.deliver(progress.message));
-      return { ...progress, stage: "delivered", delivery: { hash, relayer: evm.relayer } };
-    }
-    case "delivered": {
-      const outcome = await evm.legOutcome(progress.delivery.hash, progress.receivingAddress);
-      if (outcome.isErr() && outcome.error._tag === "DeliveryRevertedError") {
-        save({ ...progress, stage: "attested" });
-      }
-      const leg = unwrap(outcome);
-      console.log(`   Base Sepolia ${progress.delivery.hash}: Leg ${leg.status}`);
-      return leg.status === "burned"
-        ? { ...progress, stage: "burned" }
-        : {
-            ...progress,
-            stage: "legFailed",
-            failure: { amount: leg.amount.toString(), balance: leg.balance.toString() },
-          };
-    }
-    case "burned": {
-      console.log("5. Poll Iris for the burn");
-      const [burn] = unwrap(
-        await waitForAttestation(iris, {
-          sourceDomain: BASE_SEPOLIA.domain,
-          txHash: progress.delivery.hash,
-        }),
-      );
-      return {
-        ...progress,
-        stage: "burnAttested",
-        burn: unwrap(
-          checkBurnToStellar(burn ?? fail(`Iris attested no burn for ${progress.delivery.hash}`)),
-        ),
-      };
-    }
-    case "burnAttested": {
-      console.log("   and call mint_and_forward");
-      const before = unwrap(await usdcBalance(server, progress.recipient)) ?? 0n;
-      const minted = unwrap(await mintAndForward(server, feeSource, progress.burn));
-      const after = unwrap(await usdcBalance(server, progress.recipient)) ?? 0n;
-      return {
-        ...progress,
-        stage: "minted",
-        mint: {
-          hash: minted.hash,
-          ledger: minted.ledger,
-          recipientUsdcBefore: before.toString(),
-          recipientUsdcAfter: after.toString(),
-        },
-      };
-    }
-    case "legFailed":
-    case "minted":
-      return progress;
     default: {
       const unreachable: never = progress;
       return unreachable;
@@ -382,14 +301,201 @@ async function step(progress: Progress): Promise<Progress> {
   }
 }
 
+async function attest(progress: Submitted): Promise<Submitted> {
+  console.log(`4. Poll Iris for the ${progress.legs.length} messages from Stellar`);
+  const messages = unwrap(
+    await waitForAttestation(iris, {
+      sourceDomain: STELLAR_TESTNET.domain,
+      txHash: progress.withdrawal.hash,
+      count: progress.legs.length,
+    }),
+  );
+  const matched = unwrap(matchLegMessages(progress.legs, messages));
+  return {
+    ...progress,
+    legs: progress.legs.map((leg, at) => {
+      const message = matched[at];
+      return leg.stage === "sending" && message !== undefined
+        ? { ...leg, stage: "attested", message }
+        : leg;
+    }),
+  };
+}
+
+const stopped = (
+  leg: LegProgress,
+  message: string,
+  resumeFrom: LegProgress = leg,
+  cause: unknown = undefined,
+) => new LegStoppedError({ chain: leg.chain, resumeFrom, message, cause });
+
+const stopsLeg =
+  (leg: LegProgress) =>
+  (error: Readonly<{ message: string }>): LegStoppedError =>
+    LegStoppedError.is(error) ? error : stopped(leg, error.message, leg, error);
+
+async function advance(run: Run, leg: LegProgress): Promise<Result<LegProgress, LegStoppedError>> {
+  const evm = relayerOn(leg.chain);
+  const { label } = evm.testnet;
+  const say = (line: string) => console.log(`   [${label}] ${line}`);
+  switch (leg.stage) {
+    case "sending":
+      return Result.err(stopped(leg, `${label}: Iris hasn't attested this Leg's message yet`));
+    case "attested": {
+      say(`receiveMessage for nonce ${leg.message.header.nonce} from ${evm.relayer}`);
+      const delivered = await evm.isDelivered(leg.message);
+      if (delivered.isOk() && delivered.value) {
+        return Result.err(
+          stopped(
+            leg,
+            `${label}: message ${leg.message.header.nonce} was already delivered. Find that receiveMessage transaction and save it in ${outFile}.`,
+          ),
+        );
+      }
+      return (await delivered.andThenAsync(() => evm.deliver(leg.message)))
+        .map((hash): LegProgress => ({
+          ...leg,
+          stage: "delivered",
+          delivery: { hash, relayer: evm.relayer },
+        }))
+        .mapError(stopsLeg(leg));
+    }
+    case "delivered": {
+      const outcome = await evm.legOutcome(leg.delivery.hash, run.receivingAddress);
+      if (outcome.isErr() && outcome.error._tag === "DeliveryRevertedError") {
+        return Result.err(
+          stopped(leg, outcome.error.message, { ...leg, stage: "attested" }, outcome.error),
+        );
+      }
+      if (outcome.isErr()) {
+        return Result.err(stopsLeg(leg)(outcome.error));
+      }
+      say(`${leg.delivery.hash}: Leg ${outcome.value.status}`);
+      if (outcome.value.status === "burned") {
+        return Result.ok({ ...leg, stage: "burned" });
+      }
+      const { amount, balance } = outcome.value;
+      const nonceUsed = await evm.isDelivered(leg.message);
+      if (nonceUsed.isOk() && !nonceUsed.value) {
+        return Result.err(
+          stopped(
+            leg,
+            `${label}: the Leg failed, but message ${leg.message.header.nonce} isn't marked as used`,
+          ),
+        );
+      }
+      return (await nonceUsed.andThenAsync(() => evm.redelivery(leg.message)))
+        .mapError(stopsLeg(leg))
+        .andThen((redelivery) =>
+          redelivery.status === "refused"
+            ? Result.ok<LegProgress>({
+                ...leg,
+                stage: "failed",
+                failure: {
+                  amount: amount.toString(),
+                  balance: balance.toString(),
+                  redeliveryRefused: redelivery.reason,
+                },
+              })
+            : Result.err(
+                stopped(
+                  leg,
+                  `${label}: the Leg failed, but MessageTransmitterV2 would still take message ${leg.message.header.nonce} again`,
+                ),
+              ),
+        );
+    }
+    case "burned": {
+      say("poll Iris for the burn");
+      return (
+        await waitForAttestation(iris, { sourceDomain: leg.domain, txHash: leg.delivery.hash })
+      )
+        .andThen(([burn]) =>
+          burn === undefined
+            ? Result.err(stopped(leg, `${label}: Iris attested no burn for ${leg.delivery.hash}`))
+            : checkBurnToStellar(burn),
+        )
+        .map((burn): LegProgress => ({ ...leg, stage: "burnAttested", burn }))
+        .mapError(stopsLeg(leg));
+    }
+    case "burnAttested": {
+      const minted = await oneStellarTransactionAtATime(() =>
+        Result.gen(async function* () {
+          say("call mint_and_forward");
+          const before = yield* Result.await(usdcBalance(server, run.recipient));
+          const mint = yield* Result.await(mintAndForward(server, feeSource, leg.burn));
+          const after = yield* Result.await(usdcBalance(server, run.recipient));
+          return Result.ok({ mint, before: before ?? 0n, after: after ?? 0n });
+        }),
+      );
+      return minted
+        .map(({ mint, before, after }): LegProgress => ({
+          ...leg,
+          stage: "minted",
+          mint: {
+            hash: mint.hash,
+            ledger: mint.ledger,
+            recipientUsdcBefore: before.toString(),
+            recipientUsdcAfter: after.toString(),
+          },
+        }))
+        .mapError(stopsLeg(leg));
+    }
+    case "minted":
+    case "failed":
+      return Result.ok(leg);
+    default: {
+      const unreachable: never = leg;
+      return unreachable;
+    }
+  }
+}
+
+const isSettled = (leg: LegProgress) => legStatus(leg) !== "Sending";
+
+async function relayLeg(
+  run: Run,
+  leg: LegProgress,
+  update: (leg: LegProgress) => void,
+): Promise<string | undefined> {
+  if (isSettled(leg)) {
+    return undefined;
+  }
+  const next = await advance(run, leg);
+  if (next.isErr()) {
+    update(next.error.resumeFrom);
+    return next.error.message;
+  }
+  update(next.value);
+  return relayLeg(run, next.value, update);
+}
+
+const describeLeg = (leg: LegQuote) => {
+  const testnet = testnetOf(leg.chain);
+  const short =
+    BigInt(leg.amount) > BigInt(leg.balance)
+      ? `, holds only ${leg.balance}, so this Leg will fail and its money stays`
+      : "";
+  return `${testnet.label.padEnd(17)} ${leg.amount} USDC subunits, max fee ${leg.maxFee} (${leg.feeBps} bps)${short}`;
+};
+
+const sameLegs = (legs: ReadonlyArray<LegQuote>) =>
+  requests.length === 0 ||
+  (requests.length === legs.length &&
+    requests.every(
+      (request, at) =>
+        legs[at]?.chain === request.chain.name &&
+        (request.amount === undefined || request.amount.toString() === legs[at]?.amount),
+    ));
+
 const resumed = load();
 if (
   resumed !== undefined &&
-  ((args.amount !== undefined && args.amount !== resumed.leg.amount) ||
+  (!sameLegs(resumed.legs) ||
     (args.recipient !== undefined && args.recipient !== resumed.recipient))
 ) {
   fail(
-    `${outFile} already holds a Withdrawal with other values; pass another --out to start a new one`,
+    `${outFile} already holds a Withdrawal with other values; pass another --out to start a new one, or run again with no --leg and --recipient to resume it`,
   );
 }
 let progress = resumed ?? (await quote());
@@ -398,28 +504,61 @@ console.log(`Owner             ${progress.owner}`);
 console.log(`Unified Wallet    ${progress.walletId} (#${progress.index})`);
 console.log(`Receiving address ${progress.receivingAddress}`);
 console.log(`Recipient         ${progress.recipient}`);
-console.log(
-  `Leg               ${progress.leg.amount} USDC subunits from Base Sepolia, max fee ${progress.leg.maxFee} (${progress.leg.feeBps} bps)\n`,
-);
-while (progress.stage !== "minted" && progress.stage !== "legFailed") {
+for (const leg of progress.legs) {
+  console.log(`Leg               ${describeLeg(leg)}`);
+}
+console.log("");
+while (progress.stage !== "submitted") {
   progress = await step(progress);
   save(progress);
 }
-
-const { withdrawal } = progress;
-console.log(`\nStellar withdraw  ${withdrawal.hash} (ledger ${withdrawal.ledger})`);
-console.log(`Base receive      ${progress.delivery.hash}`);
-if (progress.stage === "legFailed") {
-  fail(
-    `The Leg failed: it asked for ${progress.failure.amount} and the Receiving address held ${progress.failure.balance}. Nothing moved.`,
-  );
+let landed: Submitted = progress;
+if (landed.legs.some((leg) => leg.stage === "sending")) {
+  landed = await attest(landed);
+  save(landed);
 }
-console.log(`Stellar mint      ${progress.mint.hash} (ledger ${progress.mint.ledger})`);
+const stuck = (
+  await Promise.all(
+    landed.legs.map((leg, at) =>
+      relayLeg(landed, leg, (next) => {
+        landed = { ...landed, legs: landed.legs.with(at, next) };
+        save(landed);
+      }),
+    ),
+  )
+).flatMap((message) => (message === undefined ? [] : [message]));
+
+const { withdrawal } = landed;
+console.log(`\nStellar withdraw  ${withdrawal.hash} (ledger ${withdrawal.ledger})`);
+for (const leg of landed.legs) {
+  const testnet = testnetOf(leg.chain);
+  console.log(`\n${testnet.label}: ${legStatus(leg)}`);
+  if ("delivery" in leg) {
+    console.log(`  receiveMessage  ${testnet.explorerTx}${leg.delivery.hash}`);
+  }
+  if (leg.stage === "minted") {
+    console.log(`  mint_and_forward ${leg.mint.hash} (ledger ${leg.mint.ledger})`);
+    console.log(
+      `  recipient USDC  ${leg.mint.recipientUsdcBefore} → ${leg.mint.recipientUsdcAfter} (7 decimals)`,
+    );
+  }
+  if (leg.stage === "failed") {
+    console.log(
+      `  asked for ${leg.failure.amount}, held ${leg.failure.balance}; nothing moved. Delivering the message again reverts: ${leg.failure.redeliveryRefused}`,
+    );
+  }
+}
 console.log(
-  `Recipient USDC    ${progress.mint.recipientUsdcBefore} → ${progress.mint.recipientUsdcAfter} (7 decimals)`,
+  `\nOwner XLM         ${withdrawal.ownerXlmBefore} → ${withdrawal.ownerXlmAfter} stroops`,
 );
-console.log(`Owner XLM         ${withdrawal.ownerXlmBefore} → ${withdrawal.ownerXlmAfter} stroops`);
+console.log(`Withdrawal        ${withdrawalStatus(landed.legs)}`);
 console.log(`Saved             ${outFile}`);
+if (stuck.length > 0) {
+  fail(`${stuck.join("\n  ")}\nRun again to carry on from ${outFile}.`);
+}
 if (withdrawal.ownerXlmBefore !== withdrawal.ownerXlmAfter) {
   fail("The Owner's XLM balance changed, so the Owner paid a fee.");
+}
+if (withdrawalStatus(landed.legs) !== "Done") {
+  fail(`The Withdrawal is ${withdrawalStatus(landed.legs)}.`);
 }

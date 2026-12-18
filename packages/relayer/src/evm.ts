@@ -1,5 +1,8 @@
+import { RAY_FACTORY } from "@rayprotocol/x402";
 import { Result, TaggedError } from "better-result";
 import {
+  BaseError,
+  ContractFunctionRevertedError,
   createPublicClient,
   createWalletClient,
   erc20Abi,
@@ -7,22 +10,32 @@ import {
   isAddressEqual,
   parseAbi,
   parseEventLogs,
+  parseGwei,
 } from "viem";
-import type { Address, Hex } from "viem";
+import type { Address, Chain, Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { baseSepolia as baseSepoliaChain } from "viem/chains";
+import { estimateMaxPriorityFeePerGas } from "viem/actions";
+import { arbitrumSepolia, arcTestnet, baseSepolia } from "viem/chains";
 import type { AttestedMessage } from "./iris.ts";
-import { BASE_SEPOLIA } from "./testnet.ts";
+import { EVM_MESSAGE_TRANSMITTER } from "./testnet.ts";
+import type { EvmTestnet, EvmTestnetName } from "./testnet.ts";
 
 export type LegOutcome =
   | { readonly status: "burned"; readonly amount: bigint; readonly maxFee: bigint }
   | { readonly status: "failed"; readonly amount: bigint; readonly balance: bigint };
 
+export type Redelivery =
+  | { readonly status: "open" }
+  | { readonly status: "refused"; readonly reason: string };
+
 export type EvmChain = {
+  readonly testnet: EvmTestnet;
   readonly relayer: Address;
+  readonly hasRayFactory: () => Promise<Result<boolean, EvmRpcError>>;
   readonly usdcBalance: (holder: Address) => Promise<Result<bigint, EvmRpcError>>;
   readonly isDelivered: (attested: AttestedMessage) => Promise<Result<boolean, EvmRpcError>>;
   readonly deliver: (attested: AttestedMessage) => Promise<Result<Hex, EvmRpcError>>;
+  readonly redelivery: (attested: AttestedMessage) => Promise<Result<Redelivery, EvmRpcError>>;
   readonly legOutcome: (
     hash: Hex,
     receivingAddress: Address,
@@ -30,6 +43,7 @@ export type EvmChain = {
 };
 
 export class EvmRpcError extends TaggedError("EvmRpcError")<{
+  chain: EvmTestnetName;
   operation: string;
   message: string;
   cause: unknown;
@@ -57,21 +71,52 @@ const rayAccountAbi = parseAbi([
   "event LegFailed(uint256 amount, uint256 balance)",
 ]);
 
-export function baseSepoliaRelayer(
-  privateKey: Hex,
-  rpcUrl: string = BASE_SEPOLIA.rpcUrl,
-): EvmChain {
+const ARC_MIN_MAX_FEE_PER_GAS = parseGwei("20");
+
+const arcWithFeeFloor: Chain = {
+  ...arcTestnet,
+  fees: {
+    estimateFeesPerGas: async ({ block, client, multiply, type }) => {
+      if (type !== "eip1559" || typeof block.baseFeePerGas !== "bigint") {
+        return null;
+      }
+      const maxPriorityFeePerGas = await estimateMaxPriorityFeePerGas(client, {
+        chain: arcTestnet,
+      });
+      const estimate = multiply(block.baseFeePerGas) + maxPriorityFeePerGas;
+      return {
+        maxFeePerGas: estimate > ARC_MIN_MAX_FEE_PER_GAS ? estimate : ARC_MIN_MAX_FEE_PER_GAS,
+        maxPriorityFeePerGas,
+      };
+    },
+  },
+};
+
+const VIEM_CHAINS: Readonly<Record<EvmTestnetName, Chain>> = {
+  "base-sepolia": baseSepolia,
+  "arbitrum-sepolia": arbitrumSepolia,
+  "arc-testnet": arcWithFeeFloor,
+};
+
+export function evmRelayer(testnet: EvmTestnet, privateKey: Hex, rpcUrl: string): EvmChain {
+  const chain = VIEM_CHAINS[testnet.name];
   const transport = http(rpcUrl);
   const account = privateKeyToAccount(privateKey);
-  const reader = createPublicClient({ chain: baseSepoliaChain, transport });
-  const writer = createWalletClient({ account, chain: baseSepoliaChain, transport });
+  const reader = createPublicClient({ chain, transport });
+  const writer = createWalletClient({ account, chain, transport });
+  const call = <T>(operation: string, run: () => Promise<T>) => rpcCall(testnet, operation, run);
 
   return {
+    testnet,
     relayer: account.address,
+    hasRayFactory: async () =>
+      (await call("getCode", () => reader.getCode({ address: RAY_FACTORY }))).map(
+        (code) => code !== undefined && code !== "0x",
+      ),
     usdcBalance: (holder) =>
       call("balanceOf", () =>
         reader.readContract({
-          address: BASE_SEPOLIA.usdc,
+          address: testnet.usdc,
           abi: erc20Abi,
           functionName: "balanceOf",
           args: [holder],
@@ -81,7 +126,7 @@ export function baseSepoliaRelayer(
       (
         await call("usedNonces", () =>
           reader.readContract({
-            address: BASE_SEPOLIA.messageTransmitter,
+            address: EVM_MESSAGE_TRANSMITTER,
             abi: messageTransmitterAbi,
             functionName: "usedNonces",
             args: [header.nonce],
@@ -91,12 +136,37 @@ export function baseSepoliaRelayer(
     deliver: ({ message, attestation }) =>
       call("receiveMessage", () =>
         writer.writeContract({
-          address: BASE_SEPOLIA.messageTransmitter,
+          address: EVM_MESSAGE_TRANSMITTER,
           abi: messageTransmitterAbi,
           functionName: "receiveMessage",
           args: [message, attestation],
         }),
       ),
+    redelivery: async ({ message, attestation }) => {
+      const simulated = await Result.tryPromise(() =>
+        reader.simulateContract({
+          account,
+          address: EVM_MESSAGE_TRANSMITTER,
+          abi: messageTransmitterAbi,
+          functionName: "receiveMessage",
+          args: [message, attestation],
+        }),
+      );
+      if (simulated.isOk()) {
+        return Result.ok<Redelivery>({ status: "open" });
+      }
+      const { cause } = simulated.error;
+      const reverted =
+        cause instanceof BaseError
+          ? cause.walk((error) => error instanceof ContractFunctionRevertedError)
+          : null;
+      return reverted instanceof ContractFunctionRevertedError
+        ? Result.ok<Redelivery>({
+            status: "refused",
+            reason: reverted.reason ?? reverted.shortMessage,
+          })
+        : Result.err(rpcError(testnet, "simulate receiveMessage", cause));
+    },
     legOutcome: async (hash, receivingAddress) =>
       (
         await call("waitForTransactionReceipt", () => reader.waitForTransactionReceipt({ hash }))
@@ -108,7 +178,7 @@ export function baseSepoliaRelayer(
           return Result.err(
             new DeliveryRevertedError({
               hash,
-              message: `receiveMessage ${hash} reverted, so the message is still open. Run again to deliver it again`,
+              message: `receiveMessage ${hash} on ${testnet.label} reverted, so the message is still open. Run again to deliver it again`,
             }),
           );
         }
@@ -119,7 +189,7 @@ export function baseSepoliaRelayer(
               hash,
               receivingAddress,
               events: events.length,
-              message: `receiveMessage ${hash} logged ${events.length} Leg events from ${receivingAddress}, not one. Check the transaction on Basescan`,
+              message: `receiveMessage ${hash} on ${testnet.label} logged ${events.length} Leg events from ${receivingAddress}, not one. Check ${testnet.explorerTx}${hash}`,
             }),
           );
         }
@@ -132,14 +202,19 @@ export function baseSepoliaRelayer(
   };
 }
 
-function call<T>(operation: string, run: () => Promise<T>): Promise<Result<T, EvmRpcError>> {
-  return Result.tryPromise({
-    try: run,
-    catch: (cause) =>
-      new EvmRpcError({
-        operation,
-        message: `Base Sepolia ${operation} failed: ${cause instanceof Error ? cause.message.split("\n")[0] : String(cause)}. Check the RPC and gas, then run again`,
-        cause,
-      }),
+function rpcCall<T>(
+  testnet: EvmTestnet,
+  operation: string,
+  run: () => Promise<T>,
+): Promise<Result<T, EvmRpcError>> {
+  return Result.tryPromise({ try: run, catch: (cause) => rpcError(testnet, operation, cause) });
+}
+
+function rpcError(testnet: EvmTestnet, operation: string, cause: unknown): EvmRpcError {
+  return new EvmRpcError({
+    chain: testnet.name,
+    operation,
+    message: `${testnet.label} ${operation} failed: ${cause instanceof Error ? cause.message.split("\n")[0] : String(cause)}. Check the RPC and gas, then run again`,
+    cause,
   });
 }

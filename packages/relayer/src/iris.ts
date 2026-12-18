@@ -20,6 +20,7 @@ export type IrisDeps = {
 export type AttestationRequest = {
   readonly sourceDomain: number;
   readonly txHash: string;
+  readonly count?: number;
   readonly timeoutMs?: number;
   readonly everyMs?: number;
 };
@@ -58,14 +59,20 @@ export function irisMessagesUrl(sourceDomain: number, txHash: string): string {
 
 export async function waitForAttestation(
   deps: IrisDeps,
-  { sourceDomain, txHash, timeoutMs = THIRTY_MINUTES, everyMs = FIVE_SECONDS }: AttestationRequest,
+  {
+    sourceDomain,
+    txHash,
+    count = 1,
+    timeoutMs = THIRTY_MINUTES,
+    everyMs = FIVE_SECONDS,
+  }: AttestationRequest,
 ): Promise<Result<ReadonlyArray<AttestedMessage>, IrisTimeoutError | MalformedCctpMessageError>> {
   const url = irisMessagesUrl(sourceDomain, txHash);
   const deadline = deps.now() + timeoutMs;
   for (;;) {
     const asked = await ask(deps, url);
     const poll = asked.isOk()
-      ? readAnswer(asked.value)
+      ? readAnswer(asked.value, count)
       : Result.ok<Poll>({ status: "waiting", summary: asked.error.message });
     if (poll.isErr()) {
       return poll;
@@ -104,9 +111,15 @@ function ask(deps: IrisDeps, url: string): Promise<Result<Answer, IrisRequestErr
   });
 }
 
-function readAnswer({ http, messages }: Answer): Result<Poll, MalformedCctpMessageError> {
+function readAnswer(
+  { http, messages }: Answer,
+  count: number,
+): Result<Poll, MalformedCctpMessageError> {
   if (http !== 200 || messages === undefined || messages.length === 0) {
     return Result.ok({ status: "waiting", summary: `HTTP ${http}` });
+  }
+  if (messages.length < count) {
+    return Result.ok({ status: "waiting", summary: `${messages.length} of ${count} messages` });
   }
   if (!messages.every(isComplete)) {
     const pending = messages.find((m) => !isComplete(m));
