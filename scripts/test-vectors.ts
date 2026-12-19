@@ -1,10 +1,10 @@
 import { writeFileSync } from "node:fs";
 import { StrKey } from "@stellar/stellar-base";
 import { bytesToHex } from "viem";
-import { legBody } from "../packages/core/legs.ts";
-import type { LegMessage } from "../packages/core/legs.ts";
-import { RAY_ACCOUNT, RAY_FACTORY } from "../packages/core/ray-factory.ts";
-import { receivingAddress, walletId } from "../packages/core/wallets.ts";
+import { legBody } from "@rayprotocol/core/legs";
+import type { LegMessage } from "@rayprotocol/core/legs";
+import { RAY_ACCOUNT, RAY_FACTORY } from "@rayprotocol/core/ray-factory";
+import { receivingAddress, walletId } from "@rayprotocol/core/wallets";
 
 const ownerOfKey = (key: Uint8Array) => StrKey.encodeEd25519PublicKey(Buffer.from(key));
 const SPIKE_OWNER = "GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP";

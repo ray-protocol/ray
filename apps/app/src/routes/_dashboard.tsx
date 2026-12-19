@@ -1,77 +1,69 @@
-import { Navigate, Outlet, createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
-import { useCallback } from "react";
-import { toast } from "sonner";
+import type { ApiKeyRecord, Limited, UnifiedWallet } from "@rayprotocol/core/owners";
+import { Outlet, createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { LoadFailed } from "@/components/load-failed";
 import { DashboardShell } from "@/components/shell/dashboard";
 import { DashboardContext } from "@/components/shell/dashboard-context";
 import { CheckingSession, RayUnreachable } from "@/components/shell/session-status";
-import { ownerOf } from "@/lib/api";
-import { forgetSession, loadWallet, savedSession } from "@/lib/session";
-import type { Session } from "@/lib/session";
+import { sendToSignIn } from "@/lib/redirect";
+import { loadWallet } from "@/lib/session";
 import { useOwnerData } from "@/lib/use-owner-data";
+import { callServer } from "@/lib/wire";
+import { getOwnerData } from "@/server/owner";
+import { getSignedInOwner, signOut } from "@/server/sign-in";
 
-type SessionCheck =
-  | { readonly status: "signed-in"; readonly session: Session }
-  | { readonly status: "signed-out"; readonly from: string }
-  | { readonly status: "unreachable" };
+type Loaded = {
+  readonly owner: string;
+  readonly wallets: Limited<UnifiedWallet>;
+  readonly apiKeys: Limited<ApiKeyRecord>;
+};
 
 export const Route = createFileRoute("/_dashboard")({
-  ssr: false,
-  staleTime: Number.POSITIVE_INFINITY,
-  gcTime: 0,
-  loader: async ({ location }): Promise<SessionCheck> => {
-    const saved = savedSession();
-    if (saved === undefined) {
-      return { status: "signed-out", from: location.href };
-    }
-    const owner = await ownerOf(saved.token);
-    if (owner.isOk()) {
-      return { status: "signed-in", session: { owner: owner.value, token: saved.token } };
-    }
-    if (owner.error._tag === "RayUnreachableError") {
-      return { status: "unreachable" };
-    }
-    forgetSession();
-    return { status: "signed-out", from: location.href };
+  beforeLoad: async ({ location }) => {
+    const owner = await getSignedInOwner();
+    return { owner: owner ?? sendToSignIn(location.href) };
   },
+  loader: () => getOwnerData(),
   pendingComponent: CheckingSession,
+  errorComponent: DashboardUnreachable,
   component: DashboardLayout,
 });
 
-function DashboardLayout() {
-  const check = Route.useLoaderData();
+function DashboardUnreachable() {
   const router = useRouter();
-  switch (check.status) {
-    case "signed-out":
-      return <Navigate to="/sign-in" search={{ redirect: check.from }} replace />;
-    case "unreachable":
-      return <RayUnreachable onRetry={() => void router.invalidate()} />;
-    case "signed-in":
-      return <SignedIn session={check.session} />;
-    default: {
-      const unreachable: never = check;
-      return unreachable;
-    }
-  }
+  return <RayUnreachable onRetry={() => void router.invalidate()} />;
 }
 
-function SignedIn({ session }: { readonly session: Session }) {
-  const navigate = useNavigate();
-  const signOut = useCallback(
-    (reason: string | undefined) => {
-      forgetSession();
-      void loadWallet().then((wallet) => wallet.map(({ disconnectWallet }) => disconnectWallet()));
-      if (reason !== undefined) {
-        toast.info(reason);
-      }
-      void navigate({ to: "/sign-in" });
-    },
-    [navigate],
+function DashboardLayout() {
+  const loaded = Route.useLoaderData();
+  const router = useRouter();
+  return loaded.ok ? (
+    <SignedIn loaded={loaded.value} />
+  ) : (
+    <main className="mx-auto w-full max-w-xl p-8">
+      <LoadFailed
+        what="Unified Wallets and API keys"
+        message={loaded.message}
+        onRetry={() => void router.invalidate()}
+      />
+    </main>
   );
-  const data = useOwnerData(session.token, signOut);
+}
+
+function SignedIn({ loaded }: { readonly loaded: Loaded }) {
+  const navigate = useNavigate();
+  const endSession = useServerFn(signOut);
+  const data = useOwnerData(loaded);
+
+  const leave = async () => {
+    await callServer(() => endSession());
+    void loadWallet().then((wallet) => wallet.map(({ disconnectWallet }) => disconnectWallet()));
+    await navigate({ to: "/sign-in" });
+  };
 
   return (
-    <DashboardContext value={{ owner: session.owner, data }}>
-      <DashboardShell owner={session.owner} data={data} onSignOut={() => signOut(undefined)}>
+    <DashboardContext value={{ owner: loaded.owner, data }}>
+      <DashboardShell owner={loaded.owner} data={data} onSignOut={() => void leave()}>
         <Outlet />
       </DashboardShell>
     </DashboardContext>

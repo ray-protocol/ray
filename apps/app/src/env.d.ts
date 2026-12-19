@@ -1,5 +1,5 @@
 interface ImportMetaEnv {
-  readonly VITE_RAY_API_URL?: string;
+  readonly VITE_FACILITATOR_URL?: string;
 }
 
 interface ImportMeta {

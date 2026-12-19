@@ -1,4 +1,4 @@
-import { RAY_API_URL } from "./api.ts";
+import { FACILITATOR_URL } from "./facilitator-url.ts";
 
 export function integrationSnippet(walletId: string): string {
   return `import { accepts, createFacilitator } from "@rayprotocol/x402";
@@ -9,7 +9,7 @@ import { Hono } from "hono";
 
 const facilitator = createFacilitator({
   apiKey: process.env.RAY_API_KEY!,
-  url: "${RAY_API_URL}",
+  url: "${FACILITATOR_URL}",
 });
 
 const routes = {

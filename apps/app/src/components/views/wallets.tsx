@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { LoadFailed } from "@/components/load-failed";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,9 +10,8 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import type { Limited, UnifiedWallet } from "@/lib/api";
+import type { Limited, UnifiedWallet } from "@rayprotocol/core/owners";
 import type { OwnerData } from "@/lib/use-owner-data";
 
 type WalletsProps = { readonly data: OwnerData; readonly onWalletCreated: (index: number) => void };
@@ -78,7 +76,7 @@ function WalletList({
 
 export function Wallets({ data, onWalletCreated }: WalletsProps) {
   const { wallets, creatingWallet } = data;
-  const full = wallets.status === "ready" && wallets.value.items.length >= wallets.value.limit;
+  const full = wallets.items.length >= wallets.limit;
 
   const createWallet = async () => {
     const wallet = await data.addWallet();
@@ -88,10 +86,7 @@ export function Wallets({ data, onWalletCreated }: WalletsProps) {
   };
 
   const create = (
-    <Button
-      disabled={wallets.status !== "ready" || creatingWallet || full}
-      onClick={() => void createWallet()}
-    >
+    <Button disabled={creatingWallet || full} onClick={() => void createWallet()}>
       {creatingWallet ? <Spinner data-icon="inline-start" /> : null}
       Create a Unified Wallet
     </Button>
@@ -99,7 +94,7 @@ export function Wallets({ data, onWalletCreated }: WalletsProps) {
 
   const actions = full ? (
     <Badge variant="outline">
-      {wallets.value.items.length} of {wallets.value.limit} used
+      {wallets.items.length} of {wallets.limit} used
     </Badge>
   ) : (
     create
@@ -110,18 +105,9 @@ export function Wallets({ data, onWalletCreated }: WalletsProps) {
       <PageHeader
         title="Unified Wallets"
         description="Each Unified Wallet has its own Receiving address, the same on Base Sepolia, Arbitrum Sepolia and Arc testnet."
-        actions={wallets.status === "ready" && wallets.value.items.length > 0 ? actions : undefined}
+        actions={wallets.items.length > 0 ? actions : undefined}
       />
-      {wallets.status === "loading" ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          <Skeleton className="h-52" />
-          <Skeleton className="h-52" />
-        </div>
-      ) : null}
-      {wallets.status === "failed" ? (
-        <LoadFailed what="Unified Wallets" message={wallets.message} onRetry={data.reload} />
-      ) : null}
-      {wallets.status === "ready" ? <WalletList wallets={wallets.value} create={create} /> : null}
+      <WalletList wallets={wallets} create={create} />
     </div>
   );
 }

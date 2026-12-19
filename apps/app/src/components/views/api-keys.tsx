@@ -1,7 +1,6 @@
 import { TriangleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { CopyButton } from "@/components/copy-button";
-import { LoadFailed } from "@/components/load-failed";
 import { PageHeader } from "@/components/page-header";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -22,7 +21,6 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import {
   Table,
@@ -32,7 +30,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { ApiKeyRecord, IssuedApiKey, Limited } from "@/lib/api";
+import type { ApiKeyRecord, IssuedApiKey, Limited } from "@rayprotocol/core/owners";
 import type { OwnerData } from "@/lib/use-owner-data";
 
 const CREATED = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -170,37 +168,28 @@ function KeyTable({
 
 export function ApiKeys({ data }: { readonly data: OwnerData }) {
   const { apiKeys, issuedKey, creatingKey, revoking } = data;
-  const full = apiKeys.status === "ready" && apiKeys.value.items.length >= apiKeys.value.limit;
+  const full = apiKeys.items.length >= apiKeys.limit;
 
   const create = (
-    <Button disabled={apiKeys.status !== "ready" || creatingKey || full} onClick={data.addKey}>
+    <Button disabled={creatingKey || full} onClick={data.addKey}>
       {creatingKey ? <Spinner data-icon="inline-start" /> : null}
       Create an API key
     </Button>
   );
 
-  const count =
-    apiKeys.status === "ready"
-      ? `${apiKeys.value.items.length} of ${apiKeys.value.limit} keys. `
-      : "";
+  const count = `${apiKeys.items.length} of ${apiKeys.limit} keys. `;
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="API keys"
         description={`${count}One key works for all your Unified Wallets. Ray stores only a SHA‑256 hash of each key.`}
-        actions={apiKeys.status === "ready" && apiKeys.value.items.length > 0 ? create : undefined}
+        actions={apiKeys.items.length > 0 ? create : undefined}
       />
       {issuedKey === undefined ? null : (
         <IssuedKey issued={issuedKey} onHide={data.forgetIssuedKey} />
       )}
-      {apiKeys.status === "loading" ? <Skeleton className="h-32" /> : null}
-      {apiKeys.status === "failed" ? (
-        <LoadFailed what="API keys" message={apiKeys.message} onRetry={data.reload} />
-      ) : null}
-      {apiKeys.status === "ready" ? (
-        <KeyTable keys={apiKeys.value} create={create} revoking={revoking} onRevoke={data.revoke} />
-      ) : null}
+      <KeyTable keys={apiKeys} create={create} revoking={revoking} onRevoke={data.revoke} />
     </div>
   );
 }

@@ -4,9 +4,8 @@ import type { ReactNode } from "react";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { RAY_TESTNETS } from "@/lib/chains";
+import { EVM_TESTNETS } from "@rayprotocol/core/chains";
 import { shortAddress } from "@/lib/snippet";
 import type { OwnerData } from "@/lib/use-owner-data";
 import { cn } from "@/lib/utils";
@@ -69,9 +68,9 @@ function Stat({
 
 export function Overview({ owner, data, onWalletCreated }: OverviewProps) {
   const { wallets, apiKeys, creatingWallet } = data;
-  const walletCount = wallets.status === "ready" ? wallets.value.items.length : undefined;
-  const keyCount = apiKeys.status === "ready" ? apiKeys.value.items.length : undefined;
-  const firstWallet = wallets.status === "ready" ? wallets.value.items[0] : undefined;
+  const walletCount = wallets.items.length;
+  const keyCount = apiKeys.items.length;
+  const firstWallet = wallets.items[0];
 
   const createWallet = async () => {
     const wallet = await data.addWallet();
@@ -89,13 +88,9 @@ export function Overview({ owner, data, onWalletCreated }: OverviewProps) {
     {
       title: "Create a Unified Wallet",
       detail: "You get a Wallet ID and one Receiving address for all three chains.",
-      done: walletCount !== undefined && walletCount > 0,
+      done: walletCount > 0,
       action: (
-        <Button
-          size="sm"
-          disabled={walletCount === undefined || creatingWallet}
-          onClick={() => void createWallet()}
-        >
+        <Button size="sm" disabled={creatingWallet} onClick={() => void createWallet()}>
           {creatingWallet ? <Spinner data-icon="inline-start" /> : null}
           Create a wallet
         </Button>
@@ -104,7 +99,7 @@ export function Overview({ owner, data, onWalletCreated }: OverviewProps) {
     {
       title: "Create an API key",
       detail: "Your server sends it to Ray’s Facilitator, which pays the gas.",
-      done: keyCount !== undefined && keyCount > 0,
+      done: keyCount > 0,
       action: (
         <Button size="sm" variant="outline" render={<Link to="/api-keys" />}>
           Create a key
@@ -138,24 +133,12 @@ export function Overview({ owner, data, onWalletCreated }: OverviewProps) {
       <div className="grid gap-4 sm:grid-cols-2">
         <Stat
           label="Unified Wallets"
-          value={
-            wallets.status === "ready" ? (
-              `${wallets.value.items.length} of ${wallets.value.limit}`
-            ) : (
-              <Skeleton className="h-8 w-16" />
-            )
-          }
+          value={`${wallets.items.length} of ${wallets.limit}`}
           hint="Each has its own Receiving address"
         />
         <Stat
           label="API keys"
-          value={
-            apiKeys.status === "ready" ? (
-              `${apiKeys.value.items.length} of ${apiKeys.value.limit}`
-            ) : (
-              <Skeleton className="h-8 w-16" />
-            )
-          }
+          value={`${apiKeys.items.length} of ${apiKeys.limit}`}
           hint="Shown once when you create it"
         />
       </div>
@@ -181,7 +164,7 @@ export function Overview({ owner, data, onWalletCreated }: OverviewProps) {
           </CardHeader>
           <CardContent>
             <ul className="flex flex-col divide-y">
-              {RAY_TESTNETS.map((chain) => (
+              {EVM_TESTNETS.map((chain) => (
                 <li
                   key={chain.chainId}
                   className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"

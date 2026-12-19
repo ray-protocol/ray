@@ -15,9 +15,10 @@ A Seller's paid API and a Buyer, which together run day-1 check 4: a payment thr
    examples/fund-testnets.sh
    ```
 
-2. Start the Facilitator and the website locally (`apps/facilitator/.dev.vars` holds the Facilitator's key, `SEP10_SIGNING_KEY` and `SESSION_SECRET`):
+2. Create the local database, then start the Facilitator and the website. `apps/facilitator/.dev.vars` holds the Facilitator's key, and `apps/app/.dev.vars` holds `SEP10_SIGNING_KEY` and `SESSION_SECRET`. Both Workers use the same local D1 database:
 
    ```sh
+   vp run db:migrate:local
    cd apps/facilitator && vp run dev
    cd apps/app && vp run dev
    ```

@@ -7,9 +7,10 @@ import type { Address, Hex, Log } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { describe, expect, it } from "vite-plus/test";
 import { issueApiKey } from "./api-keys.ts";
-import { createApp } from "../src/app.ts";
-import { facilitatorWith } from "../src/evm.ts";
-import type { RayEvmChain } from "../src/evm.ts";
+import { settlementWith } from "@rayprotocol/evm/settlement";
+import type { SettlementChain } from "@rayprotocol/evm/settlement";
+import { composeRay, rpcUrlsOf } from "../src/ray.ts";
+import { createApp } from "../src/routes.ts";
 
 const SPIKE_OWNER = "GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP";
 const SPIKE_WALLET_1 = "0x62961eDcB906CF3c112F97EBb91113A7D00583DD";
@@ -24,16 +25,19 @@ const USDC_CODE: Hex = "0x6080604052";
 const isAddressValue = (value: unknown): value is Address =>
   typeof value === "string" && isAddress(value);
 
-type Sent = { readonly chain: RayEvmChain["network"]; readonly functionName: string };
+type Sent = {
+  readonly chain: SettlementChain["testnet"]["network"];
+  readonly functionName: string;
+};
 
 type FakeChains = {
-  readonly signerFor: (chain: RayEvmChain) => FacilitatorEvmSigner;
+  readonly signerFor: (chain: SettlementChain) => FacilitatorEvmSigner;
   readonly sent: () => ReadonlyArray<Sent>;
 };
 
 function fakeChains(): FakeChains {
   const sent: Array<Sent> = [];
-  const signerFor = ({ network }: RayEvmChain): FacilitatorEvmSigner => {
+  const signerFor = ({ testnet: { network } }: SettlementChain): FacilitatorEvmSigner => {
     const transfers: Array<ReadonlyArray<unknown>> = [];
     return {
       getAddresses: () => [FACILITATOR],
@@ -91,10 +95,9 @@ const arcRequirements: PaymentRequirements = {
 describe("a Buyer's payment to the Owner's Receiving address on Arc testnet", () => {
   it("verifies, then settles with one transferWithAuthorization sent by the Facilitator", async () => {
     const chains = fakeChains();
-    const app = createApp({
-      facilitatorFor: (bindings) => facilitatorWith(chains.signerFor, bindings),
-      now: () => 0,
-    });
+    const app = createApp(
+      composeRay((bindings) => settlementWith(chains.signerFor, rpcUrlsOf(bindings))),
+    );
     const apiKey = await issueApiKey(SPIKE_OWNER);
     const { payload } = await new ExactEvmScheme(BUYER).createPaymentPayload(2, arcRequirements);
     const body = JSON.stringify({

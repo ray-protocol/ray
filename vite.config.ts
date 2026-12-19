@@ -23,15 +23,27 @@ const READONLY_ALLOW = [
   { from: "package" as const, package: "react", name: ["ReactNode"] },
   { from: "package" as const, package: "viem", name: ["Chain"] },
   { from: "file" as const, name: ["DurableObjectState", "Env"] },
+  { from: "package" as const, package: "better-result", name: ["Ok", "Err"] },
 ];
 
 const THROWS_UNTIL_RESULT_SLICE = ["packages/core/lib/legs.ts", "packages/core/lib/wallets.ts"];
 
-const DURABLE_OBJECTS = ["apps/facilitator/src/owner.ts"];
+const TAKES_A_DATABASE = ["packages/core/lib/owners/owners.ts"];
 
 const THROWS_AT_PUBLIC_API = ["packages/x402/lib/accepts.ts"];
 
-const WORKER_ENTRYPOINTS_READ_THE_CLOCK = ["apps/facilitator/src/index.ts"];
+const COMPOSITION_ROOTS_READ_THE_CLOCK = [
+  "apps/facilitator/src/ray.ts",
+  "apps/app/src/server/ray.ts",
+];
+
+const APPS_REACH_THE_WORLD_THROUGH_CORE = {
+  paths: [
+    { name: "@rayprotocol/db/schema", message: "Apps reach the tables through @rayprotocol/core." },
+    { name: "@stellar/stellar-sdk", message: "Stellar RPC calls belong in @rayprotocol/stellar." },
+    { name: "@x402/evm", message: "x402 settlement belongs in @rayprotocol/evm." },
+  ],
+};
 
 export default defineConfig({
   fmt: {
@@ -61,7 +73,31 @@ export default defineConfig({
     },
     overrides: [
       {
-        files: ["apps/*/src/**", "packages/*/*.ts", "packages/*/lib/**"],
+        files: ["apps/*/src/**", "apps/*/bin/**"],
+        rules: {
+          "no-restricted-imports": ["error", APPS_REACH_THE_WORLD_THROUGH_CORE],
+        },
+      },
+      {
+        files: ["apps/*/src/**"],
+        rules: {
+          "no-restricted-globals": [
+            "error",
+            "process",
+            {
+              name: "fetch",
+              message: "Apps call core, and core reaches other services through adapters.",
+            },
+          ],
+          "no-restricted-properties": [
+            "error",
+            { object: "Date", property: "now", message: "Take the clock as a deps argument." },
+            { object: "Math", property: "random", message: "Take randomness as a deps argument." },
+          ],
+        },
+      },
+      {
+        files: ["packages/*/*.ts", "packages/*/lib/**"],
         rules: {
           "no-restricted-globals": ["error", "process"],
           "no-restricted-properties": [
@@ -76,7 +112,7 @@ export default defineConfig({
         rules: { "functional/no-class": "off", "functional/no-throw": "off" },
       },
       {
-        files: WORKER_ENTRYPOINTS_READ_THE_CLOCK,
+        files: COMPOSITION_ROOTS_READ_THE_CLOCK,
         rules: {
           "no-restricted-properties": [
             "error",
@@ -85,12 +121,12 @@ export default defineConfig({
         },
       },
       {
-        files: DURABLE_OBJECTS,
-        rules: { "functional/no-class": "off" },
-      },
-      {
         files: ["apps/*/cloudflare.config.ts"],
         rules: { "import/no-namespace": "off" },
+      },
+      {
+        files: TAKES_A_DATABASE,
+        rules: { "typescript/prefer-readonly-parameter-types": "off" },
       },
       {
         files: THROWS_AT_PUBLIC_API,
@@ -125,7 +161,8 @@ export default defineConfig({
     cache: true,
     tasks: {
       "lint:comments": { command: "vpx scripts/comments.ts", cache: false },
-      "lint:boundaries": { command: "depcruise apps packages examples", cache: false },
+      "lint:boundaries": { command: "depcruise apps packages examples scripts", cache: false },
+      "db:migrate:local": { command: "vpx scripts/migrate-local.ts", cache: false },
       "test-vectors": { command: "vpx scripts/test-vectors.ts", cache: false },
       "factory-address": {
         command: [

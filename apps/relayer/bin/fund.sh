@@ -275,7 +275,7 @@ command -v cast >/dev/null || { warn "cast is missing. Install Foundry first: ht
 for key in OWNER_SECRET RELAYER_STELLAR_SECRET RELAYER_EVM_PRIVATE_KEY; do
   [[ -n "$(_existing "$key" || true)" ]] || { warn "$key is missing from $ENV_FILE. Fill it in as apps/relayer/README.md says."; exit 1; }
 done
-OWNER=$(OWNER_SECRET="$(_existing OWNER_SECRET)" node --input-type=module -e \
+OWNER=$(cd ../../packages/stellar && OWNER_SECRET="$(_existing OWNER_SECRET)" node --input-type=module -e \
   'import { Keypair } from "@stellar/stellar-sdk"; console.log(Keypair.fromSecret(process.env.OWNER_SECRET).publicKey())')
 OWNER_KEY=0x$(printf '%s' "$OWNER" | base32 -d | xxd -p -c 64 | cut -c3-66)
 RECEIVING=$(cast call "$RAY_FACTORY" 'predict(bytes32,uint32)(address)' "$OWNER_KEY" "$INDEX" --rpc-url "$BASE_SEPOLIA_RPC")

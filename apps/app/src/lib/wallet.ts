@@ -1,7 +1,7 @@
 import { Networks, StellarWalletsKit } from "@creit-tech/stellar-wallets-kit";
 import type { SwkAppTheme } from "@creit-tech/stellar-wallets-kit/types";
 import { defaultModules } from "@creit-tech/stellar-wallets-kit/modules/utils";
-import { TransactionBuilder } from "@stellar/stellar-sdk";
+import { isSignInChallenge } from "@rayprotocol/core/sign-in";
 import { Result } from "better-result";
 import { currentTheme } from "./theme.ts";
 import type { Theme } from "./theme.ts";
@@ -89,20 +89,6 @@ export async function connectWallet(): Promise<Result<string, WalletError | Wall
             cause: address,
           }),
         ),
-  );
-}
-
-function isSignInChallenge(transaction: string, address: string, networkPassphrase: string) {
-  const parsed = Result.try(() => TransactionBuilder.fromXDR(transaction, networkPassphrase));
-  if (parsed.isErr() || !("sequence" in parsed.value)) {
-    return false;
-  }
-  const { sequence, operations } = parsed.value;
-  return (
-    sequence === "0" &&
-    operations.length > 0 &&
-    operations.every((operation) => operation.type === "manageData") &&
-    operations[0]?.source === address
   );
 }
 

@@ -3,6 +3,68 @@ const PACKAGE_INTERNALS = String.raw`^packages/[^/]+/[^/]+/`;
 export default {
   forbidden: [
     {
+      name: "db-is-the-bottom-layer",
+      comment: "packages/db holds tables and migrations only, so it imports no other Ray package.",
+      severity: "error",
+      from: { path: "^packages/db/" },
+      to: { path: "^(packages/(?!db/)|apps/)" },
+    },
+    {
+      name: "core-sits-on-db-only",
+      comment:
+        "Core holds the business logic and the ports. It imports db, never an adapter, the SDK or an app.",
+      severity: "error",
+      from: { path: "^packages/core/" },
+      to: { path: "^(packages/(evm|stellar|circle|x402)/|apps/)" },
+    },
+    {
+      name: "adapters-sit-on-core",
+      comment:
+        "An adapter implements a port of core. It never reads the tables or uses another adapter or an app.",
+      severity: "error",
+      from: { path: "^packages/(evm|stellar|circle)/" },
+      to: { path: "^(packages/(db|x402)/|apps/)" },
+    },
+    {
+      name: "adapters-stay-apart",
+      comment: "Each adapter wraps one outside system, so adapters don't import each other.",
+      severity: "error",
+      from: { path: "^packages/(evm|stellar|circle)/" },
+      to: { path: "^packages/(evm|stellar|circle)/", pathNot: "^packages/$1/" },
+    },
+    {
+      name: "sdk-sits-on-core",
+      comment: "The Seller's SDK uses core's derivations, never the tables, an adapter or an app.",
+      severity: "error",
+      from: { path: "^packages/x402/" },
+      to: { path: "^(packages/(db|evm|stellar|circle)/|apps/)" },
+    },
+    {
+      name: "apps-compose-core",
+      comment:
+        "Apps compose core with adapters. They never read the tables themselves; only tests and dev tooling use the migrations.",
+      severity: "error",
+      from: { path: "^apps/" },
+      to: { path: String.raw`^packages/db/schema\.ts$` },
+    },
+    {
+      name: "apps-stay-apart",
+      comment: "An app never imports another app. Apps share code through packages.",
+      severity: "error",
+      from: { path: "^apps/([^/]+)/" },
+      to: { path: "^apps/", pathNot: "^apps/$1/" },
+    },
+    {
+      name: "network-sdks-in-adapters",
+      comment: "Only an adapter talks to Stellar RPC or settles x402 on EVM chains.",
+      severity: "error",
+      from: {
+        path: "^(apps|packages|examples|scripts)/",
+        pathNot: "^(packages/(evm|stellar|circle)/|apps/[^/]+/test/|examples/)",
+      },
+      to: { path: "node_modules/.*(@stellar/stellar-sdk|@x402/evm)/" },
+    },
+    {
       name: "entry-points-only-from-outside",
       comment:
         "Apps, examples and root files may import a package's entry points (its root files), but nothing in its subfolders.",

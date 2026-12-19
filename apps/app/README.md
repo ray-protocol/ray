@@ -2,7 +2,7 @@
 
 Ray's website, a TanStack Start app on a Cloudflare Worker. A Seller connects its Stellar wallet with Stellar Wallets Kit and signs a SEP-10 challenge, and that wallet becomes the Owner. Nothing goes on-chain. The Owner then creates up to 3 Unified Wallets, creates and revokes API keys, and copies the code for its x402 server.
 
-The website calls the Facilitator Worker for sign-in, Unified Wallets and API keys ([ADR 0011](../../docs/adr/0011-the-facilitator-worker-signs-owners-in-for-the-website.md)). The session is a one-hour token in `sessionStorage`. The Wallet ID and the Receiving address come from `@rayprotocol/core` on the Facilitator, so they are the SDK's.
+The app composes core in [`src/server/ray.ts`](src/server/ray.ts) and calls it from server functions in `src/server` ([ADR 0012](../../docs/adr/0012-apps-compose-core-and-adapters.md)). It doesn't call the Facilitator: both Workers bind the same D1 database ([ADR 0014](../../docs/adr/0014-owners-live-in-one-d1-database.md)). The session is a one-hour token in an `HttpOnly` cookie, so the dashboard renders on the server ([ADR 0013](../../docs/adr/0013-the-app-signs-owners-in-with-a-cookie-session.md)).
 
 | Route                   | Page                                    |
 | ----------------------- | --------------------------------------- |
@@ -12,18 +12,24 @@ The website calls the Facilitator Worker for sign-in, Unified Wallets and API ke
 | `/wallets/$walletIndex` | One Unified Wallet and the code for it  |
 | `/api-keys`             | The Owner's API keys                    |
 
-The routes are files in `src/routes`. The build writes `src/routeTree.gen.ts` from them; commit it after you add or move a route. `/sign-in` and the dashboard pages render in the browser, because they need the session in `sessionStorage` ([ADR 0013](../../docs/adr/0013-the-app-is-tanstack-start-and-renders-signed-in-pages-in-the-browser.md)). A signed-out visit to a dashboard page goes to `/sign-in?redirect=…`.
+The routes are files in `src/routes`. The build writes `src/routeTree.gen.ts` from them; commit it after you add or move a route. A visit to a dashboard page without a session goes to `/sign-in?redirect=…`.
 
 ```sh
-vp run dev     # http://localhost:5173, with the Facilitator on http://localhost:8787
-vp run build   # .cloudflare/output
+vp run db:migrate:local   # at the root, once and after each new migration
+vp run dev                # http://localhost:5173, with secrets from .dev.vars
+vp run build              # .cloudflare/output
 vp run deploy
 ```
 
-| Build variable     | What it is                                                 |
-| ------------------ | ---------------------------------------------------------- |
-| `VITE_RAY_API_URL` | The Facilitator's URL. Defaults to `http://localhost:8787` |
+| Secret              | What it is                                              |
+| ------------------- | ------------------------------------------------------- |
+| `SEP10_SIGNING_KEY` | The Stellar secret key that signs SEP-10 challenges     |
+| `SESSION_SECRET`    | Signs the Owner's sessions. Use 32 random bytes or more |
 
-The Facilitator gives CORS headers only to its `WEBSITE_ORIGIN`, so set that to the website's origin when you deploy.
+`HOME_DOMAIN` (the SEP-10 home domain, `localhost`) and `WEB_AUTH_DOMAIN` (the app's host, `localhost:5173`) are set in `cloudflare.config.ts`. Set both to the real domains before you deploy.
 
-Components in `src/components/ui` come from the shadcn CLI (`components.json`, Base UI, the Lyra style), and the lint skips them. The website has no automated tests. The Facilitator's tests cover the routes it calls.
+| Build variable         | What it is                                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------------- |
+| `VITE_FACILITATOR_URL` | The Facilitator's URL that the code for an x402 server shows. Defaults to `http://localhost:8787` |
+
+Components in `src/components/ui` come from the shadcn CLI (`components.json`, Base UI, the Lyra style), and the lint skips them. The app has no automated tests of its own. Core's tests cover sign-in, Unified Wallets and API keys.

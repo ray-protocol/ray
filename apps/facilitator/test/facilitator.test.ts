@@ -1,10 +1,9 @@
 import { receivingAddress, walletId } from "@rayprotocol/core/wallets";
 import type { DeepReadonly, PaymentPayload, PaymentRequirements } from "@x402/core/types";
 import { Keypair } from "@stellar/stellar-base";
-import { runInDurableObject } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vite-plus/test";
-import { issueApiKey } from "./api-keys.ts";
+import { issueApiKey, newApiKey, revokeApiKey } from "./api-keys.ts";
 
 const SPIKE_OWNER = "GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP";
 const SPIKE_WALLETS = [
@@ -113,20 +112,16 @@ describe("API keys", () => {
     });
   });
 
-  it("stores nothing for the Owner of a made-up key", async () => {
+  it("answers 401 once the Owner revokes the key", async () => {
     const owner = Keypair.random().publicKey();
+    const { id, apiKey } = await newApiKey(owner);
+    const before = await exports.default.fetch(url("/supported"), { headers: bearer(apiKey) });
 
-    const response = await exports.default.fetch(url("/supported"), {
-      headers: bearer(`ray_sk_${owner}_${"a".repeat(52)}`),
-    });
-    const tables = await runInDurableObject(exports.Owner.getByName(owner), (_, state) =>
-      state.storage.sql
-        .exec("SELECT name FROM sqlite_master WHERE name NOT LIKE '_cf_%'")
-        .toArray(),
-    );
+    await revokeApiKey(owner, id);
 
-    expect(response.status).toBe(401);
-    expect(tables).toEqual([]);
+    const after = await exports.default.fetch(url("/supported"), { headers: bearer(apiKey) });
+    expect(before.status).toBe(200);
+    expect(after.status).toBe(401);
   });
 });
 

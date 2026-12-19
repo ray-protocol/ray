@@ -7,6 +7,7 @@ import {
   LogOutIcon,
   WalletCardsIcon,
 } from "lucide-react";
+import { STELLAR_TESTNET } from "@rayprotocol/core/chains";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Logo } from "@/components/logo";
@@ -46,16 +47,12 @@ type AppSidebarProps = {
   readonly onSignOut: () => void;
 };
 
-const STELLAR_EXPERT = "https://stellar.expert/explorer/testnet/account/";
+const STELLAR_EXPERT = `${STELLAR_TESTNET.explorer}/account/`;
 
 export function AppSidebar({ owner, view, data, onSignOut }: AppSidebarProps) {
   const { choice, choose } = useThemeState();
-  const walletCount =
-    data.wallets.status === "ready"
-      ? `${data.wallets.value.items.length}/${data.wallets.value.limit}`
-      : undefined;
-  const keyCount =
-    data.apiKeys.status === "ready" ? String(data.apiKeys.value.items.length) : undefined;
+  const walletCount = `${data.wallets.items.length}/${data.wallets.limit}`;
+  const keyCount = String(data.apiKeys.items.length);
 
   const copyOwner = async () => {
     const copied = await navigator.clipboard.writeText(owner).then(
@@ -105,9 +102,7 @@ export function AppSidebar({ owner, view, data, onSignOut }: AppSidebarProps) {
                   <WalletCardsIcon />
                   <span>Unified Wallets</span>
                 </SidebarMenuButton>
-                {walletCount === undefined ? null : (
-                  <SidebarMenuBadge>{walletCount}</SidebarMenuBadge>
-                )}
+                <SidebarMenuBadge>{walletCount}</SidebarMenuBadge>
               </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton
@@ -118,7 +113,7 @@ export function AppSidebar({ owner, view, data, onSignOut }: AppSidebarProps) {
                   <KeyRoundIcon />
                   <span>API keys</span>
                 </SidebarMenuButton>
-                {keyCount === undefined ? null : <SidebarMenuBadge>{keyCount}</SidebarMenuBadge>}
+                <SidebarMenuBadge>{keyCount}</SidebarMenuBadge>
               </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>

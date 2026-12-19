@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "9cdaa839-39b4-41c8-a7e7-8c1d2e3b9b1a",
+  "id": "bc6f5a14-c2a0-4ec6-82a9-9f61995a3ca6",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "api_keys": {
@@ -11,6 +11,13 @@
           "name": "id",
           "type": "text",
           "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "owner": {
+          "name": "owner",
+          "type": "text",
+          "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
@@ -43,6 +50,14 @@
             "hash"
           ],
           "isUnique": true
+        },
+        "api_keys_owner": {
+          "name": "api_keys_owner",
+          "columns": [
+            "owner",
+            "created_at"
+          ],
+          "isUnique": false
         }
       },
       "foreignKeys": {},
@@ -53,10 +68,17 @@
     "unified_wallets": {
       "name": "unified_wallets",
       "columns": {
+        "owner": {
+          "name": "owner",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
         "wallet_index": {
           "name": "wallet_index",
           "type": "integer",
-          "primaryKey": true,
+          "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
@@ -70,14 +92,17 @@
       },
       "indexes": {},
       "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {
-        "wallet_index_in_range": {
-          "name": "wallet_index_in_range",
-          "value": "\"unified_wallets\".\"wallet_index\" BETWEEN 0 AND 2"
+      "compositePrimaryKeys": {
+        "unified_wallets_owner_wallet_index_pk": {
+          "columns": [
+            "owner",
+            "wallet_index"
+          ],
+          "name": "unified_wallets_owner_wallet_index_pk"
         }
-      }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
     }
   },
   "views": {},

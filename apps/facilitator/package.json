@@ -11,22 +11,22 @@
   },
   "dependencies": {
     "@rayprotocol/core": "workspace:*",
-    "@rayprotocol/db": "workspace:*",
-    "@scure/base": "catalog:",
-    "@stellar/stellar-base": "catalog:",
-    "@x402/core": "catalog:",
-    "@x402/evm": "catalog:",
+    "@rayprotocol/evm": "workspace:*",
     "better-result": "catalog:",
     "drizzle-orm": "catalog:",
-    "hono": "catalog:",
-    "viem": "catalog:"
+    "hono": "catalog:"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "catalog:",
     "@cloudflare/vitest-plugin": "catalog:",
+    "@rayprotocol/db": "workspace:*",
+    "@stellar/stellar-base": "catalog:",
     "@types/node": "catalog:",
+    "@x402/core": "catalog:",
+    "@x402/evm": "catalog:",
     "cf": "catalog:",
     "typescript": "catalog:",
+    "viem": "catalog:",
     "vite-plus": "catalog:",
     "vitest": "catalog:"
   },

@@ -1,1 +1,1 @@
-export { apiKeys, unifiedWallets } from "./lib/schema.ts";
+export { apiKeys, unifiedWallets, type ApiKeyRow, type UnifiedWalletRow } from "./lib/schema.ts";

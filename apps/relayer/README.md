@@ -2,6 +2,8 @@
 
 Carries one Withdrawal from Base Sepolia, Arbitrum Sepolia and Arc testnet to Stellar testnet from the command line ([issue #8](https://github.com/ray-protocol/ray/issues/8), [issue #9](https://github.com/ray-protocol/ray/issues/9)). The Owner signs one Stellar transaction, and Ray's fee account pays every fee.
 
+The steps of a Withdrawal are core's withdrawal service (`@rayprotocol/core/withdrawals`). [`bin/withdraw.ts`](bin/withdraw.ts) composes it with the adapters for EVM chains (`@rayprotocol/evm`), Stellar RPC (`@rayprotocol/stellar`) and Circle's Iris (`@rayprotocol/circle`), reads the command line and saves the progress file ([ADR 0012](../../docs/adr/0012-apps-compose-core-and-adapters.md)).
+
 ```sh
 cd apps/relayer
 cp .env.example .env   # then fill it in, see below
@@ -20,7 +22,7 @@ vp run withdraw        # withdraws Unified Wallet 0's whole balance on every cha
 
 `bin/fund.sh [index]` is a wizard. It shows the Receiving address of Unified Wallet `index` (0 by default) and the relayer's EVM address. Then it opens each faucet that's still needed and waits until the funds arrive. It skips any chain that already holds enough.
 
-The script:
+The withdrawal service:
 
 1. reads the Receiving address's USDC balance on each chain and plans one Leg per chain holding at least 1 USDC. It checks that `RayFactory` has code on each chain, and that a G… or M… recipient has a USDC trustline;
 2. reads each chain's Fast Transfer fee from Iris and builds the unsigned `RayRouter.withdraw` transaction, with a 5-minute limit;

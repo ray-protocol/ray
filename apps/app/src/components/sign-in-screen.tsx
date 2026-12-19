@@ -6,8 +6,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { signIn } from "@/lib/session";
-import type { Session, SignInStep } from "@/lib/session";
+import { signInWithWallet } from "@/lib/session";
+import type { SignInServer, SignInStep } from "@/lib/session";
 
 type SignInState =
   | { readonly status: "idle" }
@@ -22,22 +22,25 @@ const STEP_LABEL: Readonly<Record<SignInStep, string>> = {
 
 const WALLETS = "Varial, xBull, LOBSTR, Hana, Albedo and Rabet";
 
-type SignInScreenProps = { readonly onSignedIn: (session: Session) => void };
+type SignInScreenProps = {
+  readonly server: SignInServer;
+  readonly onSignedIn: (owner: string) => void;
+};
 
-export function SignInScreen({ onSignedIn }: SignInScreenProps) {
+export function SignInScreen({ server, onSignedIn }: SignInScreenProps) {
   const [state, setState] = useState<SignInState>({ status: "idle" });
 
   const start = async () => {
-    const session = await signIn((step) => setState({ status: "busy", step }));
-    if (session.isErr()) {
+    const owner = await signInWithWallet(server, (step) => setState({ status: "busy", step }));
+    if (owner.isErr()) {
       setState(
-        session.error._tag === "WalletClosedError"
+        owner.error._tag === "WalletClosedError"
           ? { status: "idle" }
-          : { status: "failed", message: session.error.message },
+          : { status: "failed", message: owner.error.message },
       );
       return;
     }
-    onSignedIn(session.value);
+    onSignedIn(owner.value);
   };
 
   return (

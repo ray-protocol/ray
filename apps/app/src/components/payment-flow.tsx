@@ -1,4 +1,4 @@
-import { RAY_TESTNETS } from "@/lib/chains";
+import { EVM_TESTNETS } from "@rayprotocol/core/chains";
 
 const RECEIVING_ADDRESS = "0xe807138d58d3fdD0fF9Fab6bcf0751bB291878FB";
 
@@ -11,7 +11,7 @@ export function PaymentFlow() {
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1.2fr)] items-center sm:grid-cols-[minmax(0,1fr)_4rem_minmax(0,1.3fr)]">
         <ul className="flex flex-col gap-3">
-          {RAY_TESTNETS.map((chain) => (
+          {EVM_TESTNETS.map((chain) => (
             <li key={chain.chainId} className="flex flex-col border bg-background px-3 py-2">
               <span className="text-xs sm:text-sm">{chain.name}</span>
               <span className="font-mono text-[11px] text-muted-foreground tabular-nums">

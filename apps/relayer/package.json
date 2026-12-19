@@ -9,10 +9,11 @@
     "withdraw": "vpx bin/withdraw.ts"
   },
   "dependencies": {
+    "@rayprotocol/circle": "workspace:*",
     "@rayprotocol/core": "workspace:*",
-    "@stellar/stellar-sdk": "catalog:",
-    "better-result": "catalog:",
-    "viem": "catalog:"
+    "@rayprotocol/evm": "workspace:*",
+    "@rayprotocol/stellar": "workspace:*",
+    "better-result": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",

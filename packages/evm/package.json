@@ -1,0 +1,24 @@
+{
+  "name": "@rayprotocol/evm",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Ray's EVM adapters: x402 settlement and the relayer's calls on each chain, through viem",
+  "type": "module",
+  "exports": {
+    "./chain-client": "./chain-client.ts",
+    "./settlement": "./settlement.ts"
+  },
+  "dependencies": {
+    "@rayprotocol/core": "workspace:*",
+    "@x402/core": "catalog:",
+    "@x402/evm": "catalog:",
+    "better-result": "catalog:",
+    "viem": "catalog:"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  },
+  "engines": {
+    "node": ">=23.6"
+  }
+}

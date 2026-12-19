@@ -1,6 +1,7 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { SignInScreen } from "@/components/sign-in-screen";
-import { saveSession, savedSession } from "@/lib/session";
+import { getChallenge, getSignedInOwner, signIn } from "@/server/sign-in";
 
 type SignInSearch = { readonly redirect?: string };
 
@@ -8,11 +9,10 @@ const safeRedirect = (target: string | undefined): string =>
   target?.startsWith("/") === true && !target.startsWith("//") ? target : "/";
 
 export const Route = createFileRoute("/sign-in")({
-  ssr: false,
   validateSearch: (search: { readonly redirect?: unknown }): SignInSearch =>
     typeof search.redirect === "string" ? { redirect: search.redirect } : {},
-  beforeLoad: ({ search }) => {
-    if (savedSession() !== undefined) {
+  beforeLoad: async ({ search }) => {
+    if ((await getSignedInOwner()) !== null) {
       redirect({ href: safeRedirect(search.redirect), throw: true });
     }
   },
@@ -22,12 +22,15 @@ export const Route = createFileRoute("/sign-in")({
 function SignInPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
+  const challenge = useServerFn(getChallenge);
+  const exchange = useServerFn(signIn);
   return (
     <SignInScreen
-      onSignedIn={(session) => {
-        saveSession(session);
-        void navigate({ href: safeRedirect(search.redirect), replace: true });
+      server={{
+        challenge: (account) => challenge({ data: { account } }),
+        signIn: (transaction) => exchange({ data: { transaction } }),
       }}
+      onSignedIn={() => void navigate({ href: safeRedirect(search.redirect), replace: true })}
     />
   );
 }

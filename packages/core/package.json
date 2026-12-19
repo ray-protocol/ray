@@ -2,17 +2,27 @@
   "name": "@rayprotocol/core",
   "version": "0.0.0",
   "private": true,
-  "description": "What every part of Ray computes the same way: chains, Wallet IDs, Receiving addresses and Leg bodies",
+  "description": "Ray's business logic: chains, Wallet IDs, Owners, sign-in, payments and Withdrawals, and the ports its adapters implement",
   "type": "module",
   "exports": {
+    "./cctp": "./cctp.ts",
     "./chains": "./chains.ts",
     "./legs": "./legs.ts",
+    "./owners": "./owners.ts",
+    "./payments": "./payments.ts",
     "./ray-factory": "./ray-factory.ts",
-    "./wallets": "./wallets.ts"
+    "./sign-in": "./sign-in.ts",
+    "./wallets": "./wallets.ts",
+    "./withdrawals": "./withdrawals.ts"
   },
   "dependencies": {
+    "@rayprotocol/db": "workspace:*",
     "@scure/base": "catalog:",
     "@stellar/stellar-base": "catalog:",
+    "@x402/core": "catalog:",
+    "better-result": "catalog:",
+    "drizzle-orm": "catalog:",
+    "jose": "catalog:",
     "viem": "catalog:"
   },
   "devDependencies": {

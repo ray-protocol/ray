@@ -1,6 +1,4 @@
-import { createApp } from "./app.ts";
-import { rayFacilitator } from "./evm.ts";
+import { composeRay, evmSettlement } from "./ray.ts";
+import { createApp } from "./routes.ts";
 
-export { Owner } from "./owner.ts";
-
-export default createApp({ facilitatorFor: rayFacilitator, now: () => Date.now() });
+export default createApp(composeRay(evmSettlement));

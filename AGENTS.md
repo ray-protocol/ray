@@ -6,7 +6,7 @@ When speaking directly to a human (and, ideally, when composing text that a huma
 
 Every check that CI runs is in `.github/workflows/ci.yml`. `vp run ready` runs the TypeScript ones.
 
-`apps/` holds what Ray runs and `packages/` the code the apps share, as deep modules. Read `packages/README.md` before you add a package, or import a package's code from outside it.
+`apps/` holds what Ray runs, and `packages/` the layers the apps compose: `db` (tables), `core` (all business logic and its ports) and adapters (`evm`, `stellar`, `circle`). Apps never call each other and never call `fetch`. Read `packages/README.md` before you add logic, a package, or an import across packages.
 
 TypeScript follows the `functional-typescript` skill. `vp check` enforces most of its rules, set in the `lint` block of `vite.config.ts`. `/functional-typescript` sweeps a path into that style, and `/adopt-better-result` moves error handling onto `Result`.
 

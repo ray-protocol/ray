@@ -2,14 +2,12 @@ import { Link } from "@tanstack/react-router";
 import { ArrowUpRightIcon } from "lucide-react";
 import { CodeBlock } from "@/components/code-block";
 import { Copyable } from "@/components/copyable";
-import { LoadFailed } from "@/components/load-failed";
 import { PageHeader } from "@/components/page-header";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import type { UnifiedWallet } from "@/lib/api";
-import { RAY_TESTNETS } from "@/lib/chains";
+import type { UnifiedWallet } from "@rayprotocol/core/owners";
+import { EVM_TESTNETS, explorerAddress } from "@rayprotocol/core/chains";
 import { integrationSnippet } from "@/lib/snippet";
 import type { OwnerData } from "@/lib/use-owner-data";
 
@@ -52,10 +50,10 @@ function Detail({
           </CardHeader>
           <CardContent>
             <ul className="flex flex-col divide-y">
-              {RAY_TESTNETS.map((chain) => (
+              {EVM_TESTNETS.map((chain) => (
                 <li key={chain.chainId} className="py-1 first:pt-0 last:pb-0">
                   <a
-                    href={`${chain.explorer}${wallet.receivingAddress}`}
+                    href={explorerAddress(chain, wallet.receivingAddress)}
                     target="_blank"
                     rel="noreferrer"
                     className="group flex min-h-10 items-center justify-between gap-3 text-sm underline-offset-4 hover:underline"
@@ -103,18 +101,7 @@ function Detail({
 
 export function WalletDetail({ index, data }: WalletDetailProps) {
   const { wallets, apiKeys } = data;
-  if (wallets.status === "loading") {
-    return (
-      <div className="flex flex-col gap-6">
-        <Skeleton className="h-14 w-80" />
-        <Skeleton className="h-64" />
-      </div>
-    );
-  }
-  if (wallets.status === "failed") {
-    return <LoadFailed what="Unified Wallets" message={wallets.message} onRetry={data.reload} />;
-  }
-  const wallet = wallets.value.items.find((item) => item.index === index);
+  const wallet = wallets.items.find((item) => item.index === index);
   if (wallet === undefined) {
     return (
       <PageHeader
@@ -128,6 +115,6 @@ export function WalletDetail({ index, data }: WalletDetailProps) {
       />
     );
   }
-  const hasApiKey = apiKeys.status !== "ready" || apiKeys.value.items.length > 0;
+  const hasApiKey = apiKeys.items.length > 0;
   return <Detail wallet={wallet} hasApiKey={hasApiKey} />;
 }
