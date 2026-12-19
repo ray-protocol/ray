@@ -7,7 +7,9 @@ export function withdrawalRelay(relayerFor: RelayerFor) {
   return class WithdrawalRelay extends DurableObject<Env> {
     async start(id: string): Promise<void> {
       await this.ctx.storage.put("id", id);
-      await this.ctx.storage.setAlarm(Date.now());
+      if ((await this.ctx.storage.getAlarm()) === null) {
+        await this.ctx.storage.setAlarm(Date.now());
+      }
     }
 
     async alarm(): Promise<void> {

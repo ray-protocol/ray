@@ -14,7 +14,7 @@ export type Flow =
   | { readonly step: "signing"; readonly quote: QuoteView }
   | { readonly step: "tracking"; readonly id: string };
 
-export type QuoteRequest = {
+export type WithdrawRequest = {
   readonly index: number;
   readonly recipient: string;
   readonly legs: ReadonlyArray<LegRequest>;
@@ -22,10 +22,9 @@ export type QuoteRequest = {
 
 export type WithdrawFlow = {
   readonly flow: Flow;
-  readonly requestQuote: (request: QuoteRequest) => void;
+  readonly requestQuote: (request: WithdrawRequest) => void;
   readonly sign: (quote: QuoteView) => void;
-  readonly backToForm: () => void;
-  readonly startOver: () => void;
+  readonly reset: () => void;
 };
 
 const FORM: Flow = { step: "form", problem: undefined };
@@ -33,7 +32,7 @@ const FORM: Flow = { step: "form", problem: undefined };
 export function useWithdrawFlow(owner: string, onSubmitted: () => void): WithdrawFlow {
   const [flow, setFlow] = useState<Flow>(FORM);
 
-  const requestQuote = async ({ index, recipient, legs }: QuoteRequest) => {
+  const requestQuote = async ({ index, recipient, legs }: WithdrawRequest) => {
     setFlow({ step: "quoting" });
     const quoted = await relayer.quote({ owner, index, recipient, legs });
     if (quoted.isErr()) {
@@ -80,7 +79,6 @@ export function useWithdrawFlow(owner: string, onSubmitted: () => void): Withdra
     flow,
     requestQuote: (request) => void requestQuote(request),
     sign: (quote) => void sign(quote),
-    backToForm: () => setFlow(FORM),
-    startOver: () => setFlow(FORM),
+    reset: () => setFlow(FORM),
   };
 }

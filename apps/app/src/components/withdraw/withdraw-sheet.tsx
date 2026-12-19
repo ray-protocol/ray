@@ -41,7 +41,7 @@ import { useNowMs } from "@/lib/clock";
 import { relayer } from "@/lib/relayer";
 import { usePolled } from "@/lib/use-polled";
 import { useWithdrawFlow } from "@/lib/use-withdraw-flow";
-import type { QuoteRequest } from "@/lib/use-withdraw-flow";
+import type { WithdrawRequest } from "@/lib/use-withdraw-flow";
 import { formatUsdc } from "@/lib/usdc";
 import { EMPTY_AMOUNTS, legRequests, recipientOf } from "@/lib/withdraw-form";
 import type { Amounts, RecipientChoice, WithdrawFormError } from "@/lib/withdraw-form";
@@ -61,6 +61,10 @@ const balancesOf = (balances: ReadonlyArray<ChainBalance>): Balances =>
       balance.status === "read" ? [[balance.chain, BigInt(balance.balance)] as const] : [],
     ),
   );
+
+const WARNING_TITLE: Readonly<Record<QuoteView["warnings"][number]["kind"], string>> = {
+  noUsdcTrustline: "The recipient has no USDC trustline",
+};
 
 const plainDecimal = (units: bigint): string => usdcDecimal(units.toString()).replace(/\.?0+$/, "");
 
@@ -150,7 +154,7 @@ function FormStep({
   readonly index: number;
   readonly balances: Balances;
   readonly problem: string | undefined;
-  readonly onQuote: (request: QuoteRequest) => void;
+  readonly onQuote: (request: WithdrawRequest) => void;
 }) {
   const [amounts, setAmounts] = useState<Amounts>(() => wholeBalances(balances));
   const [recipient, setRecipient] = useState<RecipientChoice>({ kind: "owner" });
@@ -280,7 +284,7 @@ function ReviewStep({
         )}
         {quote.warnings.map((warning) => (
           <Alert key={warning.kind}>
-            <AlertTitle>The recipient has no USDC trustline</AlertTitle>
+            <AlertTitle>{WARNING_TITLE[warning.kind]}</AlertTitle>
             <AlertDescription>{warning.message}</AlertDescription>
           </Alert>
         ))}
@@ -382,10 +386,10 @@ type PanelProps = Omit<WithdrawSheetProps, "balances"> & {
 };
 
 function Panel({ owner, index, balances, onSubmitted }: PanelProps) {
-  const { flow, requestQuote, sign, backToForm, startOver } = useWithdrawFlow(owner, onSubmitted);
-  const [request, setRequest] = useState<QuoteRequest>();
+  const { flow, requestQuote, sign, reset } = useWithdrawFlow(owner, onSubmitted);
+  const [request, setRequest] = useState<WithdrawRequest>();
   const known = balancesOf(balances);
-  const quote = (next: QuoteRequest) => {
+  const quote = (next: WithdrawRequest) => {
     setRequest(next);
     requestQuote(next);
   };
@@ -424,12 +428,12 @@ function Panel({ owner, index, balances, onSubmitted }: PanelProps) {
           problem={flow.step === "review" ? flow.problem : undefined}
           signing={flow.step === "signing"}
           onSign={() => sign(flow.quote)}
-          onBack={backToForm}
+          onBack={reset}
           onRequote={() => request !== undefined && requestQuote(request)}
         />
       );
     case "tracking":
-      return <TrackingStep id={flow.id} onAgain={startOver} />;
+      return <TrackingStep id={flow.id} onAgain={reset} />;
     default: {
       const unreachable: never = flow;
       return unreachable;

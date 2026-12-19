@@ -123,7 +123,11 @@ const RETRYABLE_CAUSES: ReadonlySet<string> = new Set([
   "DeliveryRevertedError",
 ]);
 
-const TRANSIENT_STELLAR_STATUSES: ReadonlySet<string> = new Set(["ERROR", "TRY_AGAIN_LATER"]);
+const TRANSIENT_STELLAR_STATUSES: ReadonlySet<string> = new Set([
+  "ERROR",
+  "TRY_AGAIN_LATER",
+  "NOT_FOUND",
+]);
 
 const isRetryable = (cause: unknown): boolean =>
   typeof cause === "object" &&

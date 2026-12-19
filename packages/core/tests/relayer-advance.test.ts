@@ -201,6 +201,38 @@ describe("the Stellar transaction", () => {
     expect(second.view.status).toBe("Done");
   });
 
+  it("is looked up again when Stellar RPC hasn't seen it yet, and isn't called Failed", async () => {
+    const world = relayerWorld();
+    world.script.submitFailure = "not-found";
+    const { id } = await world.submitOne();
+
+    const first = (await world.relayer.advance(id)).unwrap();
+    world.script.submitFailure = "none";
+    const second = (await world.relayer.advance(id)).unwrap();
+
+    expect(first.view.status).toBe("In progress");
+    expect(first.view.note).toContain("hasn't seen the transaction yet");
+    expect(first.retryAfterMs).toBe(2000);
+    expect(second.view.status).toBe("Done");
+  });
+
+  it("keeps the saved progress when Iris doesn't answer after the transaction landed", async () => {
+    const world = relayerWorld();
+    world.script.irisFailures = 1;
+    const { id } = await world.submitOne();
+
+    const first = (await world.relayer.advance(id)).unwrap();
+    const sentAfterFirst = world.sent().filter(({ what }) => what === "submit");
+    const second = (await world.relayer.advance(id)).unwrap();
+
+    expect(first.view.status).toBe("In progress");
+    expect(first.view.withdraw.hash).toBe(id);
+    expect(first.retryAfterMs).toBe(2000);
+    expect(sentAfterFirst).toHaveLength(1);
+    expect(second.view.status).toBe("Done");
+    expect(world.sent().filter(({ what }) => what === "submit")).toHaveLength(1);
+  });
+
   it("ends the Withdrawal Failed when the transaction fails on Stellar, with nothing sent to any chain", async () => {
     const world = relayerWorld();
     world.script.submitFailure = "failed-on-chain";
@@ -218,6 +250,20 @@ describe("the Stellar transaction", () => {
 });
 
 describe("mint_and_forward on Stellar", () => {
+  it("is sent again when Stellar RPC hasn't seen it yet", async () => {
+    const world = relayerWorld();
+    world.script.mintFailures = 1;
+    world.script.mintStatus = "NOT_FOUND";
+    const { id } = await world.submitOne();
+
+    const first = (await world.relayer.advance(id)).unwrap();
+    const second = (await world.relayer.advance(id)).unwrap();
+
+    expect(first.view.status).toBe("In progress");
+    expect(first.retryAfterMs).toBe(2000);
+    expect(second.view.status).toBe("Done");
+  });
+
   it("is sent again when Stellar refuses it, for example because another Withdrawal used the sequence number", async () => {
     const world = relayerWorld();
     world.script.mintFailures = 1;

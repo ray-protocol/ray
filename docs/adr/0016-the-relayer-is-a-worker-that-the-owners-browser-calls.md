@@ -21,4 +21,8 @@ One Durable Object per Withdrawal carries it. `POST /withdrawals` starts the obj
 - A browser needs CORS to call the Relayer, so every answer allows any origin. No cookie or token crosses it.
 - A Durable Object run makes many subrequests (RPC calls and Iris polls). A Workers Free plan allows 50 per run, so the Relayer needs a paid plan.
 - The Relayer's fee account sends every `mint_and_forward`. Two Withdrawals in two isolates can use the same sequence number, and Stellar refuses one of them with `ERROR`. The Leg treats that as a retry.
-- A Withdrawal that Stellar refuses after Ray sent it (it failed on-chain, or its sequence number or time limit was no longer valid) ends Failed, and every Leg reads Failed with Stellar's message. Nothing moved.
+- A Withdrawal that Stellar refuses after Ray sent it (it failed on-chain, or its sequence number or time limit was no longer valid) ends Failed, and every Leg reads Failed with Stellar's message. Nothing moved. When Stellar RPC only hasn't seen the transaction yet (`NOT_FOUND`) or is busy (`TRY_AGAIN_LATER`), the Withdrawal stays In progress and Ray looks again.
+- A `mint_and_forward` whose answer never came back may have landed. Ray sends it again, and the second call fails because Circle already used the nonce. The Leg then stays Sending until Ray gives up, and its note says anyone can finish it. Ray doesn't yet look for the first mint.
+- After 20 runs with no progress the Withdrawal stays In progress, because the Leg's money is in flight, not lost. Its note says that Ray stopped.
+- A Durable Object has to be a class, so `functional/no-class` is off for `apps/relayer/src/relay.ts` and `index.ts`.
+- `GET /health` answers `{ "status": "ok" }`.

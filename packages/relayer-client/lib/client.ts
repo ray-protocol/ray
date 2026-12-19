@@ -21,8 +21,7 @@ export class RelayerUnreachableError extends TaggedError("RelayerUnreachableErro
   constructor(args: Readonly<{ url: string; cause: unknown }>) {
     super({
       ...args,
-      message:
-        "Ray’s Relayer didn’t answer. Check your connection and try again. Nothing was signed.",
+      message: "Ray’s Relayer didn’t answer. Check your connection and try again.",
     });
   }
 }

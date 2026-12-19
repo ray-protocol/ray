@@ -17,6 +17,12 @@ type AppEnv = { Bindings: Env; Variables: { relayer: RelayerService; schedule: S
 
 const MAX_BODY_BYTES = 64 * 1024;
 
+const requestBodyLimit = bodyLimit({
+  maxSize: MAX_BODY_BYTES,
+  onError: (c) =>
+    c.json({ error: { code: "TooLarge", message: "A request is at most 64 KiB." } }, 413),
+});
+
 const REFUSED: ReadonlySet<string> = new Set([
   "BadRequestError",
   "InvalidWalletError",
@@ -97,42 +103,26 @@ export function createApp(relayerFor: RelayerFor, scheduleFor: ScheduleFor): Hon
     .use(cors({ origin: "*", allowMethods: ["GET", "POST", "OPTIONS"], maxAge: 600 }))
     .get("/health", (c) => c.json({ status: "ok" }))
     .use(withRelayer)
-    .post(
-      "/quotes",
-      bodyLimit({
-        maxSize: MAX_BODY_BYTES,
-        onError: (c) =>
-          c.json({ error: { code: "TooLarge", message: "A request is at most 64 KiB." } }, 413),
-      }),
-      async (c) => {
-        const request = await parsedBody(c, parseQuoteRequest);
-        if (request.isErr()) {
-          return failed(c, request.error);
-        }
-        const quote = await c.var.relayer.quote(request.value);
-        return quote.isOk() ? c.json(quote.value) : failed(c, quote.error);
-      },
-    )
-    .post(
-      "/withdrawals",
-      bodyLimit({
-        maxSize: MAX_BODY_BYTES,
-        onError: (c) =>
-          c.json({ error: { code: "TooLarge", message: "A request is at most 64 KiB." } }, 413),
-      }),
-      async (c) => {
-        const transaction = await parsedBody(c, parseSubmitRequest);
-        if (transaction.isErr()) {
-          return failed(c, transaction.error);
-        }
-        const submitted = await c.var.relayer.submit(transaction.value);
-        if (submitted.isErr()) {
-          return failed(c, submitted.error);
-        }
-        await c.var.schedule(submitted.value.id);
-        return c.json(submitted.value, 202);
-      },
-    )
+    .post("/quotes", requestBodyLimit, async (c) => {
+      const request = await parsedBody(c, parseQuoteRequest);
+      if (request.isErr()) {
+        return failed(c, request.error);
+      }
+      const quote = await c.var.relayer.quote(request.value);
+      return quote.isOk() ? c.json(quote.value) : failed(c, quote.error);
+    })
+    .post("/withdrawals", requestBodyLimit, async (c) => {
+      const transaction = await parsedBody(c, parseSubmitRequest);
+      if (transaction.isErr()) {
+        return failed(c, transaction.error);
+      }
+      const submitted = await c.var.relayer.submit(transaction.value);
+      if (submitted.isErr()) {
+        return failed(c, submitted.error);
+      }
+      await c.var.schedule(submitted.value.id);
+      return c.json(submitted.value, 202);
+    })
     .get("/withdrawals/:id", async (c) => {
       const found = await c.var.relayer.status(c.req.param("id"));
       return found.isOk() ? c.json(found.value) : failed(c, found.error);

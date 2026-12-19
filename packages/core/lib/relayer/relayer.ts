@@ -49,12 +49,16 @@ const shape = (progress: SignedProgress | SubmittedProgress): string =>
 type CarryError =
   Awaited<ReturnType<WithdrawalService["carry"]>> extends Result<unknown, infer E> ? E : never;
 
+const UNSETTLED_STATUSES: ReadonlySet<string> = new Set(["TRY_AGAIN_LATER", "NOT_FOUND"]);
+
+const isUnsettled = (error: Readonly<CarryError>): boolean =>
+  error._tag === "StellarTransactionError" && UNSETTLED_STATUSES.has(error.status);
+
 const isTryAgain = (error: Readonly<CarryError>): boolean =>
-  NEXT_TRY_TAGS.has(error._tag) ||
-  (error._tag === "StellarTransactionError" && error.status === "TRY_AGAIN_LATER");
+  NEXT_TRY_TAGS.has(error._tag) || isUnsettled(error);
 
 const isRejectedByStellar = (error: Readonly<CarryError>): boolean =>
-  error._tag === "StellarTransactionError" && error.status !== "TRY_AGAIN_LATER";
+  error._tag === "StellarTransactionError" && !isUnsettled(error);
 const HISTORY_LENGTH = 20;
 
 export type RelayerServiceDeps = WithdrawalServiceDeps & { readonly db: Database };
@@ -242,7 +246,11 @@ export function createRelayerService(deps: RelayerServiceDeps) {
         return Result.ok({ view: withdrawalView(found), retryAfterMs: undefined });
       }
       let saving: Promise<Result<void, DatabaseError>> = Promise.resolve(Result.ok(undefined));
+      let latestSaved: SignedProgress | SubmittedProgress = progress;
       const saveProgress = (next: WithdrawalProgress) => {
+        if (next.stage !== "quoted") {
+          latestSaved = next;
+        }
         saving = saving.then((previous) =>
           previous.isErr()
             ? previous
@@ -266,7 +274,7 @@ export function createRelayerService(deps: RelayerServiceDeps) {
           retry: stuck.some(({ retryable }) => retryable),
         }),
         err: (error) => ({
-          progress,
+          progress: latestSaved,
           rejected: isRejectedByStellar(error) ? error.message : undefined,
           messages: [error.message],
           retry: isTryAgain(error),

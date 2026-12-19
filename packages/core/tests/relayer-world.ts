@@ -5,6 +5,7 @@ import { createRelayerService } from "../relayer.ts";
 import {
   DeliveryRevertedError,
   EvmRpcError,
+  IrisTimeoutError,
   NotAWithdrawalError,
   StellarTransactionError,
   TransactionXdrError,
@@ -48,7 +49,9 @@ export type Script = {
   outcomes: Partial<Record<EvmChainName, LegOutcome>>;
   deliveryReverts: Record<EvmChainName, number>;
   mintFailures: number;
-  submitFailure: "none" | "try-again-later" | "failed-on-chain";
+  mintStatus: string;
+  submitFailure: "none" | "try-again-later" | "not-found" | "failed-on-chain";
+  irisFailures: number;
   simulationFailure: boolean;
   nonceStaysUnused: boolean;
 };
@@ -76,7 +79,9 @@ export function relayerWorld() {
     deliveryReverts: { "base-sepolia": 0, "arbitrum-sepolia": 0, "arc-testnet": 0 },
     outcomes: {},
     mintFailures: 0,
+    mintStatus: "ERROR",
     submitFailure: "none",
+    irisFailures: 0,
     simulationFailure: false,
     nonceStaysUnused: false,
   };
@@ -199,6 +204,17 @@ export function relayerWorld() {
           ),
         );
       }
+      if (script.submitFailure === "not-found") {
+        return Promise.resolve(
+          Result.err(
+            new StellarTransactionError({
+              hash,
+              status: "NOT_FOUND",
+              message: "Stellar RPC hasn't seen the transaction yet",
+            }),
+          ),
+        );
+      }
       if (script.submitFailure === "failed-on-chain") {
         return Promise.resolve(
           Result.err(
@@ -220,7 +236,7 @@ export function relayerWorld() {
           Result.err(
             new StellarTransactionError({
               hash: "",
-              status: "ERROR",
+              status: script.mintStatus,
               message: "Stellar refused it with txBAD_SEQ",
             }),
           ),
@@ -235,8 +251,23 @@ export function relayerWorld() {
   const legMessages = attestedIn("threeLegs");
   const attestations: CctpAttestations = {
     fastTransferFeeBps: () => Promise.resolve(Result.ok(1.3)),
-    waitForAttestation: ({ sourceDomain }) =>
-      Promise.resolve(Result.ok(sourceDomain === 27 ? legMessages : attestedIn("baseBurn"))),
+    waitForAttestation: ({ sourceDomain, txHash }) => {
+      if (script.irisFailures > 0) {
+        script.irisFailures -= 1;
+        return Promise.resolve(
+          Result.err(
+            new IrisTimeoutError({
+              sourceDomain,
+              txHash,
+              timeoutMs: 45_000,
+              lastAnswer: "HTTP 404",
+              message: "Circle Iris didn't attest in time",
+            }),
+          ),
+        );
+      }
+      return Promise.resolve(Result.ok(sourceDomain === 27 ? legMessages : attestedIn("baseBurn")));
+    },
   };
 
   const relayer = createRelayerService({
