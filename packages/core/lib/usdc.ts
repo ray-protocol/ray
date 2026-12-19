@@ -15,3 +15,9 @@ export function parseUsdc(text: string): bigint | undefined {
     ? undefined
     : BigInt(whole) * UNIT + BigInt(fraction.padEnd(USDC_DECIMALS, "0"));
 }
+
+export function usdcTrimmed(units: string): string {
+  const [whole = "0", fraction = ""] = usdcDecimal(units).split(".");
+  const trimmed = fraction.replace(/0+$/, "").padEnd(2, "0");
+  return `${whole}.${trimmed}`;
+}

@@ -4,13 +4,13 @@ Ray's website, a TanStack Start app on a Cloudflare Worker. A Seller connects it
 
 The app composes core in [`src/server/ray.ts`](src/server/ray.ts) and calls it from server functions in `src/server` ([ADR 0012](../../docs/adr/0012-apps-compose-core-and-adapters.md)). It doesn't call the Facilitator: both Workers bind the same D1 database ([ADR 0014](../../docs/adr/0014-owners-live-in-one-d1-database.md)). The session is a one-hour token in an `HttpOnly` cookie, so the dashboard renders on the server ([ADR 0013](../../docs/adr/0013-the-app-signs-owners-in-with-a-cookie-session.md)).
 
-| Route                   | Page                                                                  |
-| ----------------------- | --------------------------------------------------------------------- |
-| `/sign-in`              | Connect a wallet and sign the challenge                               |
-| `/`                     | Overview                                                              |
-| `/wallets`              | The Owner's Unified Wallets and their balances                        |
-| `/wallets/$walletIndex` | One Unified Wallet, its payments, its withdrawals and the code for it |
-| `/api-keys`             | The Owner's API keys                                                  |
+| Route                   | Page                                                                                                   |
+| ----------------------- | ------------------------------------------------------------------------------------------------------ |
+| `/sign-in`              | Connect a wallet and sign the challenge                                                                |
+| `/`                     | Overview                                                                                               |
+| `/wallets`              | The Owner's Unified Wallets and their balances                                                         |
+| `/wallets/$walletIndex` | One Unified Wallet: its Payments and Withdrawals in two tabs (`?tab=withdrawals`), and the code for it |
+| `/api-keys`             | The Owner's API keys                                                                                   |
 
 The routes are files in `src/routes`. The build writes `src/routeTree.gen.ts` from them; commit it after you add or move a route. A visit to a dashboard page without a session goes to `/sign-in?redirect=…`.
 
@@ -36,5 +36,7 @@ vp run deploy
 | `VITE_RELAYER_URL`     | The Relayer's URL. The browser calls it to quote, send and follow a Withdrawal. Defaults to `http://localhost:8788` |
 
 A Unified Wallet's page has a Withdraw button. It opens a sheet where the Owner picks an amount per chain and a recipient, then sees the recipient, amounts and Circle fees before the wallet asks for one signature. Before the wallet is asked, the page checks that the Relayer's transaction pays the recipient, amounts and fees it shows (`checkQuote`). The Owner's browser calls the Relayer directly ([ADR 0016](../../docs/adr/0016-the-relayer-is-a-worker-that-the-owners-browser-calls.md)), and the page follows each Withdrawal until it is Done, Partly done or Failed.
+
+Chain and USDC logos are the issuers' own artwork in `src/assets/logos` (see `SOURCES.md` there).
 
 Components in `src/components/ui` come from the shadcn CLI (`components.json`, Base UI, the Lyra style), and the lint skips them. The app has no automated tests of its own. Core's tests cover sign-in, Unified Wallets, API keys, balances and payments.

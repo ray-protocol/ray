@@ -5,6 +5,7 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { useDashboard } from "@/components/shell/dashboard-context";
 import { Suspense, useState } from "react";
 import type { ReactNode } from "react";
+import { ChainName, UsdcIcon } from "@/components/brand/marks";
 import { ChainBalances, REFRESH_SECONDS, unreadNotice } from "@/components/chain-balances";
 import { CodeBlock } from "@/components/code-block";
 import { Copyable } from "@/components/copyable";
@@ -15,8 +16,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { WithdrawSheet } from "@/components/withdraw/withdraw-sheet";
 import { Withdrawals } from "@/components/withdraw/withdrawals";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Table,
   TableBody,
@@ -26,6 +29,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { integrationSnippet } from "@/lib/snippet";
+import { inProgress, useWithdrawals } from "@/lib/use-withdrawals";
+import type { Withdrawals as WithdrawalsState } from "@/lib/use-withdrawals";
+import { parseWalletTab } from "@/lib/wallet-tab";
+import type { WalletTab } from "@/lib/wallet-tab";
 import { useRefreshed } from "@/lib/use-refreshed";
 import type { Refreshed } from "@/lib/use-refreshed";
 import type { OwnerData } from "@/lib/use-owner-data";
@@ -46,6 +53,8 @@ type Shown = Refreshed<Wire<WalletActivity>> | undefined;
 
 type WalletDetailProps = {
   readonly index: number;
+  readonly tab: WalletTab;
+  readonly onTab: (tab: WalletTab) => void;
   readonly data: OwnerData;
   readonly activity: Promise<Wire<WalletActivity>>;
   readonly refresh: () => Promise<Wire<WalletActivity> | undefined>;
@@ -82,10 +91,13 @@ function Balance({ wallet, shown }: { readonly wallet: UnifiedWallet; readonly s
   return (
     <Card>
       <CardHeader>
-        <CardDescription className="truncate">
-          {read.length > 0 && unread.length > 0
-            ? `USDC balance without ${NAMES.format(unread.map((balance) => evmTestnet(balance.chain).name))}`
-            : "USDC balance"}
+        <CardDescription className="flex items-center gap-1.5 truncate">
+          <UsdcIcon />
+          <span className="truncate">
+            {read.length > 0 && unread.length > 0
+              ? `USDC balance without ${NAMES.format(unread.map((balance) => evmTestnet(balance.chain).name))}`
+              : "USDC balance"}
+          </span>
         </CardDescription>
         <CardTitle className="flex min-h-8 min-w-0 items-center font-mono text-2xl tabular-nums [overflow-wrap:anywhere]">
           {shown === undefined ? (
@@ -143,7 +155,6 @@ function PaymentHeader() {
 }
 
 function PaymentRow({ payment }: { readonly payment: ReceivedPayment }) {
-  const chain = evmTestnet(payment.chain).name;
   const sender = (
     <code className="font-mono text-[13px]" title={payment.sender}>
       {short(payment.sender)}
@@ -159,10 +170,12 @@ function PaymentRow({ payment }: { readonly payment: ReceivedPayment }) {
         >
           {PAID.format(payment.paidAt)}
         </time>
-        <span className="block sm:hidden">{chain}</span>
+        <ChainName chain={payment.chain} className="flex sm:hidden" />
         <span className="block sm:hidden">{sender}</span>
       </TableCell>
-      <TableCell className="hidden sm:table-cell">{chain}</TableCell>
+      <TableCell className="hidden sm:table-cell">
+        <ChainName chain={payment.chain} />
+      </TableCell>
       <TableCell className="hidden sm:table-cell">{sender}</TableCell>
       <TableCell className="pr-4 text-right whitespace-normal sm:pr-2 sm:whitespace-nowrap">
         <span className="block font-mono text-[13px] tabular-nums [overflow-wrap:anywhere]">
@@ -291,14 +304,19 @@ function Payments({ shown }: { readonly shown: Shown }) {
 function ActivityLayout({
   wallet,
   shown,
-  refreshKey,
+  withdrawals,
+  tab,
+  onTab,
   onSubmitted,
 }: {
   readonly wallet: UnifiedWallet;
   readonly shown: Shown;
-  readonly refreshKey: number;
+  readonly withdrawals: WithdrawalsState;
+  readonly tab: WalletTab;
+  readonly onTab: (tab: WalletTab) => void;
   readonly onSubmitted: () => void;
 }) {
+  const running = inProgress(withdrawals);
   const { owner } = useDashboard();
   const activity = shown?.value.ok === true ? shown.value.value : undefined;
   return (
@@ -330,18 +348,34 @@ function ActivityLayout({
         </Card>
         <Balance wallet={wallet} shown={shown} />
       </div>
-      <section aria-labelledby="payments-title" className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
-          <h2 id="payments-title" className="text-lg">
+      <Tabs value={tab} onValueChange={(next) => onTab(parseWalletTab(next))}>
+        <TabsList variant="line" className="h-10 w-full justify-start border-b p-0">
+          <TabsTrigger value="payments" className="h-10 flex-none px-3 text-sm">
             Payments
-          </h2>
-          <p className="max-w-2xl text-sm text-muted-foreground">
+          </TabsTrigger>
+          <TabsTrigger value="withdrawals" className="h-10 flex-none px-3 text-sm">
+            Withdrawals
+            {running === 0 ? null : (
+              <>
+                <Spinner />
+                <span className="sr-only">{running} in progress</span>
+              </>
+            )}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="payments" className="flex flex-col gap-4 pt-4 text-sm">
+          <p className="max-w-2xl text-muted-foreground">
             USDC transfers into the Receiving address, from any facilitator or wallet.
           </p>
-        </div>
-        <Payments shown={shown} />
-      </section>
-      <Withdrawals owner={owner} index={wallet.index} refreshKey={refreshKey} />
+          <Payments shown={shown} />
+        </TabsContent>
+        <TabsContent value="withdrawals" className="flex flex-col gap-4 pt-4 text-sm">
+          <p className="max-w-2xl text-muted-foreground">
+            USDC that left the Receiving address for Stellar, with each chain’s part.
+          </p>
+          <Withdrawals withdrawals={withdrawals} />
+        </TabsContent>
+      </Tabs>
     </>
   );
 }
@@ -351,14 +385,23 @@ function Detail({
   hasApiKey,
   activity,
   refresh,
+  tab,
+  onTab,
 }: {
   readonly wallet: UnifiedWallet;
   readonly hasApiKey: boolean;
   readonly activity: Promise<Wire<WalletActivity>>;
   readonly refresh: () => Promise<Wire<WalletActivity> | undefined>;
+  readonly tab: WalletTab;
+  readonly onTab: (tab: WalletTab) => void;
 }) {
+  const { owner } = useDashboard();
   const [refreshKey, setRefreshKey] = useState(0);
-  const submitted = () => setRefreshKey((key) => key + 1);
+  const withdrawals = useWithdrawals(owner, wallet.index, refreshKey);
+  const submitted = () => {
+    setRefreshKey((key) => key + 1);
+    onTab("withdrawals");
+  };
   return (
     <div className="flex flex-col gap-8">
       <Suspense
@@ -366,7 +409,9 @@ function Detail({
           <ActivityLayout
             wallet={wallet}
             shown={undefined}
-            refreshKey={refreshKey}
+            withdrawals={withdrawals}
+            tab={tab}
+            onTab={onTab}
             onSubmitted={submitted}
           />
         }
@@ -376,7 +421,9 @@ function Detail({
             <ActivityLayout
               wallet={wallet}
               shown={shown}
-              refreshKey={refreshKey}
+              withdrawals={withdrawals}
+              tab={tab}
+              onTab={onTab}
               onSubmitted={submitted}
             />
           )}
@@ -414,7 +461,7 @@ function Detail({
   );
 }
 
-export function WalletDetail({ index, data, activity, refresh }: WalletDetailProps) {
+export function WalletDetail({ index, tab, onTab, data, activity, refresh }: WalletDetailProps) {
   const { wallets, apiKeys } = data;
   const wallet = wallets.items.find((item) => item.index === index);
   if (wallet === undefined) {
@@ -437,6 +484,8 @@ export function WalletDetail({ index, data, activity, refresh }: WalletDetailPro
       hasApiKey={apiKeys.items.length > 0}
       activity={activity}
       refresh={refresh}
+      tab={tab}
+      onTab={onTab}
     />
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { parseUsdc, usdcDecimal } from "../usdc.ts";
+import { parseUsdc, usdcDecimal, usdcTrimmed } from "../usdc.ts";
 
 describe("parseUsdc", () => {
   it.each([
@@ -23,5 +23,18 @@ describe("parseUsdc", () => {
 
   it("is the inverse of usdcDecimal", () => {
     expect(parseUsdc(usdcDecimal("49123456"))).toBe(49_123_456n);
+  });
+});
+
+describe("usdcTrimmed", () => {
+  it.each([
+    ["0", "0.00"],
+    ["1000000", "1.00"],
+    ["3500000", "3.50"],
+    ["1", "0.000001"],
+    ["49123450", "49.12345"],
+    ["12000000000", "12000.00"],
+  ])("writes %s subunits as %s", (units, text) => {
+    expect(usdcTrimmed(units)).toBe(text);
   });
 });

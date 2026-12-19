@@ -1,49 +1,32 @@
 import type { WithdrawalView } from "@rayprotocol/core/relayer";
+import { UsdcIcon } from "@/components/brand/marks";
 import { WithdrawalDetails } from "@/components/withdraw/status";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
-import { relayer } from "@/lib/relayer";
-import { usePolled } from "@/lib/use-polled";
+import { IDLE_MS } from "@/lib/use-withdrawals";
+import type { Withdrawals as WithdrawalsState } from "@/lib/use-withdrawals";
 import { formatUsdc } from "@/lib/usdc";
 
 const STARTED = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
-const IN_PROGRESS_MS = 3000;
-const IDLE_MS = 30_000;
-
 const total = (withdrawal: WithdrawalView): string =>
   withdrawal.legs.reduce((sum, leg) => sum + BigInt(leg.amount), 0n).toString();
 
-const delayFor = (latest: ReadonlyArray<WithdrawalView> | undefined): number =>
-  latest?.some(({ status }) => status === "In progress") === true ? IN_PROGRESS_MS : IDLE_MS;
-
-export function Withdrawals({
-  owner,
-  index,
-  refreshKey,
-}: {
-  readonly owner: string;
-  readonly index: number;
-  readonly refreshKey: number;
-}) {
-  const polled = usePolled(
-    () => relayer.history(owner, index),
-    delayFor,
-    `${owner}-${index}-${refreshKey}`,
-  );
+export function Withdrawals({ withdrawals }: { readonly withdrawals: WithdrawalsState }) {
+  if (!withdrawals.loaded) {
+    return <Skeleton className="h-24 w-full" />;
+  }
+  if (withdrawals.value === undefined) {
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        {withdrawals.error} Ray asks again in {IDLE_MS / 1000} seconds.
+      </p>
+    );
+  }
   return (
-    <section aria-labelledby="withdrawals-title" className="flex flex-col gap-4">
-      <h2 id="withdrawals-title" className="text-lg">
-        Withdrawals
-      </h2>
-      {!polled.loaded ? (
-        <Skeleton className="h-24 w-full" />
-      ) : polled.value === undefined ? (
-        <p role="status" className="text-sm text-muted-foreground">
-          {polled.error} Ray asks again in {IDLE_MS / 1000} seconds.
-        </p>
-      ) : polled.value.length === 0 ? (
+    <div className="flex flex-col gap-3">
+      {withdrawals.value.length === 0 ? (
         <Empty className="border border-dashed">
           <EmptyHeader>
             <EmptyTitle>No withdrawals yet</EmptyTitle>
@@ -54,7 +37,7 @@ export function Withdrawals({
         </Empty>
       ) : (
         <ul className="flex flex-col gap-3">
-          {polled.value.map((withdrawal) => (
+          {withdrawals.value.map((withdrawal) => (
             <li key={withdrawal.id}>
               <Card>
                 <CardHeader>
@@ -66,8 +49,9 @@ export function Withdrawals({
                     >
                       {STARTED.format(withdrawal.createdAt)}
                     </time>
-                    <span className="font-mono tabular-nums">
-                      {formatUsdc(total(withdrawal))} USDC
+                    <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
+                      <UsdcIcon />
+                      {formatUsdc(total(withdrawal))}
                     </span>
                   </CardTitle>
                 </CardHeader>
@@ -79,11 +63,11 @@ export function Withdrawals({
           ))}
         </ul>
       )}
-      {polled.value !== undefined && polled.error !== undefined ? (
+      {withdrawals.error === undefined ? null : (
         <p role="status" className="text-xs text-muted-foreground">
           Ray couldn’t refresh this list. It tries again in {IDLE_MS / 1000} seconds.
         </p>
-      ) : null}
-    </section>
+      )}
+    </div>
   );
 }

@@ -1,4 +1,6 @@
 import type { LegView, TransactionLink, WithdrawalView } from "@rayprotocol/core/relayer";
+import type { ReactNode } from "react";
+import { ChainName, StellarIcon, UsdcIcon } from "@/components/brand/marks";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { formatUsdc } from "@/lib/usdc";
@@ -42,7 +44,7 @@ export function HashLink({
   label,
 }: {
   readonly link: TransactionLink;
-  readonly label: string;
+  readonly label: ReactNode;
 }) {
   return (
     <a
@@ -52,7 +54,7 @@ export function HashLink({
       title={link.hash}
       className="inline-flex min-h-8 items-center gap-1.5 underline decoration-muted-foreground/50 underline-offset-4 transition-colors duration-150 hover:decoration-foreground"
     >
-      <span>{label}</span>
+      <span className="inline-flex items-center gap-1.5">{label}</span>
       <code className="font-mono text-[13px] text-muted-foreground">{shortHash(link.hash)}</code>
       <span className="sr-only">, opens the block explorer</span>
     </a>
@@ -63,19 +65,30 @@ function Leg({ leg }: { readonly leg: LegView }) {
   return (
     <li className="flex flex-col gap-1 py-3">
       <div className="flex min-h-8 items-center justify-between gap-3">
-        <span className="min-w-0 font-medium">{leg.name}</span>
+        <ChainName chain={leg.chain} className="font-medium" />
         <span className="flex shrink-0 items-center gap-3">
-          <span className="font-mono tabular-nums">{formatUsdc(leg.amount)}</span>
+          <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
+            <UsdcIcon />
+            {formatUsdc(leg.amount)}
+          </span>
           <LegStatusBadge status={leg.status} />
         </span>
       </div>
       {leg.receiveMessage === undefined && leg.mintAndForward === undefined ? null : (
         <div className="flex flex-wrap gap-x-4 text-sm">
           {leg.receiveMessage === undefined ? null : (
-            <HashLink link={leg.receiveMessage} label={leg.name} />
+            <HashLink link={leg.receiveMessage} label="Delivery" />
           )}
           {leg.mintAndForward === undefined ? null : (
-            <HashLink link={leg.mintAndForward} label="Stellar" />
+            <HashLink
+              link={leg.mintAndForward}
+              label={
+                <>
+                  <StellarIcon />
+                  Mint on Stellar
+                </>
+              }
+            />
           )}
         </div>
       )}
@@ -92,7 +105,15 @@ export function WithdrawalDetails({ withdrawal }: { readonly withdrawal: Withdra
       <div className="flex flex-wrap items-center justify-between gap-x-4 border-b pb-2">
         <WithdrawalStatusBadge status={withdrawal.status} />
         <span className="text-sm">
-          <HashLink link={withdrawal.withdraw} label="Withdrawal on Stellar" />
+          <HashLink
+            link={withdrawal.withdraw}
+            label={
+              <>
+                <StellarIcon />
+                Withdrawal on Stellar
+              </>
+            }
+          />
         </span>
       </div>
       <ul className="flex flex-col divide-y">

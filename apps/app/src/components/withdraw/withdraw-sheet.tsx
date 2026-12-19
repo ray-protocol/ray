@@ -5,6 +5,7 @@ import type { QuoteView } from "@rayprotocol/core/relayer";
 import { MIN_LEG_AMOUNT } from "@rayprotocol/core/withdrawals";
 import { usdcDecimal } from "@rayprotocol/core/usdc";
 import { useState } from "react";
+import { ChainName, StellarIcon, UsdcIcon } from "@/components/brand/marks";
 import { WithdrawalDetails } from "@/components/withdraw/status";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -105,7 +106,9 @@ function ChainField({
       data-invalid={problem === undefined ? undefined : true}
       data-disabled={tooLow || undefined}
     >
-      <FieldLabel htmlFor={`amount-${chain}`}>{name}</FieldLabel>
+      <FieldLabel htmlFor={`amount-${chain}`}>
+        <ChainName chain={chain}>{name}</ChainName>
+      </FieldLabel>
       <InputGroup>
         <InputGroupInput
           id={`amount-${chain}`}
@@ -119,7 +122,10 @@ function ChainField({
           onChange={(event) => onChange(event.target.value)}
         />
         <InputGroupAddon align="inline-end">
-          <InputGroupText>USDC</InputGroupText>
+          <InputGroupText>
+            <UsdcIcon />
+            USDC
+          </InputGroupText>
           <InputGroupButton
             disabled={balance === undefined || tooLow}
             onClick={() => balance !== undefined && onChange(plainDecimal(balance))}
@@ -289,7 +295,10 @@ function ReviewStep({
           </Alert>
         ))}
         <dl className="flex flex-col gap-1">
-          <dt className="text-muted-foreground">Recipient</dt>
+          <dt className="inline-flex items-center gap-1.5 text-muted-foreground">
+            <StellarIcon />
+            Recipient on Stellar
+          </dt>
           <dd className="font-mono text-[13px] [overflow-wrap:anywhere]">{quote.recipient}</dd>
         </dl>
         <table className="w-full text-left">
@@ -311,7 +320,7 @@ function ReviewStep({
             {quote.legs.map((leg) => (
               <tr key={leg.chain}>
                 <th scope="row" className="min-h-9 py-2 font-normal">
-                  {leg.name}
+                  <ChainName chain={leg.chain} />
                 </th>
                 <td className="py-2 text-right font-mono tabular-nums">{formatUsdc(leg.amount)}</td>
                 <td className="py-2 text-right font-mono tabular-nums">{formatUsdc(leg.maxFee)}</td>
