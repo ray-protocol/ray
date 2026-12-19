@@ -33,4 +33,6 @@ A Seller's paid API and a Buyer, which together run day-1 check 4: a payment thr
    cd examples/buyer && vp run buy --chain arc-testnet
    ```
 
-The Buyer checks that the Receiving address has no code before it pays, and that its USDC balance rose by the price after the settlement. It stops at the first chain that fails.
+The Buyer checks that the Receiving address has no code before it pays, and that its USDC balance rose by the price after the settlement. It stops at the first chain that fails. `--allow-code` pays a Receiving address that a Withdrawal already deployed, and `--out` saves the payments to another file, relative to `examples/buyer`. `PRICE` in `paid-api/.env` changes the price of `/weather` from `$0.01`.
+
+To run these with a Withdrawal after them, in one command, see [Run Ray end to end](../README.md#run-ray-end-to-end).
