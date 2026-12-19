@@ -3,12 +3,15 @@ import { STELLAR_TESTNET } from "@rayprotocol/core/chains";
 import {
   AlreadyFeeBumpedError,
   FeeBumpError,
+  NotAWithdrawalError,
   StellarRpcError,
   StellarTransactionError,
   TransactionXdrError,
   WithdrawalArgumentError,
+  WithdrawalSimulationError,
 } from "@rayprotocol/core/withdrawals";
 import type {
+  InspectedWithdrawal,
   Landed,
   StellarClient,
   StellarLeg,
@@ -27,6 +30,7 @@ import {
   TransactionBuilder,
   nativeToScVal,
   rpc,
+  scValToNative,
   xdr,
 } from "@stellar/stellar-sdk";
 import { Result, TaggedError } from "better-result";
@@ -41,6 +45,7 @@ export type StellarRpc = Pick<
   | "prepareTransaction"
   | "sendTransaction"
   | "pollTransaction"
+  | "simulateTransaction"
 >;
 
 export class StellarKeyError extends TaggedError("StellarKeyError")<{
@@ -110,12 +115,150 @@ function legScVal({ domain, amount, maxFee }: StellarLeg): xdr.ScVal {
 function buildWithdrawal(
   server: StellarRpc,
   withdrawal: WithdrawCall,
+  expiresAt: number,
 ): Promise<Result<Transaction, StellarRpcError | WithdrawalArgumentError>> {
   return Result.gen(async function* () {
     const operation = yield* withdrawOperation(withdrawal);
-    const prepared = yield* Result.await(prepare(server, withdrawal.owner, operation));
+    const prepared = yield* Result.await(prepare(server, withdrawal.owner, operation, expiresAt));
     return Result.ok(prepared);
   });
+}
+
+const isLeg = (value: unknown): value is { amount: bigint; domain: number; max_fee: bigint } =>
+  typeof value === "object" &&
+  value !== null &&
+  "amount" in value &&
+  typeof value.amount === "bigint" &&
+  "domain" in value &&
+  typeof value.domain === "number" &&
+  "max_fee" in value &&
+  typeof value.max_fee === "bigint";
+
+const refused = (reason: string) => Result.err(new NotAWithdrawalError({ reason }));
+
+function parseSigned(
+  signedXdr: string,
+): Result<Transaction, TransactionXdrError | NotAWithdrawalError> {
+  return Result.try({
+    try: () => TransactionBuilder.fromXDR(signedXdr, STELLAR_TESTNET.networkPassphrase),
+    catch: (cause) =>
+      new TransactionXdrError({
+        message: `The signed transaction isn't valid Stellar testnet XDR: ${String(cause)}`,
+        cause,
+      }),
+  }).andThen((parsed) =>
+    "innerTransaction" in parsed
+      ? refused("this one is a fee-bump transaction")
+      : Result.ok(parsed),
+  );
+}
+
+function withdrawArguments(transaction: Transaction): Result<WithdrawCall, NotAWithdrawalError> {
+  const [operation, ...others] = transaction.operations;
+  if (operation === undefined || others.length > 0) {
+    return refused("it must hold exactly one operation");
+  }
+  if (operation.type !== "invokeHostFunction" || operation.source !== undefined) {
+    return refused("its operation isn't a contract call from the Owner");
+  }
+  const { func } = operation;
+  if (
+    func.type !== "hostFunctionTypeInvokeContract" ||
+    Address.fromScAddress(func.value.contractAddress).toString() !== STELLAR_TESTNET.rayRouter ||
+    func.value.functionName.toString() !== "withdraw"
+  ) {
+    return refused("this one doesn't call RayRouter.withdraw");
+  }
+  return withdrawCallFrom(func.value.args);
+}
+
+function withdrawCallFrom(
+  args: ReadonlyArray<xdr.ScVal>,
+): Result<WithdrawCall, NotAWithdrawalError> {
+  const [ownerArg, indexArg, recipientArg, legsArg, ...extra] = args;
+  if (
+    ownerArg === undefined ||
+    indexArg === undefined ||
+    recipientArg === undefined ||
+    legsArg === undefined ||
+    extra.length > 0
+  ) {
+    return refused("it doesn't have the four arguments RayRouter.withdraw takes");
+  }
+  const owner: unknown = scValToNative(ownerArg);
+  const index: unknown = scValToNative(indexArg);
+  const recipient: unknown = scValToNative(recipientArg);
+  const legs: unknown = scValToNative(legsArg);
+  if (
+    typeof owner !== "string" ||
+    typeof index !== "number" ||
+    typeof recipient !== "string" ||
+    !Array.isArray(legs) ||
+    !legs.every(isLeg)
+  ) {
+    return refused("its arguments aren't the ones RayRouter.withdraw takes");
+  }
+  return Result.ok({
+    owner,
+    index,
+    recipient,
+    legs: legs.map(({ amount, domain, max_fee: maxFee }) => ({ domain, amount, maxFee })),
+  });
+}
+
+const signedBy = (transaction: Transaction, account: string): boolean => {
+  const key = Keypair.fromPublicKey(account);
+  return transaction.signatures.some((signature) =>
+    key.verify(transaction.hash(), signature.signature),
+  );
+};
+
+export function inspectWithdrawal(
+  signedXdr: string,
+): Result<InspectedWithdrawal, TransactionXdrError | NotAWithdrawalError> {
+  return parseSigned(signedXdr).andThen((transaction) =>
+    withdrawArguments(transaction).andThen((call) => {
+      const maxTime = Number(transaction.timeBounds?.maxTime ?? 0);
+      if (transaction.source !== call.owner) {
+        return refused("the Owner must be the transaction's source account");
+      }
+      if (maxTime === 0) {
+        return refused("the transaction has no time limit");
+      }
+      if (!signedBy(transaction, call.owner)) {
+        return refused("the Owner didn't sign this transaction");
+      }
+      return Result.ok({
+        ...call,
+        expiresAt: maxTime,
+        hash: Buffer.from(transaction.hash()).toString("hex"),
+      });
+    }),
+  );
+}
+
+async function simulateWithdrawal(
+  server: StellarRpc,
+  signedXdr: string,
+): Promise<Result<void, StellarRpcError | WithdrawalSimulationError | TransactionXdrError>> {
+  const parsed = parseSigned(signedXdr).mapError((error) =>
+    error._tag === "NotAWithdrawalError"
+      ? new TransactionXdrError({ message: error.message, cause: error })
+      : error,
+  );
+  return parsed.andThenAsync(async (transaction) =>
+    (await call("simulateTransaction", () => server.simulateTransaction(transaction))).andThen(
+      (simulated) =>
+        rpc.Api.isSimulationError(simulated)
+          ? Result.err(
+              new WithdrawalSimulationError({
+                owner: transaction.source,
+                message: `RayRouter would refuse this withdrawal: ${simulated.error}`,
+              }),
+            )
+          : Result.ok(undefined),
+    ),
+  );
 }
 
 export function signTransaction(
@@ -285,16 +428,19 @@ function prepare(
   server: StellarRpc,
   source: string,
   operation: xdr.Operation,
+  expiresAt?: number,
 ): Promise<Result<Transaction, StellarRpcError>> {
   return Result.gen(async function* () {
     const account = yield* Result.await(call("getAccount", () => server.getAccount(source)));
-    const unsigned = new TransactionBuilder(account, {
+    const builder = new TransactionBuilder(account, {
       fee: BASE_FEE,
       networkPassphrase: STELLAR_TESTNET.networkPassphrase,
-    })
-      .addOperation(operation)
-      .setTimeout(QUOTE_SECONDS)
-      .build();
+    }).addOperation(operation);
+    const unsigned = (
+      expiresAt === undefined
+        ? builder.setTimeout(QUOTE_SECONDS)
+        : builder.setTimebounds(0, expiresAt)
+    ).build();
     const prepared = yield* Result.await(
       call("prepareTransaction", () => server.prepareTransaction(unsigned)),
     );
@@ -352,8 +498,10 @@ export function createStellarClient(
     };
     return {
       feeSource: feeSource.publicKey(),
-      buildWithdrawal: async (call) =>
-        (await buildWithdrawal(server, call)).map((transaction) => transaction.toXDR()),
+      buildWithdrawal: async (call, expiresAt) =>
+        (await buildWithdrawal(server, call, expiresAt)).map((transaction) => transaction.toXDR()),
+      inspectWithdrawal,
+      simulateWithdrawal: (signedXdr) => simulateWithdrawal(server, signedXdr),
       feeBump: (signedXdr) =>
         feeBump(signedXdr, feeSource).map((bumped) => ({
           xdr: bumped.toXDR(),

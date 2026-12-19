@@ -54,3 +54,18 @@ export const paymentScans = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.chain, table.receivingAddress] })],
 );
+
+export const withdrawals = sqliteTable(
+  "withdrawals",
+  {
+    id: text("id").primaryKey(),
+    owner: text("owner").notNull(),
+    walletIndex: integer("wallet_index").notNull(),
+    createdAt: integer("created_at").notNull(),
+    progress: text("progress").notNull(),
+    attempts: integer("attempts").notNull(),
+    stopped: text("stopped"),
+    rejected: text("rejected"),
+  },
+  (table) => [index("withdrawals_wallet").on(table.owner, table.walletIndex, table.createdAt)],
+);

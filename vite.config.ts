@@ -12,7 +12,7 @@ const READONLY_ALLOW = [
   {
     from: "package" as const,
     package: "@stellar/stellar-sdk",
-    name: ["Keypair", "Transaction", "FeeBumpTransaction", "Operation"],
+    name: ["Keypair", "Transaction", "FeeBumpTransaction", "Operation", "ScVal"],
   },
   {
     from: "package" as const,
@@ -31,6 +31,8 @@ const THROWS_UNTIL_RESULT_SLICE = ["packages/core/lib/legs.ts", "packages/core/l
 const TAKES_A_DATABASE = [
   "packages/core/lib/owners/owners.ts",
   "packages/core/lib/activity/activity.ts",
+  "packages/core/lib/relayer/relayer.ts",
+  "packages/core/lib/relayer/store.ts",
 ];
 
 const THROWS_AT_PUBLIC_API = ["packages/x402/lib/accepts.ts"];

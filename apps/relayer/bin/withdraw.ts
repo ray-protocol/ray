@@ -61,6 +61,7 @@ const chainClient = (chain: EvmChainName): EvmChainClient =>
   );
 
 const withdrawals = createWithdrawalService({
+  now: Date.now,
   chains: {
     "base-sepolia": chainClient("base-sepolia"),
     "arbitrum-sepolia": chainClient("arbitrum-sepolia"),
@@ -92,11 +93,12 @@ const outFile = resolve(import.meta.dirname, "..", args.out);
 const save = (progress: Parameters<typeof saveProgress>[1]) => saveProgress(outFile, progress);
 
 const describeLeg = (leg: LegQuote) => {
+  const { balance = leg.amount } = leg;
   const short =
-    BigInt(leg.amount) > BigInt(leg.balance)
-      ? `, holds only ${leg.balance}, so this Leg will fail and its money stays`
+    BigInt(leg.amount) > BigInt(balance)
+      ? `, holds only ${balance}, so this Leg will fail and its money stays`
       : "";
-  return `${evmTestnet(leg.chain).name.padEnd(17)} ${leg.amount} USDC subunits, max fee ${leg.maxFee} (${leg.feeBps} bps)${short}`;
+  return `${evmTestnet(leg.chain).name.padEnd(17)} ${leg.amount} USDC subunits, max fee ${leg.maxFee} (${leg.feeBps ?? "?"} bps)${short}`;
 };
 
 const resumed = unwrap(loadProgress(outFile, { owner: owner.publicKey, index }));
@@ -155,7 +157,9 @@ console.log(
 console.log(`Withdrawal        ${withdrawalStatus(landed.legs)}`);
 console.log(`Saved             ${outFile}`);
 if (stuck.length > 0) {
-  fail(`${stuck.join("\n  ")}\nRun again to carry on from ${outFile}.`);
+  fail(
+    `${stuck.map(({ message }) => message).join("\n  ")}\nRun again to carry on from ${outFile}.`,
+  );
 }
 if (withdrawal.ownerXlmBefore !== withdrawal.ownerXlmAfter) {
   fail("The Owner's XLM balance changed, so the Owner paid a fee.");

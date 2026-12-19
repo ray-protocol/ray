@@ -32,7 +32,6 @@ type Quote = {
 };
 
 export type SignedWithdrawal = {
-  readonly unsignedXdr: string;
   readonly signedXdr: string;
   readonly feeBumpXdr: string;
   readonly feeSource: string;
@@ -65,9 +64,15 @@ export const WITHDRAWAL_STAGES: ReadonlyArray<WithdrawalProgress["stage"]> = [
   "submitted",
 ];
 
+export type StuckLeg = {
+  readonly chain: EvmChainName;
+  readonly message: string;
+  readonly retryable: boolean;
+};
+
 export type Relayed = {
   readonly progress: SubmittedProgress;
-  readonly stuck: ReadonlyArray<string>;
+  readonly stuck: ReadonlyArray<StuckLeg>;
 };
 
 export type RunPorts = {
@@ -75,7 +80,10 @@ export type RunPorts = {
   readonly save: (progress: WithdrawalProgress) => void;
 };
 
+export const QUOTE_SECONDS = 300;
+
 export type WithdrawalServiceDeps = {
+  readonly now: () => number;
   readonly chains: Readonly<Record<EvmChainName, EvmChainClient>>;
   readonly stellar: StellarClient;
   readonly attestations: CctpAttestations;
@@ -102,9 +110,25 @@ export class NoRayFactoryError extends TaggedError("NoRayFactoryError")<{
 export class LegStoppedError extends TaggedError("LegStoppedError")<{
   chain: EvmChainName;
   resumeFrom: LegProgress;
+  retryable: boolean;
   message: string;
   cause: unknown;
 }> {}
+
+const RETRYABLE_CAUSES: ReadonlySet<string> = new Set([
+  "EvmRpcError",
+  "StellarRpcError",
+  "IrisRequestError",
+  "IrisTimeoutError",
+  "DeliveryRevertedError",
+]);
+
+const isRetryable = (cause: unknown): boolean =>
+  typeof cause === "object" &&
+  cause !== null &&
+  "_tag" in cause &&
+  typeof cause._tag === "string" &&
+  RETRYABLE_CAUSES.has(cause._tag);
 
 const sumOfBalances = (balances: ReadonlyArray<readonly [EvmChainName, bigint]>) => ({
   "base-sepolia": 0n,
@@ -134,8 +158,9 @@ function stopped(
   message: string,
   resumeFrom: LegProgress = leg,
   cause: unknown = undefined,
+  retryable: boolean = isRetryable(cause),
 ): LegStoppedError {
-  return new LegStoppedError({ chain: leg.chain, resumeFrom, message, cause });
+  return new LegStoppedError({ chain: leg.chain, resumeFrom, retryable, message, cause });
 }
 
 function stopsLeg(leg: LegProgress) {
@@ -146,6 +171,7 @@ function stopsLeg(leg: LegProgress) {
 export type WithdrawalService = ReturnType<typeof createWithdrawalService>;
 
 export function createWithdrawalService({
+  now,
   chains,
   stellar,
   attestations,
@@ -182,7 +208,19 @@ export function createWithdrawalService({
       });
     });
 
-  const quote = ({ owner, index, recipient, legs: requests }: WithdrawalRequest) =>
+  const lacksTrustline = (recipient: string) =>
+    Result.gen(async function* () {
+      if (
+        !StrKey.isValidEd25519PublicKey(recipient) &&
+        !StrKey.isValidMed25519PublicKey(recipient)
+      ) {
+        return Result.ok(false);
+      }
+      const trustline = yield* Result.await(stellar.usdcBalance(recipient));
+      return Result.ok(trustline === undefined);
+    });
+
+  const planQuote = ({ owner, index, recipient, legs: requests }: WithdrawalRequest) =>
     Result.gen(async function* () {
       const id = walletId(owner, index);
       const receiving = receivingAddress(id);
@@ -194,14 +232,9 @@ export function createWithdrawalService({
         ),
       );
       const planned = yield* planLegs(sumOfBalances(balances), requests);
-      if (StrKey.isValidEd25519PublicKey(recipient) || StrKey.isValidMed25519PublicKey(recipient)) {
-        const trustline = yield* Result.await(stellar.usdcBalance(recipient));
-        if (trustline === undefined) {
-          return Result.err(new NoTrustlineError({ recipient }));
-        }
-      }
+      const noTrustline = yield* Result.await(lacksTrustline(recipient));
       const legs = yield* Result.all(await Promise.all(planned.map(quoteLeg)));
-      return Result.ok<QuotedProgress>({
+      const progress: QuotedProgress = {
         stage: "quoted",
         owner,
         index,
@@ -209,14 +242,22 @@ export function createWithdrawalService({
         receivingAddress: receiving,
         recipient,
         legs,
-      });
+      };
+      return Result.ok({ progress, noTrustline });
     });
 
-  const signQuote = (progress: QuotedProgress, sign: TransactionSigner) =>
-    Result.gen(async function* () {
-      log("1. Build the unsigned RayRouter.withdraw transaction");
-      const unsignedXdr = yield* Result.await(
-        stellar.buildWithdrawal({
+  const quote = async (request: WithdrawalRequest) =>
+    (await planQuote(request)).andThen(({ progress, noTrustline }) =>
+      noTrustline
+        ? Result.err(new NoTrustlineError({ recipient: request.recipient }))
+        : Result.ok(progress),
+    );
+
+  const buildUnsigned = (progress: QuotedProgress) => {
+    const expiresAt = (Math.floor(now() / 1000) + QUOTE_SECONDS) * 1000;
+    return stellar
+      .buildWithdrawal(
+        {
           owner: progress.owner,
           index: progress.index,
           recipient: progress.recipient,
@@ -225,8 +266,16 @@ export function createWithdrawalService({
             amount: BigInt(leg.amount),
             maxFee: BigInt(leg.maxFee),
           })),
-        }),
-      );
+        },
+        expiresAt / 1000,
+      )
+      .then((built) => built.map((xdr) => ({ xdr, expiresAt })));
+  };
+
+  const signQuote = (progress: QuotedProgress, sign: TransactionSigner) =>
+    Result.gen(async function* () {
+      log("1. Build the unsigned RayRouter.withdraw transaction");
+      const { xdr: unsignedXdr } = yield* Result.await(buildUnsigned(progress));
       log(`   ${unsignedXdr}`);
       log(`2. The Owner ${progress.owner} signs it`);
       const signedXdr = yield* Result.await(Promise.resolve(sign(unsignedXdr)));
@@ -237,7 +286,6 @@ export function createWithdrawalService({
         ...progress,
         stage: "signed",
         withdrawal: {
-          unsignedXdr,
           signedXdr,
           feeBumpXdr: bumped.xdr,
           feeSource: stellar.feeSource,
@@ -296,7 +344,15 @@ export function createWithdrawalService({
     const say = (line: string) => log(`   [${label}] ${line}`);
     switch (leg.stage) {
       case "sending":
-        return Result.err(stopped(leg, `${label}: Iris hasn't attested this Leg's message yet`));
+        return Result.err(
+          stopped(
+            leg,
+            `${label}: Iris hasn't attested this Leg's message yet`,
+            leg,
+            undefined,
+            true,
+          ),
+        );
       case "attested": {
         say(`receiveMessage for nonce ${leg.message.header.nonce} from ${evm.relayer}`);
         const delivered = await evm.isDelivered(leg.message);
@@ -412,14 +468,15 @@ export function createWithdrawalService({
     run: Pick<Quote, "receivingAddress" | "recipient">,
     leg: LegProgress,
     update: (leg: LegProgress) => void,
-  ): Promise<string | undefined> => {
+  ): Promise<StuckLeg | undefined> => {
     if (legStatus(leg) !== "Sending") {
       return undefined;
     }
     const next = await advanceLeg(run, leg);
     if (next.isErr()) {
       update(next.error.resumeFrom);
-      return next.error.message;
+      const { chain, message, retryable } = next.error;
+      return { chain, message, retryable };
     }
     update(next.value);
     return relayLeg(run, next.value, update);
@@ -437,17 +494,13 @@ export function createWithdrawalService({
     );
     return {
       progress: latest,
-      stuck: stuck.flatMap((message) => (message === undefined ? [] : [message])),
+      stuck: stuck.flatMap((leg) => (leg === undefined ? [] : [leg])),
     };
   };
 
-  const run = (progress: WithdrawalProgress, { sign, save }: RunPorts) =>
+  const carry = (progress: SignedProgress | SubmittedProgress, save: RunPorts["save"]) =>
     Result.gen(async function* () {
-      let current = progress;
-      if (current.stage === "quoted") {
-        current = yield* Result.await(signQuote(current, sign));
-        save(current);
-      }
+      let current: SignedProgress | SubmittedProgress = progress;
       if (current.stage === "signed") {
         current = yield* Result.await(submitSigned(current));
         save(current);
@@ -459,5 +512,15 @@ export function createWithdrawalService({
       return Result.ok(await relay(current, save));
     });
 
-  return { quote, run };
+  const run = (progress: WithdrawalProgress, { sign, save }: RunPorts) =>
+    Result.gen(async function* () {
+      const signed =
+        progress.stage === "quoted" ? yield* Result.await(signQuote(progress, sign)) : progress;
+      if (signed !== progress) {
+        save(signed);
+      }
+      return Result.ok(yield* Result.await(carry(signed, save)));
+    });
+
+  return { quote, planQuote, buildUnsigned, run, carry, submitSigned };
 }

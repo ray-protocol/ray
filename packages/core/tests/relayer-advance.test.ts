@@ -1,0 +1,216 @@
+import { describe, expect, it } from "vite-plus/test";
+import { OWNER, relayerWorld } from "./relayer-world.ts";
+
+const FAILED_LEG = { status: "failed", amount: 49_000_000n, balance: 1n } as const;
+
+describe("carrying a Withdrawal", () => {
+  it("delivers each Leg and ends Done, with the hashes on Stellar and on the EVM chain", async () => {
+    const world = relayerWorld();
+    const { id } = await world.submitOne();
+
+    const advanced = (await world.relayer.advance(id)).unwrap();
+
+    expect(advanced.retryAfterMs).toBeUndefined();
+    expect(advanced.view).toMatchObject({
+      status: "Done",
+      withdraw: {
+        hash: "bumped-1",
+        url: "https://stellar.expert/explorer/testnet/tx/bumped-1",
+      },
+      legs: [
+        {
+          chain: "base-sepolia",
+          status: "Arrived",
+          receiveMessage: {
+            hash: `0x${"de".repeat(32)}`,
+            url: `https://sepolia.basescan.org/tx/0x${"de".repeat(32)}`,
+          },
+          mintAndForward: {
+            hash: "mint-hash",
+            url: "https://stellar.expert/explorer/testnet/tx/mint-hash",
+          },
+          failure: undefined,
+        },
+      ],
+    });
+    expect((await world.relayer.status(id)).unwrap()).toEqual(advanced.view);
+    expect(world.sent().map(({ what }) => what)).toEqual([
+      "submit",
+      "receiveMessage",
+      "mint_and_forward",
+    ]);
+  });
+
+  it("reads Partly done when one Leg fails and another arrives, and says nothing moved on the failed one", async () => {
+    const world = relayerWorld();
+    world.script.balances["arc-testnet"] = 3_000_000n;
+    world.script.outcomes["arc-testnet"] = { ...FAILED_LEG, amount: 3_000_000n };
+    const { id } = await world.submitOne();
+
+    const { view } = (await world.relayer.advance(id)).unwrap();
+
+    expect(view.status).toBe("Partly done");
+    expect(view.legs.map(({ chain, status }) => [chain, status])).toEqual([
+      ["base-sepolia", "Arrived"],
+      ["arc-testnet", "Failed"],
+    ]);
+    expect(view.legs[1]?.failure).toContain("Nothing moved");
+    expect(view.legs[1]?.mintAndForward).toBeUndefined();
+  });
+
+  it("reads Failed when every Leg fails", async () => {
+    const world = relayerWorld();
+    world.script.outcomes["base-sepolia"] = FAILED_LEG;
+    const { id } = await world.submitOne();
+
+    const { view, retryAfterMs } = (await world.relayer.advance(id)).unwrap();
+
+    expect(view.status).toBe("Failed");
+    expect(retryAfterMs).toBeUndefined();
+    expect(world.sent().map(({ what }) => what)).toEqual(["submit", "receiveMessage"]);
+  });
+
+  it("does nothing more for a Withdrawal that has ended", async () => {
+    const world = relayerWorld();
+    const { id } = await world.submitOne();
+    await world.relayer.advance(id);
+    const sentBefore = world.sent().length;
+
+    const again = (await world.relayer.advance(id)).unwrap();
+
+    expect(again.view.status).toBe("Done");
+    expect(again.retryAfterMs).toBeUndefined();
+    expect(world.sent()).toHaveLength(sentBefore);
+  });
+
+  it("knows no Withdrawal it didn't save", async () => {
+    const advanced = await relayerWorld().relayer.advance("bumped-404");
+
+    expect(advanced.isErr() && advanced.error._tag).toBe("WithdrawalNotFoundError");
+  });
+});
+
+describe("a delivery that was dropped", () => {
+  it("stays In progress, asks to be run again, and finishes Done on the next run", async () => {
+    const world = relayerWorld();
+    world.script.deliveryFailures["base-sepolia"] = 1;
+    const { id } = await world.submitOne();
+
+    const first = (await world.relayer.advance(id)).unwrap();
+    const second = (await world.relayer.advance(id)).unwrap();
+
+    expect(first.view.status).toBe("In progress");
+    expect(first.view.legs[0]?.status).toBe("Sending");
+    expect(first.view.note).toContain("the RPC dropped the transaction");
+    expect(first.retryAfterMs).toBe(2000);
+    expect(second.view.status).toBe("Done");
+    expect(second.view.note).toBeUndefined();
+    expect(second.retryAfterMs).toBeUndefined();
+    expect(world.sent().map(({ what }) => what)).toEqual([
+      "submit",
+      "receiveMessage",
+      "receiveMessage",
+      "mint_and_forward",
+    ]);
+  });
+
+  it("lets the other Legs arrive while one waits, then finishes the one that waited", async () => {
+    const world = relayerWorld();
+    world.script.balances["arc-testnet"] = 3_000_000n;
+    world.script.deliveryFailures["arc-testnet"] = 1;
+    const { id } = await world.submitOne();
+
+    const first = (await world.relayer.advance(id)).unwrap();
+    const second = (await world.relayer.advance(id)).unwrap();
+
+    expect(first.view.status).toBe("In progress");
+    expect(first.view.legs.map(({ status }) => status)).toEqual(["Arrived", "Sending"]);
+    expect(second.view.status).toBe("Done");
+  });
+
+  it("sends the message again when its delivery transaction reverted", async () => {
+    const world = relayerWorld();
+    world.script.deliveryReverts["base-sepolia"] = 1;
+    const { id } = await world.submitOne();
+
+    const first = (await world.relayer.advance(id)).unwrap();
+    const second = (await world.relayer.advance(id)).unwrap();
+
+    expect(first.retryAfterMs).toBe(2000);
+    expect(second.view.status).toBe("Done");
+    expect(world.sent().filter(({ what }) => what === "receiveMessage")).toHaveLength(2);
+  });
+
+  it("waits longer after each run that made no progress, up to a minute", async () => {
+    const world = relayerWorld();
+    world.script.deliveryFailures["base-sepolia"] = 1000;
+    const { id } = await world.submitOne();
+
+    const delays: Array<number | undefined> = [];
+    for (let run = 0; run < 8; run += 1) {
+      delays.push((await world.relayer.advance(id)).unwrap().retryAfterMs);
+    }
+
+    expect(delays).toEqual([2000, 2000, 4000, 8000, 16_000, 32_000, 60_000, 60_000]);
+  });
+
+  it("stops after 20 runs with no progress, and says so", async () => {
+    const world = relayerWorld();
+    world.script.deliveryFailures["base-sepolia"] = 1000;
+    const { id } = await world.submitOne();
+
+    const runs: Array<{ retryAfterMs: number | undefined; note: string | undefined }> = [];
+    do {
+      const { retryAfterMs, view } = (await world.relayer.advance(id)).unwrap();
+      runs.push({ retryAfterMs, note: view.note });
+    } while (runs.at(-1)?.retryAfterMs !== undefined && runs.length < 50);
+
+    expect(runs).toHaveLength(21);
+    expect(runs.at(-1)?.note).toContain("Ray stopped trying");
+    expect((await world.relayer.status(id)).unwrap().status).toBe("In progress");
+  });
+
+  it("doesn't retry what would fail again, such as a Leg that failed while its message isn't marked used", async () => {
+    const world = relayerWorld();
+    world.script.outcomes["base-sepolia"] = FAILED_LEG;
+    world.script.nonceStaysUnused = true;
+    const { id } = await world.submitOne();
+
+    const { view, retryAfterMs } = (await world.relayer.advance(id)).unwrap();
+
+    expect(retryAfterMs).toBeUndefined();
+    expect(view.status).toBe("In progress");
+    expect(view.note).toContain("isn't marked as used");
+  });
+});
+
+describe("the Stellar transaction", () => {
+  it("is sent again later when Stellar is busy", async () => {
+    const world = relayerWorld();
+    world.script.submitFailure = "try-again-later";
+    const { id } = await world.submitOne();
+
+    const first = (await world.relayer.advance(id)).unwrap();
+    world.script.submitFailure = "none";
+    const second = (await world.relayer.advance(id)).unwrap();
+
+    expect(first.view.status).toBe("In progress");
+    expect(first.retryAfterMs).toBe(2000);
+    expect(second.view.status).toBe("Done");
+  });
+
+  it("ends the Withdrawal Failed when the transaction fails on Stellar, with nothing sent to any chain", async () => {
+    const world = relayerWorld();
+    world.script.submitFailure = "failed-on-chain";
+    const { id } = await world.submitOne();
+
+    const { view, retryAfterMs } = (await world.relayer.advance(id)).unwrap();
+
+    expect(view.status).toBe("Failed");
+    expect(view.note).toContain("RayRouter panicked");
+    expect(view.legs.map(({ status }) => status)).toEqual(["Failed"]);
+    expect(retryAfterMs).toBeUndefined();
+    expect(world.sent().map(({ what }) => what)).toEqual(["submit"]);
+    expect((await world.relayer.history(OWNER, 0)).unwrap()[0]?.status).toBe("Failed");
+  });
+});

@@ -12,6 +12,7 @@
     "./owners": "./owners.ts",
     "./payments": "./payments.ts",
     "./ray-factory": "./ray-factory.ts",
+    "./relayer": "./relayer.ts",
     "./sign-in": "./sign-in.ts",
     "./usdc": "./usdc.ts",
     "./wallets": "./wallets.ts",

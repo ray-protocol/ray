@@ -58,6 +58,11 @@ export type WithdrawCall = {
   readonly legs: ReadonlyArray<StellarLeg>;
 };
 
+export type InspectedWithdrawal = WithdrawCall & {
+  readonly expiresAt: number;
+  readonly hash: string;
+};
+
 export type Landed = { readonly hash: string; readonly ledger: number };
 
 export type FeeBumped = { readonly xdr: string; readonly hash: string };
@@ -97,13 +102,37 @@ export class FeeBumpError extends TaggedError("FeeBumpError")<{
   cause: unknown;
 }> {}
 
+export class NotAWithdrawalError extends TaggedError("NotAWithdrawalError")<{
+  reason: string;
+  message: string;
+}> {
+  constructor(args: Readonly<{ reason: string }>) {
+    super({
+      ...args,
+      message: `Ray only sends an Owner's signed RayRouter.withdraw call, and ${args.reason}.`,
+    });
+  }
+}
+
+export class WithdrawalSimulationError extends TaggedError("WithdrawalSimulationError")<{
+  owner: string;
+  message: string;
+}> {}
+
 export type StellarError = StellarRpcError | StellarTransactionError;
 
 export type StellarClient = {
   readonly feeSource: string;
   readonly buildWithdrawal: (
     call: WithdrawCall,
+    expiresAt: number,
   ) => Promise<Result<string, StellarRpcError | WithdrawalArgumentError>>;
+  readonly inspectWithdrawal: (
+    signedXdr: string,
+  ) => Result<InspectedWithdrawal, TransactionXdrError | NotAWithdrawalError>;
+  readonly simulateWithdrawal: (
+    signedXdr: string,
+  ) => Promise<Result<void, StellarRpcError | WithdrawalSimulationError | TransactionXdrError>>;
   readonly feeBump: (
     signedXdr: string,
   ) => Result<FeeBumped, TransactionXdrError | AlreadyFeeBumpedError | FeeBumpError>;

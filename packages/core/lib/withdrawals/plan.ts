@@ -21,8 +21,8 @@ export type LegQuote = {
   readonly domain: number;
   readonly amount: string;
   readonly maxFee: string;
-  readonly feeBps: number;
-  readonly balance: string;
+  readonly feeBps?: number;
+  readonly balance?: string;
 };
 
 export type Delivery = { readonly hash: Hex; readonly relayer: Address };
@@ -137,10 +137,7 @@ export function legStatus({ stage }: Pick<LegProgress, "stage">): LegStatus {
   }
 }
 
-export function withdrawalStatus(
-  legs: ReadonlyArray<Pick<LegProgress, "stage">>,
-): WithdrawalStatus {
-  const statuses = legs.map(legStatus);
+export function withdrawalStatusOf(statuses: ReadonlyArray<LegStatus>): WithdrawalStatus {
   if (statuses.includes("Sending")) {
     return "In progress";
   }
@@ -148,4 +145,10 @@ export function withdrawalStatus(
     return "Done";
   }
   return statuses.every((status) => status === "Failed") ? "Failed" : "Partly done";
+}
+
+export function withdrawalStatus(
+  legs: ReadonlyArray<Pick<LegProgress, "stage">>,
+): WithdrawalStatus {
+  return withdrawalStatusOf(legs.map(legStatus));
 }
