@@ -9,7 +9,9 @@ The app composes core in [`src/server/ray.ts`](src/server/ray.ts) and calls it f
 | `/sign-in`              | Connect a wallet and sign the challenge                                                                |
 | `/`                     | Overview                                                                                               |
 | `/wallets`              | The Owner's Unified Wallets and their balances                                                         |
-| `/wallets/$walletIndex` | One Unified Wallet: its Payments and Withdrawals in two tabs (`?tab=withdrawals`), and the code for it |
+| `/wallets/$walletIndex` | One Unified Wallet: its Wallet ID, balance, payments and the code for it                               |
+| `/payments`             | Payments of every Unified Wallet, filtered by wallet and chain (`?wallet=1&chain=arc-testnet`)         |
+| `/withdraw`             | Withdraw from one Unified Wallet (`?wallet=1`): the form, its balances and its withdrawals on one page |
 | `/api-keys`             | The Owner's API keys                                                                                   |
 
 The routes are files in `src/routes`. The build writes `src/routeTree.gen.ts` from them; commit it after you add or move a route. A visit to a dashboard page without a session goes to `/sign-in?redirect=…`.
@@ -35,7 +37,7 @@ vp run deploy
 | `VITE_FACILITATOR_URL` | The Facilitator's URL that the code for an x402 server shows. Defaults to `http://localhost:8787`                   |
 | `VITE_RELAYER_URL`     | The Relayer's URL. The browser calls it to quote, send and follow a Withdrawal. Defaults to `http://localhost:8788` |
 
-A Unified Wallet's page has a Withdraw button. It opens a sheet where the Owner picks an amount per chain and a recipient, then sees the recipient, amounts and Circle fees before the wallet asks for one signature. Before the wallet is asked, the page checks that the Relayer's transaction pays the recipient, amounts and fees it shows (`checkQuote`). The Owner's browser calls the Relayer directly ([ADR 0016](../../docs/adr/0016-the-relayer-is-a-worker-that-the-owners-browser-calls.md)), and the page follows each Withdrawal until it is Done, Partly done or Failed.
+The Withdraw page picks a Unified Wallet, then lets the Owner choose an amount per chain and a recipient. It shows the recipient, amounts and Circle fees before the wallet asks for one signature. Before the wallet is asked, the page checks that the Relayer's transaction pays the recipient, amounts and fees it shows (`checkQuote`). The Owner's browser calls the Relayer directly ([ADR 0016](../../docs/adr/0016-the-relayer-is-a-worker-that-the-owners-browser-calls.md)), and the page follows each Withdrawal until it is Done, Partly done or Failed. The Payments page merges every wallet's payments (`combinePayments` in core), newest first.
 
 Chain and USDC logos are the issuers' own artwork in `src/assets/logos` (see `SOURCES.md` there).
 

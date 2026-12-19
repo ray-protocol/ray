@@ -14,6 +14,13 @@ export type WalletBalances = {
 
 export type OwnerBalances = { readonly wallets: ReadonlyArray<WalletBalances> };
 
+export type WalletWithActivity = {
+  readonly index: number;
+  readonly activity: WalletActivity;
+};
+
+export type OwnerActivity = { readonly wallets: ReadonlyArray<WalletWithActivity> };
+
 const walletIndex = (input: unknown): number | undefined =>
   typeof input === "object" && input !== null && "index" in input && Number.isInteger(input.index)
     ? Number(input.index)
@@ -65,3 +72,24 @@ export const getWalletActivity = createServerFn({ method: "GET" })
       ),
     );
   });
+
+export const getOwnerActivity = createServerFn({ method: "GET" }).handler(
+  async (): Promise<Wire<OwnerActivity>> => {
+    const owner = await requireOwner();
+    const { owners, activity } = ray();
+    const wallets = await owners.unifiedWallets(owner);
+    return toWire(
+      await wallets.andThenAsync(async ({ items }) =>
+        Result.all(
+          await Promise.all(
+            items.map(async (wallet) =>
+              (await activity.activity(wallet.receivingAddress)).map(
+                (read): WalletWithActivity => ({ index: wallet.index, activity: read }),
+              ),
+            ),
+          ),
+        ).map((read): OwnerActivity => ({ wallets: read })),
+      ),
+    );
+  },
+);

@@ -33,6 +33,10 @@ function crumbsOf(view: View): ReadonlyArray<Crumb> {
       return [{ label: "Unified Wallets" }];
     case "wallet":
       return [{ label: "Unified Wallets", to: "/wallets" }, { label: `Wallet ${view.index}` }];
+    case "payments":
+      return [{ label: "Payments" }];
+    case "withdraw":
+      return [{ label: "Withdraw" }];
     case "api-keys":
       return [{ label: "API keys" }];
     default: {

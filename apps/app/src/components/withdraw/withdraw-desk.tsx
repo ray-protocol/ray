@@ -26,15 +26,6 @@ import {
   InputGroupText,
 } from "@/components/ui/input-group";
 import { Input } from "@/components/ui/input";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -49,7 +40,7 @@ import type { Amounts, RecipientChoice, WithdrawFormError } from "@/lib/withdraw
 
 type Balances = Readonly<Partial<Record<EvmChainName, bigint>>>;
 
-type WithdrawSheetProps = {
+type WithdrawDeskProps = {
   readonly owner: string;
   readonly index: number;
   readonly balances: ReadonlyArray<ChainBalance> | undefined;
@@ -183,7 +174,7 @@ function FormStep({
 
   return (
     <>
-      <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-4">
+      <div className="flex flex-col gap-6">
         {problem === undefined ? null : (
           <Alert variant="destructive">
             <AlertTitle>Ray couldn’t make a quote</AlertTitle>
@@ -250,9 +241,9 @@ function FormStep({
           </FieldSet>
         </FieldGroup>
       </div>
-      <SheetFooter>
+      <div className="flex flex-col gap-2">
         <Button onClick={review}>Review withdrawal</Button>
-      </SheetFooter>
+      </div>
     </>
   );
 }
@@ -281,7 +272,7 @@ function ReviewStep({
   const total = sum(quote.legs.map((leg) => leg.amount));
   return (
     <>
-      <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-4">
+      <div className="flex flex-col gap-6">
         {problem === undefined ? null : (
           <Alert variant="destructive">
             <AlertTitle>Nothing was sent</AlertTitle>
@@ -344,7 +335,7 @@ function ReviewStep({
           the Stellar fee. Circle takes its fee from each amount.
         </p>
       </div>
-      <SheetFooter>
+      <div className="flex flex-col gap-2">
         {lapsed ? (
           <Button onClick={onRequote}>Get a new quote</Button>
         ) : (
@@ -356,7 +347,7 @@ function ReviewStep({
         <Button variant="outline" disabled={signing} onClick={onBack}>
           Change amounts
         </Button>
-      </SheetFooter>
+      </div>
     </>
   );
 }
@@ -369,7 +360,7 @@ function TrackingStep({ id, onAgain }: { readonly id: string; readonly onAgain: 
   );
   return (
     <>
-      <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4">
+      <div className="flex flex-col gap-4">
         {polled.value === undefined ? (
           <Skeleton className="h-32 w-full" />
         ) : (
@@ -381,16 +372,16 @@ function TrackingStep({ id, onAgain }: { readonly id: string; readonly onAgain: 
           </p>
         )}
       </div>
-      <SheetFooter>
+      <div className="flex flex-col gap-2">
         <Button variant="outline" onClick={onAgain}>
           Make another withdrawal
         </Button>
-      </SheetFooter>
+      </div>
     </>
   );
 }
 
-type PanelProps = Omit<WithdrawSheetProps, "balances"> & {
+type PanelProps = Omit<WithdrawDeskProps, "balances"> & {
   readonly balances: ReadonlyArray<ChainBalance>;
 };
 
@@ -416,16 +407,16 @@ function Panel({ owner, index, balances, onSubmitted }: PanelProps) {
     case "quoting":
       return (
         <>
-          <div className="flex flex-1 flex-col gap-3 px-4">
+          <div className="flex flex-col gap-3">
             <Skeleton className="h-6 w-1/2" />
             <Skeleton className="h-24 w-full" />
           </div>
-          <SheetFooter>
+          <div className="flex flex-col gap-2">
             <Button disabled>
               <Spinner data-icon="inline-start" />
               Getting a quote
             </Button>
-          </SheetFooter>
+          </div>
         </>
       );
     case "review":
@@ -450,21 +441,24 @@ function Panel({ owner, index, balances, onSubmitted }: PanelProps) {
   }
 }
 
-export function WithdrawSheet({ owner, index, balances, onSubmitted }: WithdrawSheetProps) {
+export function WithdrawDesk({ owner, index, balances, onSubmitted }: WithdrawDeskProps) {
   return (
-    <Sheet>
-      <SheetTrigger render={<Button disabled={balances === undefined} />}>Withdraw</SheetTrigger>
-      <SheetContent className="data-[side=right]:sm:max-w-md">
-        <SheetHeader>
-          <SheetTitle>Withdraw to Stellar</SheetTitle>
-          <SheetDescription>
-            Pick an amount for each chain and approve one transaction in your wallet.
-          </SheetDescription>
-        </SheetHeader>
-        {balances === undefined ? null : (
+    <section aria-labelledby="desk-title" className="flex flex-col gap-6 border bg-card p-4 sm:p-6">
+      <div className="flex flex-col gap-1.5">
+        <h2 id="desk-title" className="text-lg">
+          Withdraw to Stellar
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Pick an amount for each chain and approve one transaction in your wallet.
+        </p>
+      </div>
+      {balances === undefined ? (
+        <Skeleton className="h-64 w-full" />
+      ) : (
+        <div className="flex flex-col gap-6">
           <Panel owner={owner} index={index} balances={balances} onSubmitted={onSubmitted} />
-        )}
-      </SheetContent>
-    </Sheet>
+        </div>
+      )}
+    </section>
   );
 }

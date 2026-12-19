@@ -1,0 +1,86 @@
+import { EVM_TESTNETS } from "@rayprotocol/core/chains";
+import type { EvmChainName } from "@rayprotocol/core/chains";
+import type { UnifiedWallet } from "@rayprotocol/core/owners";
+import { ChainName } from "@/components/brand/marks";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { ALL } from "@/lib/filters";
+
+export function WalletFilter({
+  wallets,
+  value,
+  onChange,
+  includeAll,
+}: {
+  readonly wallets: ReadonlyArray<UnifiedWallet>;
+  readonly value: number | undefined;
+  readonly onChange: (wallet: number | undefined) => void;
+  readonly includeAll: boolean;
+}) {
+  const items = [
+    ...(includeAll ? [{ value: ALL, label: "All Unified Wallets" }] : []),
+    ...wallets.map((wallet) => ({
+      value: String(wallet.index),
+      label: `Unified Wallet ${wallet.index}`,
+    })),
+  ];
+  return (
+    <Select
+      items={items}
+      value={value === undefined ? ALL : String(value)}
+      onValueChange={(next) => onChange(next === ALL ? undefined : Number(next))}
+    >
+      <SelectTrigger aria-label="Unified Wallet" className="w-full min-w-48 sm:w-auto">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {items.map((item) => (
+          <SelectItem key={item.value} value={item.value}>
+            {item.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function ChainOption({ value }: { readonly value: string }) {
+  const chain = EVM_TESTNETS.find((candidate) => candidate.slug === value);
+  return chain === undefined ? "All chains" : <ChainName chain={chain.slug} />;
+}
+
+export function ChainFilter({
+  value,
+  onChange,
+}: {
+  readonly value: EvmChainName | undefined;
+  readonly onChange: (chain: EvmChainName | undefined) => void;
+}) {
+  const items = [
+    { value: ALL, label: "All chains" },
+    ...EVM_TESTNETS.map((chain) => ({ value: chain.slug, label: chain.name })),
+  ];
+  return (
+    <Select
+      items={items}
+      value={value ?? ALL}
+      onValueChange={(next) => onChange(EVM_TESTNETS.find((chain) => chain.slug === next)?.slug)}
+    >
+      <SelectTrigger aria-label="Chain" className="w-full min-w-44 sm:w-auto">
+        <SelectValue>{(selected: string) => <ChainOption value={selected} />}</SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        {items.map((item) => (
+          <SelectItem key={item.value} value={item.value}>
+            <ChainOption value={item.value} />
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}

@@ -13,6 +13,8 @@ import { Route as DashboardRouteImport } from './routes/_dashboard'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as DashboardIndexRouteImport } from './routes/_dashboard/index'
 import { Route as DashboardApiKeysRouteImport } from './routes/_dashboard/api-keys'
+import { Route as DashboardPaymentsRouteImport } from './routes/_dashboard/payments'
+import { Route as DashboardWithdrawRouteImport } from './routes/_dashboard/withdraw'
 import { Route as DashboardWalletsIndexRouteImport } from './routes/_dashboard/wallets/index'
 import { Route as DashboardWalletsWalletIndexRouteImport } from './routes/_dashboard/wallets/$walletIndex'
 
@@ -35,6 +37,16 @@ const DashboardApiKeysRoute = DashboardApiKeysRouteImport.update({
   path: '/api-keys',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardPaymentsRoute = DashboardPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardWithdrawRoute = DashboardWithdrawRouteImport.update({
+  id: '/withdraw',
+  path: '/withdraw',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardWalletsIndexRoute = DashboardWalletsIndexRouteImport.update({
   id: '/wallets/',
   path: '/wallets/',
@@ -51,12 +63,16 @@ export interface FileRoutesByFullPath {
   '/': typeof DashboardIndexRoute
   '/sign-in': typeof SignInRoute
   '/api-keys': typeof DashboardApiKeysRoute
+  '/payments': typeof DashboardPaymentsRoute
+  '/withdraw': typeof DashboardWithdrawRoute
   '/wallets/$walletIndex': typeof DashboardWalletsWalletIndexRoute
   '/wallets/': typeof DashboardWalletsIndexRoute
 }
 export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/api-keys': typeof DashboardApiKeysRoute
+  '/payments': typeof DashboardPaymentsRoute
+  '/withdraw': typeof DashboardWithdrawRoute
   '/': typeof DashboardIndexRoute
   '/wallets/$walletIndex': typeof DashboardWalletsWalletIndexRoute
   '/wallets': typeof DashboardWalletsIndexRoute
@@ -66,6 +82,8 @@ export interface FileRoutesById {
   '/_dashboard': typeof DashboardRouteWithChildren
   '/sign-in': typeof SignInRoute
   '/_dashboard/api-keys': typeof DashboardApiKeysRoute
+  '/_dashboard/payments': typeof DashboardPaymentsRoute
+  '/_dashboard/withdraw': typeof DashboardWithdrawRoute
   '/_dashboard/': typeof DashboardIndexRoute
   '/_dashboard/wallets/$walletIndex': typeof DashboardWalletsWalletIndexRoute
   '/_dashboard/wallets/': typeof DashboardWalletsIndexRoute
@@ -73,14 +91,29 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/sign-in' | '/api-keys' | '/wallets/$walletIndex' | '/wallets/'
+    | '/'
+    | '/sign-in'
+    | '/api-keys'
+    | '/payments'
+    | '/withdraw'
+    | '/wallets/$walletIndex'
+    | '/wallets/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/sign-in' | '/api-keys' | '/' | '/wallets/$walletIndex' | '/wallets'
+  to:
+    | '/sign-in'
+    | '/api-keys'
+    | '/payments'
+    | '/withdraw'
+    | '/'
+    | '/wallets/$walletIndex'
+    | '/wallets'
   id:
     | '__root__'
     | '/_dashboard'
     | '/sign-in'
     | '/_dashboard/api-keys'
+    | '/_dashboard/payments'
+    | '/_dashboard/withdraw'
     | '/_dashboard/'
     | '/_dashboard/wallets/$walletIndex'
     | '/_dashboard/wallets/'
@@ -121,6 +154,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardApiKeysRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/_dashboard/payments': {
+      id: '/_dashboard/payments'
+      path: '/payments'
+      fullPath: '/payments'
+      preLoaderRoute: typeof DashboardPaymentsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/withdraw': {
+      id: '/_dashboard/withdraw'
+      path: '/withdraw'
+      fullPath: '/withdraw'
+      preLoaderRoute: typeof DashboardWithdrawRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/_dashboard/wallets/': {
       id: '/_dashboard/wallets/'
       path: '/wallets'
@@ -140,6 +187,8 @@ declare module '@tanstack/react-router' {
 
 interface DashboardRouteChildren {
   DashboardApiKeysRoute: typeof DashboardApiKeysRoute
+  DashboardPaymentsRoute: typeof DashboardPaymentsRoute
+  DashboardWithdrawRoute: typeof DashboardWithdrawRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
   DashboardWalletsWalletIndexRoute: typeof DashboardWalletsWalletIndexRoute
   DashboardWalletsIndexRoute: typeof DashboardWalletsIndexRoute
@@ -147,6 +196,8 @@ interface DashboardRouteChildren {
 
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardApiKeysRoute: DashboardApiKeysRoute,
+  DashboardPaymentsRoute: DashboardPaymentsRoute,
+  DashboardWithdrawRoute: DashboardWithdrawRoute,
   DashboardIndexRoute: DashboardIndexRoute,
   DashboardWalletsWalletIndexRoute: DashboardWalletsWalletIndexRoute,
   DashboardWalletsIndexRoute: DashboardWalletsIndexRoute,

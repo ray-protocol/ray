@@ -1,0 +1,197 @@
+import { combinePayments } from "@rayprotocol/core/activity";
+import type { EvmChainName } from "@rayprotocol/core/chains";
+import { Link, useRouter } from "@tanstack/react-router";
+import { Suspense } from "react";
+import type { ReactNode } from "react";
+import { UsdcIcon } from "@/components/brand/marks";
+import { REFRESH_SECONDS } from "@/components/chain-balances";
+import { ChainFilter, WalletFilter } from "@/components/filters";
+import { LoadFailed } from "@/components/load-failed";
+import { PageHeader } from "@/components/page-header";
+import { nextRefreshMs, paymentNotices } from "@/components/payments/notices";
+import { PaymentsLoading, PaymentsTable } from "@/components/payments/payments-table";
+import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useRefreshed } from "@/lib/use-refreshed";
+import type { Refreshed } from "@/lib/use-refreshed";
+import type { OwnerData } from "@/lib/use-owner-data";
+import { formatUsdc } from "@/lib/usdc";
+import type { Wire } from "@/lib/wire";
+import type { OwnerActivity } from "@/server/activity";
+
+type Shown = Refreshed<Wire<OwnerActivity>> | undefined;
+
+type PaymentsViewProps = {
+  readonly data: OwnerData;
+  readonly wallet: number | undefined;
+  readonly chain: EvmChainName | undefined;
+  readonly onFilter: (filter: {
+    readonly wallet: number | undefined;
+    readonly chain: EvmChainName | undefined;
+  }) => void;
+  readonly activity: Promise<Wire<OwnerActivity>>;
+  readonly refresh: () => Promise<Wire<OwnerActivity> | undefined>;
+};
+
+function Refreshing({
+  activity,
+  refresh,
+  children,
+}: {
+  readonly activity: Promise<Wire<OwnerActivity>>;
+  readonly refresh: () => Promise<Wire<OwnerActivity> | undefined>;
+  readonly children: (shown: Shown) => ReactNode;
+}) {
+  return children(
+    useRefreshed(activity, refresh, (loaded) =>
+      loaded.ok
+        ? nextRefreshMs(loaded.value.wallets.map((each) => each.activity))
+        : REFRESH_SECONDS * 1000,
+    ),
+  );
+}
+
+function Summary({ total, count }: { readonly total: string; readonly count: number }) {
+  return (
+    <p
+      className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"
+      aria-live="polite"
+    >
+      <UsdcIcon />
+      <span className="font-mono font-medium text-foreground tabular-nums">
+        {formatUsdc(total)}
+      </span>
+      from {count.toLocaleString("en-US")} {count === 1 ? "payment" : "payments"}
+    </p>
+  );
+}
+
+function Results({
+  shown,
+  wallet,
+  chain,
+  onClear,
+}: {
+  readonly shown: Shown;
+  readonly wallet: number | undefined;
+  readonly chain: EvmChainName | undefined;
+  readonly onClear: () => void;
+}) {
+  const router = useRouter();
+  if (shown === undefined) {
+    return <PaymentsLoading showWallet />;
+  }
+  if (!shown.value.ok) {
+    return (
+      <LoadFailed
+        what="payments"
+        message={shown.value.message}
+        onRetry={() => void router.invalidate()}
+      />
+    );
+  }
+  const wallets = shown.value.value.wallets;
+  const combined = combinePayments(
+    wallets.map((each) => ({ index: each.index, payments: each.activity.payments })),
+    { wallet, chain },
+  );
+  const notices = paymentNotices(
+    wallets.map((each) => each.activity),
+    shown.failed,
+  );
+  const filtered = wallet !== undefined || chain !== undefined;
+  return (
+    <div className="flex flex-col gap-3">
+      {combined.payments.length === 0 ? (
+        <Empty className="border border-dashed">
+          <EmptyHeader>
+            <EmptyTitle>{filtered ? "No payments match" : "No payments yet"}</EmptyTitle>
+            <EmptyDescription>
+              {filtered
+                ? "No payment on this wallet and chain. Show all payments to see the rest."
+                : "Put a Wallet ID in your x402 server, or send USDC to a Receiving address on any of the three chains."}
+            </EmptyDescription>
+          </EmptyHeader>
+          {filtered ? (
+            <EmptyContent>
+              <Button variant="outline" onClick={onClear}>
+                Show all payments
+              </Button>
+            </EmptyContent>
+          ) : null}
+        </Empty>
+      ) : (
+        <>
+          <Summary total={combined.total} count={combined.count} />
+          <PaymentsTable payments={combined.payments} showWallet={wallet === undefined} />
+        </>
+      )}
+      {notices.length === 0 ? null : (
+        <p role="status" className="text-xs text-muted-foreground">
+          {notices.join(" ")}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function Payments({ data, wallet, chain, onFilter, activity, refresh }: PaymentsViewProps) {
+  const wallets = data.wallets.items;
+  if (wallets.length === 0) {
+    return (
+      <div className="flex flex-col gap-8">
+        <PageHeader
+          title="Payments"
+          description="USDC that reached your Receiving addresses, on every chain."
+        />
+        <Empty className="border border-dashed">
+          <EmptyHeader>
+            <EmptyTitle>No Unified Wallets yet</EmptyTitle>
+            <EmptyDescription>Create a Unified Wallet to get a Receiving address.</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button render={<Link to="/wallets" />}>Create a Unified Wallet</Button>
+          </EmptyContent>
+        </Empty>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-8">
+      <PageHeader
+        title="Payments"
+        description="USDC that reached your Receiving addresses, from any facilitator or wallet."
+      />
+      <section aria-label="Payment list" className="flex flex-col gap-4">
+        <div role="group" aria-label="Filter payments" className="flex flex-col gap-2 sm:flex-row">
+          <WalletFilter
+            wallets={wallets}
+            value={wallet}
+            includeAll
+            onChange={(next) => onFilter({ wallet: next, chain })}
+          />
+          <ChainFilter value={chain} onChange={(next) => onFilter({ wallet, chain: next })} />
+        </div>
+        <Suspense fallback={<Skeleton className="h-48 w-full" />}>
+          <Refreshing activity={activity} refresh={refresh}>
+            {(shown) => (
+              <Results
+                shown={shown}
+                wallet={wallet}
+                chain={chain}
+                onClear={() => onFilter({ wallet: undefined, chain: undefined })}
+              />
+            )}
+          </Refreshing>
+        </Suspense>
+      </section>
+    </div>
+  );
+}
