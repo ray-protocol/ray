@@ -1,0 +1,95 @@
+{
+  "ranAt": "2026-12-19T17:14:45.616Z",
+  "owner": "GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP",
+  "index": 0,
+  "walletId": "ray_rdh2aj4khsfpktd6epzdntgfszuklo5a",
+  "receivingAddress": "0xe807138d58d3fdD0fF9Fab6bcf0751bB291878FB",
+  "price": "$1",
+  "payments": [
+    {
+      "chain": "base-sepolia",
+      "payTo": "0xe807138d58d3fdD0fF9Fab6bcf0751bB291878FB",
+      "amount": "1000000",
+      "transaction": "0x05dfd1c107889d8981b2b3122da1d936f28499f8a76ee933401c85ae3968908c",
+      "explorer": "https://sepolia.basescan.org/tx/0x05dfd1c107889d8981b2b3122da1d936f28499f8a76ee933401c85ae3968908c"
+    },
+    {
+      "chain": "arbitrum-sepolia",
+      "payTo": "0xe807138d58d3fdD0fF9Fab6bcf0751bB291878FB",
+      "amount": "1000000",
+      "transaction": "0xc18c4f41bdf3d4ab36c6fb9c25e4fd44401f89fd4a3268701c745c3f7d46aed7",
+      "explorer": "https://sepolia.arbiscan.io/tx/0xc18c4f41bdf3d4ab36c6fb9c25e4fd44401f89fd4a3268701c745c3f7d46aed7"
+    },
+    {
+      "chain": "arc-testnet",
+      "payTo": "0xe807138d58d3fdD0fF9Fab6bcf0751bB291878FB",
+      "amount": "1000000",
+      "transaction": "0x3537bc26ee30af204b6fa6abadf5558f6258b2aeefbd46cd5de51448e91fca49",
+      "explorer": "https://testnet.arcscan.app/tx/0x3537bc26ee30af204b6fa6abadf5558f6258b2aeefbd46cd5de51448e91fca49"
+    }
+  ],
+  "withdrawal": {
+    "id": "bca8935c3bba1d1b560263533847ee72b17827cff89bcd04d7ae8249e0b952d1",
+    "owner": "GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP",
+    "index": 0,
+    "walletId": "ray_rdh2aj4khsfpktd6epzdntgfszuklo5a",
+    "receivingAddress": "0xe807138d58d3fdD0fF9Fab6bcf0751bB291878FB",
+    "recipient": "GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP",
+    "createdAt": 1797700444814,
+    "status": "Done",
+    "withdraw": {
+      "hash": "bca8935c3bba1d1b560263533847ee72b17827cff89bcd04d7ae8249e0b952d1",
+      "url": "https://stellar.expert/explorer/testnet/tx/bca8935c3bba1d1b560263533847ee72b17827cff89bcd04d7ae8249e0b952d1"
+    },
+    "legs": [
+      {
+        "chain": "base-sepolia",
+        "name": "Base Sepolia",
+        "domain": 6,
+        "amount": "2000000",
+        "maxFee": "312",
+        "status": "Arrived",
+        "receiveMessage": {
+          "hash": "0x4af3dbd24628b66917a21c0626281f7a4ea9c757cd9e355ac8d854bd473d47be",
+          "url": "https://sepolia.basescan.org/tx/0x4af3dbd24628b66917a21c0626281f7a4ea9c757cd9e355ac8d854bd473d47be"
+        },
+        "mintAndForward": {
+          "hash": "41972525b849053c160527eef860ea7d10e06546294c02c01b941eb5e9623f35",
+          "url": "https://stellar.expert/explorer/testnet/tx/41972525b849053c160527eef860ea7d10e06546294c02c01b941eb5e9623f35"
+        }
+      },
+      {
+        "chain": "arbitrum-sepolia",
+        "name": "Arbitrum Sepolia",
+        "domain": 3,
+        "amount": "1000000",
+        "maxFee": "156",
+        "status": "Arrived",
+        "receiveMessage": {
+          "hash": "0x166565fc02e08d6370966ba7966fb3778d32d37f93f4b8c4cd9800481485623f",
+          "url": "https://sepolia.arbiscan.io/tx/0x166565fc02e08d6370966ba7966fb3778d32d37f93f4b8c4cd9800481485623f"
+        },
+        "mintAndForward": {
+          "hash": "38d5691805320e3fffa459314bd16752e6bc47fec95eaedb845566f01bc7d612",
+          "url": "https://stellar.expert/explorer/testnet/tx/38d5691805320e3fffa459314bd16752e6bc47fec95eaedb845566f01bc7d612"
+        }
+      },
+      {
+        "chain": "arc-testnet",
+        "name": "Arc testnet",
+        "domain": 26,
+        "amount": "1000000",
+        "maxFee": "0",
+        "status": "Arrived",
+        "receiveMessage": {
+          "hash": "0x30ca11d10dcce75ecc948de16a0d933db55aae77fa5159d8c3f84e3a31c89443",
+          "url": "https://testnet.arcscan.app/tx/0x30ca11d10dcce75ecc948de16a0d933db55aae77fa5159d8c3f84e3a31c89443"
+        },
+        "mintAndForward": {
+          "hash": "1aa8a72abd6ef9a59fbd43f788460d40a1951a5ef9baa93c0303255f03b9559a",
+          "url": "https://stellar.expert/explorer/testnet/tx/1aa8a72abd6ef9a59fbd43f788460d40a1951a5ef9baa93c0303255f03b9559a"
+        }
+      }
+    ]
+  }
+}
