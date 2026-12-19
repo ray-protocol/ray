@@ -17,6 +17,9 @@ export default defineConfig({
       SESSION_SECRET: bindings.secret(),
       HOME_DOMAIN: bindings.text("localhost"),
       WEB_AUTH_DOMAIN: bindings.text("localhost:5173"),
+      BASE_SEPOLIA_RPC_URL: bindings.text("https://base-sepolia-rpc.publicnode.com"),
+      ARBITRUM_SEPOLIA_RPC_URL: bindings.text("https://sepolia-rollup.arbitrum.io/rpc"),
+      ARC_TESTNET_RPC_URL: bindings.text("https://rpc.testnet.arc.io"),
     },
   },
 });

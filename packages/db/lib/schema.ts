@@ -25,3 +25,32 @@ export const apiKeys = sqliteTable(
 export type UnifiedWalletRow = typeof unifiedWallets.$inferSelect;
 
 export type ApiKeyRow = typeof apiKeys.$inferSelect;
+
+export const payments = sqliteTable(
+  "payments",
+  {
+    chain: text("chain").notNull(),
+    receivingAddress: text("receiving_address").notNull(),
+    transactionHash: text("transaction_hash").notNull(),
+    logIndex: integer("log_index").notNull(),
+    sender: text("sender").notNull(),
+    amount: text("amount").notNull(),
+    blockNumber: integer("block_number").notNull(),
+    paidAt: integer("paid_at").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.chain, table.transactionHash, table.logIndex] }),
+    index("payments_receiving_address").on(table.receivingAddress, table.paidAt),
+  ],
+);
+
+export const paymentScans = sqliteTable(
+  "payment_scans",
+  {
+    chain: text("chain").notNull(),
+    receivingAddress: text("receiving_address").notNull(),
+    readTo: integer("read_to").notNull(),
+    unread: text("unread").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.chain, table.receivingAddress] })],
+);

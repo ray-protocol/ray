@@ -25,3 +25,10 @@ export async function callServer<T>(call: () => Promise<Wire<T>>): Promise<Resul
   });
   return answer.andThen(fromWire);
 }
+
+export async function refreshed<T>(call: () => Promise<Wire<T>>): Promise<Wire<T> | undefined> {
+  return (await Result.tryPromise(call)).match({
+    ok: (wire) => (wire.ok ? wire : undefined),
+    err: () => undefined,
+  });
+}

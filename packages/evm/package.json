@@ -6,7 +6,8 @@
   "type": "module",
   "exports": {
     "./chain-client": "./chain-client.ts",
-    "./settlement": "./settlement.ts"
+    "./settlement": "./settlement.ts",
+    "./usdc": "./usdc.ts"
   },
   "dependencies": {
     "@rayprotocol/core": "workspace:*",
