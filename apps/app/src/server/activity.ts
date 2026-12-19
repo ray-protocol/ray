@@ -14,10 +14,10 @@ export type WalletBalances = {
 
 export type OwnerBalances = { readonly wallets: ReadonlyArray<WalletBalances> };
 
-const walletIndex = (input: unknown): number =>
+const walletIndex = (input: unknown): number | undefined =>
   typeof input === "object" && input !== null && "index" in input && Number.isInteger(input.index)
     ? Number(input.index)
-    : -1;
+    : undefined;
 
 export const getBalances = createServerFn({ method: "GET" }).handler(
   async (): Promise<Wire<OwnerBalances>> => {
@@ -52,7 +52,12 @@ export const getWalletActivity = createServerFn({ method: "GET" })
           return wallet === undefined
             ? Promise.resolve(
                 Result.err(
-                  new ServerError({ message: `You have no Unified Wallet ${data.index}.` }),
+                  new ServerError({
+                    message:
+                      data.index === undefined
+                        ? "A Unified Wallet number is a whole number from 0 to 2."
+                        : `You have no Unified Wallet ${data.index}.`,
+                  }),
                 ),
               )
             : activity.activity(wallet.receivingAddress);

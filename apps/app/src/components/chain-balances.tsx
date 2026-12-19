@@ -1,17 +1,31 @@
 import type { ChainBalance } from "@rayprotocol/core/activity";
-import { EVM_TESTNETS, explorerAddress } from "@rayprotocol/core/chains";
-import { ArrowUpRightIcon } from "lucide-react";
+import { EVM_TESTNETS, evmTestnet, explorerAddress } from "@rayprotocol/core/chains";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatUsdc } from "@/lib/usdc";
 import { cn } from "@/lib/utils";
 
 type ChainBalancesProps = {
-  readonly chains: ReadonlyArray<ChainBalance> | undefined;
+  readonly balances: ReadonlyArray<ChainBalance> | undefined;
   readonly explorerFor?: string;
   readonly className?: string;
 };
 
-const ROW = "flex min-h-9 items-center justify-between gap-3";
+export const REFRESH_SECONDS = 15;
+
+const NAMES = new Intl.ListFormat("en-US", { type: "conjunction" });
+
+export function unreadNotice(balances: ReadonlyArray<ChainBalance>): string | undefined {
+  const names = [
+    ...new Set(
+      balances.flatMap((balance) =>
+        balance.status === "unread" ? [evmTestnet(balance.chain).name] : [],
+      ),
+    ),
+  ];
+  return names.length === 0
+    ? undefined
+    : `${NAMES.format(names)} didn’t answer Ray. Ray asks again in ${REFRESH_SECONDS} seconds.`;
+}
 
 function Amount({
   loading,
@@ -36,34 +50,30 @@ function Amount({
   );
 }
 
-export function ChainBalances({ chains, explorerFor, className }: ChainBalancesProps) {
+export function ChainBalances({ balances, explorerFor, className }: ChainBalancesProps) {
   return (
     <ul className={cn("flex flex-col divide-y", className)}>
-      {EVM_TESTNETS.map((chain) => {
-        const balance = chains?.find((item) => item.chain === chain.slug);
-        return (
-          <li key={chain.slug} className={ROW}>
-            {explorerFor === undefined ? (
-              <span className="shrink-0 whitespace-nowrap">{chain.name}</span>
-            ) : (
-              <a
-                href={explorerAddress(chain, explorerFor)}
-                target="_blank"
-                rel="noreferrer"
-                className="group flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap underline-offset-4 hover:underline"
-              >
-                {chain.name}
-                <ArrowUpRightIcon
-                  aria-hidden="true"
-                  className="size-3.5 shrink-0 text-muted-foreground transition-colors duration-150 group-hover:text-foreground"
-                />
-                <span className="sr-only">, opens its block explorer</span>
-              </a>
-            )}
-            <Amount loading={chains === undefined} balance={balance} />
-          </li>
-        );
-      })}
+      {EVM_TESTNETS.map((chain) => (
+        <li key={chain.slug} className="flex min-h-9 items-center justify-between gap-3">
+          {explorerFor === undefined ? (
+            <span className="shrink-0 whitespace-nowrap">{chain.name}</span>
+          ) : (
+            <a
+              href={explorerAddress(chain, explorerFor)}
+              target="_blank"
+              rel="noreferrer"
+              className="flex min-h-9 shrink-0 items-center whitespace-nowrap underline decoration-muted-foreground/50 underline-offset-4 transition-colors duration-150 hover:decoration-foreground"
+            >
+              {chain.name}
+              <span className="sr-only">, opens its block explorer</span>
+            </a>
+          )}
+          <Amount
+            loading={balances === undefined}
+            balance={balances?.find((balance) => balance.chain === chain.slug)}
+          />
+        </li>
+      ))}
     </ul>
   );
 }

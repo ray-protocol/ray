@@ -1,18 +1,27 @@
 import { use, useEffect, useEffectEvent, useState } from "react";
 
-type Refreshed<T> = { readonly source: Promise<T>; readonly value: T; readonly round: number };
+export type Refreshed<T> = { readonly value: T; readonly failed: boolean };
+
+type Held<T> = Refreshed<T> & { readonly source: Promise<T>; readonly round: number };
 
 export function useRefreshed<T>(
   first: Promise<T>,
   refresh: () => Promise<T | undefined>,
   delayMs: (latest: T) => number,
-): T {
+): Refreshed<T> {
   const loaded = use(first);
-  const [held, setState] = useState<Refreshed<T>>({ source: first, value: loaded, round: 0 });
+  const [held, setHeld] = useState<Held<T>>({
+    source: first,
+    value: loaded,
+    failed: false,
+    round: 0,
+  });
   const state =
-    held.source === first ? held : { source: first, value: loaded, round: held.round + 1 };
+    held.source === first
+      ? held
+      : { source: first, value: loaded, failed: false, round: held.round + 1 };
   if (state !== held) {
-    setState(state);
+    setHeld(state);
   }
   const wait = delayMs(state.value);
   const fetchNext = useEffectEvent(refresh);
@@ -22,9 +31,10 @@ export function useRefreshed<T>(
     const run = () => {
       void fetchNext().then((next) => {
         if (!stopped) {
-          setState((current) => ({
+          setHeld((current) => ({
             ...current,
             value: next ?? current.value,
+            failed: next === undefined,
             round: current.round + 1,
           }));
         }
@@ -50,5 +60,5 @@ export function useRefreshed<T>(
     };
   }, [state.round, wait]);
 
-  return state.value;
+  return { value: state.value, failed: state.failed };
 }

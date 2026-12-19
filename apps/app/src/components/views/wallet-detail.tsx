@@ -2,10 +2,9 @@ import type { ChainActivity, ReceivedPayment, WalletActivity } from "@rayprotoco
 import { evmTestnet } from "@rayprotocol/core/chains";
 import type { UnifiedWallet } from "@rayprotocol/core/owners";
 import { Link, useRouter } from "@tanstack/react-router";
-import { ArrowUpRightIcon } from "lucide-react";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
-import { ChainBalances } from "@/components/chain-balances";
+import { ChainBalances, REFRESH_SECONDS, unreadNotice } from "@/components/chain-balances";
 import { CodeBlock } from "@/components/code-block";
 import { Copyable } from "@/components/copyable";
 import { LoadFailed } from "@/components/load-failed";
@@ -25,106 +24,128 @@ import {
 } from "@/components/ui/table";
 import { integrationSnippet } from "@/lib/snippet";
 import { useRefreshed } from "@/lib/use-refreshed";
+import type { Refreshed } from "@/lib/use-refreshed";
 import type { OwnerData } from "@/lib/use-owner-data";
-import { formatUsdc, sumUnits } from "@/lib/usdc";
+import { formatUsdc } from "@/lib/usdc";
 import type { Wire } from "@/lib/wire";
 
 const INSTALL = "pnpm add @rayprotocol/x402 @x402/core @x402/evm @x402/hono hono";
-
-const REFRESH_MS = 15_000;
 
 const CATCH_UP_MS = 2000;
 
 const PAID = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
+const NAMES = new Intl.ListFormat("en-US", { type: "conjunction" });
+
 const short = (hex: string) => `${hex.slice(0, 6)}…${hex.slice(-4)}`;
 
-export type LoadedActivity = Wire<WalletActivity>;
+type Shown = Refreshed<Wire<WalletActivity>> | undefined;
 
 type WalletDetailProps = {
   readonly index: number;
   readonly data: OwnerData;
-  readonly activity: Promise<LoadedActivity>;
-  readonly refresh: () => Promise<LoadedActivity | undefined>;
+  readonly activity: Promise<Wire<WalletActivity>>;
+  readonly refresh: () => Promise<Wire<WalletActivity> | undefined>;
 };
 
-const isBehind = (chain: ChainActivity) => chain.status === "read" && !chain.caughtUp;
-
-const nextRefreshMs = (loaded: LoadedActivity) =>
-  loaded.ok && loaded.value.chains.some(isBehind) ? CATCH_UP_MS : REFRESH_MS;
-
-const chainNames = (chains: ReadonlyArray<ChainActivity>) =>
-  new Intl.ListFormat("en-US", { type: "conjunction" }).format(
-    chains.map((chain) => evmTestnet(chain.chain).name),
+const namesWhere = (chains: ReadonlyArray<ChainActivity>, scan: ChainActivity["scan"]) =>
+  NAMES.format(
+    chains.flatMap((chain) => (chain.scan === scan ? [evmTestnet(chain.balance.chain).name] : [])),
   );
 
-function Live({
+const nextRefreshMs = (loaded: Wire<WalletActivity>) =>
+  loaded.ok && loaded.value.chains.some((chain) => chain.scan === "behind")
+    ? CATCH_UP_MS
+    : REFRESH_SECONDS * 1000;
+
+function RefreshedActivity({
   activity,
   refresh,
   children,
 }: {
-  readonly activity: Promise<LoadedActivity>;
-  readonly refresh: () => Promise<LoadedActivity | undefined>;
-  readonly children: (loaded: LoadedActivity) => ReactNode;
+  readonly activity: Promise<Wire<WalletActivity>>;
+  readonly refresh: () => Promise<Wire<WalletActivity> | undefined>;
+  readonly children: (shown: Shown) => ReactNode;
 }) {
   return children(useRefreshed(activity, refresh, nextRefreshMs));
 }
 
-function Balance({
-  wallet,
-  loaded,
-}: {
-  readonly wallet: UnifiedWallet;
-  readonly loaded: LoadedActivity | undefined;
-}) {
-  const chains = loaded?.ok === true ? loaded.value.chains : undefined;
-  const unread = chains?.filter((chain) => chain.status === "unread") ?? [];
-  const read = chains?.flatMap((chain) => (chain.status === "read" ? [chain.balance] : [])) ?? [];
-  const total = read.length > 0 ? formatUsdc(sumUnits(read)) : "—";
-  const partial = unread.length > 0 && read.length > 0;
+function Balance({ wallet, shown }: { readonly wallet: UnifiedWallet; readonly shown: Shown }) {
+  const activity = shown?.value.ok === true ? shown.value.value : undefined;
+  const balances = activity?.chains.map((chain) => chain.balance);
+  const read = balances?.filter((balance) => balance.status === "read") ?? [];
+  const unread = balances?.filter((balance) => balance.status === "unread") ?? [];
+  const notice = balances === undefined ? undefined : unreadNotice(balances);
   return (
     <Card>
       <CardHeader>
         <CardDescription className="truncate">
-          {partial ? `USDC balance without ${chainNames(unread)}` : "USDC balance"}
+          {read.length > 0 && unread.length > 0
+            ? `USDC balance without ${NAMES.format(unread.map((balance) => evmTestnet(balance.chain).name))}`
+            : "USDC balance"}
         </CardDescription>
         <CardTitle className="flex min-h-8 min-w-0 items-center font-mono text-2xl tabular-nums [overflow-wrap:anywhere]">
-          {loaded === undefined ? <Skeleton className="h-6 w-24" /> : total}
+          {shown === undefined ? (
+            <Skeleton className="h-6 w-24" />
+          ) : activity !== undefined && read.length > 0 ? (
+            formatUsdc(activity.total)
+          ) : (
+            "—"
+          )}
         </CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex flex-col gap-3">
         <ChainBalances
-          chains={loaded === undefined ? undefined : (chains ?? [])}
+          balances={shown === undefined ? undefined : (balances ?? [])}
           explorerFor={wallet.receivingAddress}
           className="text-sm"
         />
+        {notice === undefined ? null : (
+          <p role="status" className="text-xs text-muted-foreground">
+            {notice}
+          </p>
+        )}
       </CardContent>
     </Card>
   );
 }
 
 function TransactionLink({ payment }: { readonly payment: ReceivedPayment }) {
-  const chain = evmTestnet(payment.chain);
   return (
     <a
       href={payment.explorer}
       target="_blank"
       rel="noreferrer"
       title={payment.transactionHash}
-      className="group inline-flex min-h-8 items-center gap-1.5 font-mono text-[13px] underline-offset-4 hover:underline"
+      className="inline-flex min-h-8 items-center font-mono text-[13px] underline decoration-muted-foreground/50 underline-offset-4 transition-colors duration-150 hover:decoration-foreground"
     >
       {short(payment.transactionHash)}
-      <ArrowUpRightIcon
-        aria-hidden="true"
-        className="size-3.5 shrink-0 text-muted-foreground transition-colors duration-150 group-hover:text-foreground"
-      />
-      <span className="sr-only">, opens the {chain.name} block explorer</span>
+      <span className="sr-only">, opens the {evmTestnet(payment.chain).name} block explorer</span>
     </a>
   );
 }
 
+function PaymentHeader() {
+  return (
+    <TableHeader>
+      <TableRow>
+        <TableHead className="pl-4">Time</TableHead>
+        <TableHead className="hidden sm:table-cell">Chain</TableHead>
+        <TableHead className="hidden sm:table-cell">From</TableHead>
+        <TableHead className="pr-4 text-right sm:pr-2">USDC</TableHead>
+        <TableHead className="hidden pr-4 sm:table-cell">Transaction</TableHead>
+      </TableRow>
+    </TableHeader>
+  );
+}
+
 function PaymentRow({ payment }: { readonly payment: ReceivedPayment }) {
-  const chain = evmTestnet(payment.chain);
+  const chain = evmTestnet(payment.chain).name;
+  const sender = (
+    <code className="font-mono text-[13px]" title={payment.sender}>
+      {short(payment.sender)}
+    </code>
+  );
   return (
     <TableRow>
       <TableCell className="pl-4 whitespace-normal sm:whitespace-nowrap">
@@ -135,17 +156,11 @@ function PaymentRow({ payment }: { readonly payment: ReceivedPayment }) {
         >
           {PAID.format(payment.paidAt)}
         </time>
-        <span className="block sm:hidden">{chain.name}</span>
-        <code className="block font-mono text-[13px] sm:hidden" title={payment.payer}>
-          {short(payment.payer)}
-        </code>
+        <span className="block sm:hidden">{chain}</span>
+        <span className="block sm:hidden">{sender}</span>
       </TableCell>
-      <TableCell className="hidden sm:table-cell">{chain.name}</TableCell>
-      <TableCell className="hidden sm:table-cell">
-        <code className="font-mono text-[13px]" title={payment.payer}>
-          {short(payment.payer)}
-        </code>
-      </TableCell>
+      <TableCell className="hidden sm:table-cell">{chain}</TableCell>
+      <TableCell className="hidden sm:table-cell">{sender}</TableCell>
       <TableCell className="pr-4 text-right whitespace-normal sm:pr-2 sm:whitespace-nowrap">
         <span className="block font-mono text-[13px] tabular-nums [overflow-wrap:anywhere]">
           {formatUsdc(payment.amount)}
@@ -163,7 +178,7 @@ function PaymentRow({ payment }: { readonly payment: ReceivedPayment }) {
 
 function PaymentTable({ payments }: { readonly payments: ReadonlyArray<ReceivedPayment> }) {
   return (
-    <div className="overflow-x-auto border">
+    <div className="border">
       <Table>
         <PaymentHeader />
         <TableBody>
@@ -179,23 +194,9 @@ function PaymentTable({ payments }: { readonly payments: ReadonlyArray<ReceivedP
   );
 }
 
-function PaymentHeader() {
-  return (
-    <TableHeader>
-      <TableRow>
-        <TableHead className="pl-4">Paid</TableHead>
-        <TableHead className="hidden sm:table-cell">Chain</TableHead>
-        <TableHead className="hidden sm:table-cell">Payer</TableHead>
-        <TableHead className="pr-4 text-right sm:pr-2">USDC</TableHead>
-        <TableHead className="hidden pr-4 sm:table-cell">Transaction</TableHead>
-      </TableRow>
-    </TableHeader>
-  );
-}
-
 function PaymentsLoading() {
   return (
-    <div className="overflow-x-auto border" aria-hidden="true">
+    <div className="border" aria-hidden="true">
       <Table>
         <PaymentHeader />
         <TableBody>
@@ -226,22 +227,40 @@ function PaymentsLoading() {
   );
 }
 
-function Payments({ loaded }: { readonly loaded: LoadedActivity | undefined }) {
+function paymentNotices(activity: WalletActivity, refreshFailed: boolean): ReadonlyArray<string> {
+  const { chains, payments, more } = activity;
+  const failed = namesWhere(chains, "failed");
+  const behind = namesWhere(chains, "behind");
+  return [
+    more ? `Ray shows the ${payments.length} newest payments.` : "",
+    behind === ""
+      ? ""
+      : `Ray is still reading earlier blocks on ${behind}, so older payments may be missing.`,
+    failed === ""
+      ? ""
+      : `Ray couldn’t read the latest blocks on ${failed}. It tries again in ${REFRESH_SECONDS} seconds.`,
+    refreshFailed
+      ? `Ray couldn’t refresh this page. It tries again in ${REFRESH_SECONDS} seconds.`
+      : "",
+  ].filter((notice) => notice !== "");
+}
+
+function Payments({ shown }: { readonly shown: Shown }) {
   const router = useRouter();
-  if (loaded === undefined) {
+  if (shown === undefined) {
     return <PaymentsLoading />;
   }
-  if (!loaded.ok) {
+  if (!shown.value.ok) {
     return (
       <LoadFailed
         what="payments"
-        message={loaded.message}
+        message={shown.value.message}
         onRetry={() => void router.invalidate()}
       />
     );
   }
-  const { payments, chains, more } = loaded.value;
-  const behind = chains.filter(isBehind);
+  const { payments } = shown.value.value;
+  const notices = paymentNotices(shown.value.value, shown.failed);
   return (
     <div className="flex flex-col gap-3">
       {payments.length === 0 ? (
@@ -249,7 +268,7 @@ function Payments({ loaded }: { readonly loaded: LoadedActivity | undefined }) {
           <EmptyHeader>
             <EmptyTitle>No payments yet</EmptyTitle>
             <EmptyDescription>
-              Add the code below to your x402 server, or send USDC to the Receiving address on any
+              Put this Wallet ID in your x402 server, or send USDC to the Receiving address on any
               of the three chains.
             </EmptyDescription>
           </EmptyHeader>
@@ -257,27 +276,21 @@ function Payments({ loaded }: { readonly loaded: LoadedActivity | undefined }) {
       ) : (
         <PaymentTable payments={payments} />
       )}
-      {more ? (
-        <p className="text-xs text-muted-foreground">
-          Ray shows the {payments.length} newest payments.
-        </p>
-      ) : null}
-      {behind.length > 0 ? (
+      {notices.length === 0 ? null : (
         <p role="status" className="text-xs text-muted-foreground">
-          Ray is still reading earlier blocks on {chainNames(behind)}, so older payments may be
-          missing.
+          {notices.join(" ")}
         </p>
-      ) : null}
+      )}
     </div>
   );
 }
 
 function ActivityLayout({
   wallet,
-  loaded,
+  shown,
 }: {
   readonly wallet: UnifiedWallet;
-  readonly loaded: LoadedActivity | undefined;
+  readonly shown: Shown;
 }) {
   return (
     <>
@@ -294,7 +307,7 @@ function ActivityLayout({
             <Copyable label="Receiving address" value={wallet.receivingAddress} />
           </CardContent>
         </Card>
-        <Balance wallet={wallet} loaded={loaded} />
+        <Balance wallet={wallet} shown={shown} />
       </div>
       <section aria-labelledby="payments-title" className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
@@ -302,10 +315,10 @@ function ActivityLayout({
             Payments
           </h2>
           <p className="max-w-2xl text-sm text-muted-foreground">
-            Every USDC transfer into the Receiving address, whatever facilitator settled it.
+            USDC transfers into the Receiving address, from any facilitator or wallet.
           </p>
         </div>
-        <Payments loaded={loaded} />
+        <Payments shown={shown} />
       </section>
     </>
   );
@@ -319,8 +332,8 @@ function Detail({
 }: {
   readonly wallet: UnifiedWallet;
   readonly hasApiKey: boolean;
-  readonly activity: Promise<LoadedActivity>;
-  readonly refresh: () => Promise<LoadedActivity | undefined>;
+  readonly activity: Promise<Wire<WalletActivity>>;
+  readonly refresh: () => Promise<Wire<WalletActivity> | undefined>;
 }) {
   return (
     <div className="flex flex-col gap-8">
@@ -328,10 +341,10 @@ function Detail({
         title={`Unified Wallet ${wallet.index}`}
         description="Share the Receiving address with Buyers, and put the Wallet ID in your server. Only your Stellar wallet can withdraw what arrives."
       />
-      <Suspense fallback={<ActivityLayout wallet={wallet} loaded={undefined} />}>
-        <Live activity={activity} refresh={refresh}>
-          {(loaded) => <ActivityLayout wallet={wallet} loaded={loaded} />}
-        </Live>
+      <Suspense fallback={<ActivityLayout wallet={wallet} shown={undefined} />}>
+        <RefreshedActivity activity={activity} refresh={refresh}>
+          {(shown) => <ActivityLayout wallet={wallet} shown={shown} />}
+        </RefreshedActivity>
       </Suspense>
       <section aria-labelledby="code-title" className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
