@@ -111,10 +111,11 @@ describe("SEP-10 sign-in", () => {
   });
 
   it.for([
-    ["no session", undefined],
-    ["a made-up session", "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJHIn0.c2lnbmF0dXJl"],
-  ])("answers 401 to the Owner routes with %s", async ([, token]) => {
-    const response = await exports.default.fetch(url("/owner/wallets"), {
+    ["/owner", "no session", undefined],
+    ["/owner/wallets", "no session", undefined],
+    ["/owner/api-keys", "a made-up session", "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJHIn0.c2lnbmF0dXJl"],
+  ] as const)("answers 401 to %s with %s", async ([path, , token]) => {
+    const response = await exports.default.fetch(url(path), {
       headers: token === undefined ? {} : bearer(token),
     });
 
@@ -137,7 +138,7 @@ describe("Unified Wallets", () => {
 
     const response = await ownerRequest(token, "GET", "/owner/wallets");
 
-    expect(await response.json()).toEqual({ wallets: [] });
+    expect(await response.json()).toEqual({ wallets: [], limit: 3 });
   });
 
   it("numbers them 0, 1 and 2 with the SDK's Wallet ID and Receiving address", async () => {
@@ -158,7 +159,7 @@ describe("Unified Wallets", () => {
 
     expect(created.toSorted((a, b) => a.index - b.index)).toEqual(expected);
     const listed = await ownerRequest(token, "GET", "/owner/wallets");
-    expect(await listed.json()).toEqual({ wallets: expected });
+    expect(await listed.json()).toEqual({ wallets: expected, limit: 3 });
   });
 
   it("refuses a fourth", async () => {
@@ -181,7 +182,7 @@ describe("Unified Wallets", () => {
 
     const response = await ownerRequest(second, "GET", "/owner/wallets");
 
-    expect(await response.json()).toEqual({ wallets: [] });
+    expect(await response.json()).toMatchObject({ wallets: [] });
   });
 });
 
@@ -199,6 +200,7 @@ describe("API keys", () => {
     expect(listed).not.toContain(created.apiKey);
     expect(JSON.parse(listed)).toEqual({
       apiKeys: [{ id: created.id, hint: created.hint, createdAt: expect.any(Number) }],
+      limit: 10,
     });
   });
 
@@ -226,6 +228,18 @@ describe("API keys", () => {
     expect(keptResponse.status).toBe(200);
     const listed = await ownerRequest(token, "GET", "/owner/api-keys");
     expect(await listed.json()).toMatchObject({ apiKeys: [{ id: kept.id }] });
+  });
+
+  it("refuses an eleventh key until the Owner revokes one", async () => {
+    const token = await signIn(Keypair.random());
+    const keys = await Promise.all(Array.from({ length: 10 }, () => createApiKey(token)));
+
+    const refused = await ownerRequest(token, "POST", "/owner/api-keys");
+
+    expect(refused.status).toBe(409);
+    await ownerRequest(token, "DELETE", `/owner/api-keys/${keys[0]?.id ?? ""}`);
+    const accepted = await ownerRequest(token, "POST", "/owner/api-keys");
+    expect(accepted.status).toBe(201);
   });
 
   it("answers 404 to revoking another Owner's key", async () => {

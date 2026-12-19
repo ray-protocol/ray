@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 
 export const UNIFIED_WALLETS_PER_OWNER = 3;
+export const API_KEYS_PER_OWNER = 10;
 
 export type ApiKeyRecord = {
   readonly id: string;
@@ -8,7 +9,11 @@ export type ApiKeyRecord = {
   readonly createdAt: number;
 };
 
-export type NewApiKey = ApiKeyRecord & { readonly hash: string };
+export type StoredApiKey = ApiKeyRecord & { readonly hash: string };
+
+export type ApiKeyCreation = { readonly status: "created" } | { readonly status: "full" };
+
+export type ApiKeyRevocation = { readonly status: "revoked" } | { readonly status: "not-found" };
 
 export type UnifiedWalletCreation =
   | { readonly status: "created"; readonly index: number }
@@ -17,10 +22,13 @@ export type UnifiedWalletCreation =
 type ApiKeyRow = { id: string; hint: string; created_at: number };
 
 export class Owner extends DurableObject<Env> {
-  addApiKey({ id, hash, hint, createdAt }: Readonly<NewApiKey>): void {
+  addApiKey({ id, hash, hint, createdAt }: Readonly<StoredApiKey>): ApiKeyCreation {
     this.ctx.storage.sql.exec(
       "CREATE TABLE IF NOT EXISTS api_keys (id TEXT PRIMARY KEY, hash TEXT NOT NULL UNIQUE, hint TEXT NOT NULL, created_at INTEGER NOT NULL)",
     );
+    if (this.apiKeys().length >= API_KEYS_PER_OWNER) {
+      return { status: "full" };
+    }
     this.ctx.storage.sql.exec(
       "INSERT INTO api_keys (id, hash, hint, created_at) VALUES (?, ?, ?, ?)",
       id,
@@ -28,6 +36,7 @@ export class Owner extends DurableObject<Env> {
       hint,
       createdAt,
     );
+    return { status: "created" };
   }
 
   hasApiKey(hash: string): boolean {
@@ -48,11 +57,11 @@ export class Owner extends DurableObject<Env> {
       .map(({ id, hint, created_at }) => ({ id, hint, createdAt: created_at }));
   }
 
-  revokeApiKey(id: string): boolean {
-    return (
+  revokeApiKey(id: string): ApiKeyRevocation {
+    const revoked =
       this.hasTable("api_keys") &&
-      this.ctx.storage.sql.exec("DELETE FROM api_keys WHERE id = ?", id).rowsWritten > 0
-    );
+      this.ctx.storage.sql.exec("DELETE FROM api_keys WHERE id = ?", id).rowsWritten > 0;
+    return revoked ? { status: "revoked" } : { status: "not-found" };
   }
 
   createUnifiedWallet(createdAt: number): UnifiedWalletCreation {

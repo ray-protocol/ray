@@ -1,4 +1,5 @@
 import { receivingAddress, walletId } from "@rayprotocol/x402";
+import type { WalletId } from "@rayprotocol/x402";
 import type { Address } from "viem";
 import { Result } from "better-result";
 import { exports } from "cloudflare:workers";
@@ -7,8 +8,8 @@ import type { Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { createMiddleware } from "hono/factory";
-import { API_KEY_SECRET_BYTES, apiKeyFor, apiKeyHash, apiKeyHint } from "./api-key.ts";
-import { UNIFIED_WALLETS_PER_OWNER } from "./owner.ts";
+import { API_KEY_SECRET_BYTES, apiKeyFor, apiKeyHash, apiKeyHint, bearerToken } from "./api-key.ts";
+import { API_KEYS_PER_OWNER, UNIFIED_WALLETS_PER_OWNER } from "./owner.ts";
 import {
   challengeFor,
   NETWORK_PASSPHRASE,
@@ -24,18 +25,17 @@ export type OwnerApiDeps = { readonly now: () => number };
 
 type UnifiedWallet = {
   readonly index: number;
-  readonly walletId: string;
+  readonly walletId: WalletId;
   readonly receivingAddress: Address;
 };
 
-const BEARER = /^Bearer ([A-Za-z0-9._~+/-]+=*)$/;
 const MAX_CHALLENGE_BODY_BYTES = 8 * 1024;
 
 const signInConfig = (c: Context<OwnerApiEnv>): SignInConfig => ({
   signingKey: c.env.SEP10_SIGNING_KEY,
   sessionSecret: c.env.SESSION_SECRET,
   homeDomain: c.env.HOME_DOMAIN,
-  webAuthDomain: new URL(c.req.url).host,
+  webAuthDomain: c.env.WEB_AUTH_DOMAIN,
 });
 
 const websiteOnly = cors({
@@ -46,7 +46,7 @@ const websiteOnly = cors({
 });
 
 const sessionAuth = createMiddleware<OwnerApiEnv>(async (c, next) => {
-  const token = BEARER.exec(c.req.header("Authorization") ?? "")?.[1];
+  const token = bearerToken(c.req.header("Authorization"));
   const owner = token === undefined ? undefined : await ownerOfSession(signInConfig(c), token);
   if (owner === undefined) {
     return c.json({ error: "Sign in again" }, 401, {
@@ -72,7 +72,6 @@ function unifiedWallet(owner: string, index: number): UnifiedWallet {
 export function createOwnerApi({ now }: OwnerApiDeps): Hono<OwnerApiEnv> {
   return new Hono<OwnerApiEnv>()
     .use("/auth", websiteOnly)
-    .use("/owner", websiteOnly)
     .use("/owner/*", websiteOnly)
     .get("/auth", (c) => {
       const challenge = challengeFor(signInConfig(c), c.req.query("account") ?? "");
@@ -91,17 +90,22 @@ export function createOwnerApi({ now }: OwnerApiDeps): Hono<OwnerApiEnv> {
       if (owner.isErr()) {
         return c.json(
           { error: owner.error.message },
-          owner.error._tag === "MalformedChallengeError" ? 400 : 401,
+          owner.error.match({
+            MalformedChallengeError: () => 400 as const,
+            ChallengeRejectedError: () => 401 as const,
+          }),
         );
       }
       return c.json({ token: await sessionFor(signInConfig(c), owner.value, now()) });
     })
-    .use("/owner", sessionAuth)
     .use("/owner/*", sessionAuth)
     .get("/owner", (c) => c.json({ owner: c.var.owner }))
     .get("/owner/wallets", async (c) => {
       const indexes = await ownerStub(c).unifiedWallets();
-      return c.json({ wallets: indexes.map((index) => unifiedWallet(c.var.owner, index)) });
+      return c.json({
+        wallets: indexes.map((index) => unifiedWallet(c.var.owner, index)),
+        limit: UNIFIED_WALLETS_PER_OWNER,
+      });
     })
     .post("/owner/wallets", async (c) => {
       const created = await ownerStub(c).createUnifiedWallet(now());
@@ -113,19 +117,29 @@ export function createOwnerApi({ now }: OwnerApiDeps): Hono<OwnerApiEnv> {
       }
       return c.json(unifiedWallet(c.var.owner, created.index), 201);
     })
-    .get("/owner/api-keys", async (c) => c.json({ apiKeys: await ownerStub(c).apiKeys() }))
+    .get("/owner/api-keys", async (c) =>
+      c.json({ apiKeys: await ownerStub(c).apiKeys(), limit: API_KEYS_PER_OWNER }),
+    )
     .post("/owner/api-keys", async (c) => {
       const apiKey = apiKeyFor(
         c.var.owner,
         crypto.getRandomValues(new Uint8Array(API_KEY_SECRET_BYTES)),
       );
       const record = { id: crypto.randomUUID(), hint: apiKeyHint(apiKey), createdAt: now() };
-      await ownerStub(c).addApiKey({ ...record, hash: await apiKeyHash(apiKey) });
+      const added = await ownerStub(c).addApiKey({ ...record, hash: await apiKeyHash(apiKey) });
+      if (added.status === "full") {
+        return c.json(
+          { error: `An Owner has at most ${API_KEYS_PER_OWNER} API keys. Revoke one first` },
+          409,
+        );
+      }
       return c.json({ ...record, apiKey }, 201);
     })
-    .delete("/owner/api-keys/:id", async (c) =>
-      (await ownerStub(c).revokeApiKey(c.req.param("id")))
-        ? c.body(null, 204)
-        : c.json({ error: "This Owner has no such API key" }, 404),
-    );
+    .delete("/owner/api-keys/:id", async (c) => {
+      const revoked = await ownerStub(c).revokeApiKey(c.req.param("id"));
+      if (revoked.status === "not-found") {
+        return c.json({ error: "This Owner has no such API key" }, 404);
+      }
+      return c.body(null, 204);
+    });
 }

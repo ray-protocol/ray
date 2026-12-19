@@ -6,20 +6,18 @@ import { bodyLimit } from "hono/body-limit";
 import { createMiddleware } from "hono/factory";
 import { admit } from "./admission.ts";
 import type { Payment, PaymentRejectedError } from "./admission.ts";
-import { apiKeyHash, ownerOfApiKey } from "./api-key.ts";
+import { apiKeyHash, bearerToken, ownerOfApiKey } from "./api-key.ts";
 import { createOwnerApi } from "./owner-api.ts";
 import type { x402Facilitator } from "@x402/core/facilitator";
 
 type AppEnv = { Bindings: Env; Variables: { owner: string } };
 
-const BEARER = /^Bearer ([A-Za-z0-9._~+/-]+=*)$/;
 const MAX_PAYMENT_BODY_BYTES = 64 * 1024;
 
 const unauthorized = (c: Context<AppEnv>) =>
   c.json({ error: "Unauthorized" }, 401, { "WWW-Authenticate": 'Bearer realm="Ray Facilitator"' });
 
-const presentedCredential = (c: Context<AppEnv>) =>
-  BEARER.exec(c.req.header("Authorization") ?? "")?.[1];
+const presentedCredential = (c: Context<AppEnv>) => bearerToken(c.req.header("Authorization"));
 
 const apiKeyAuth = createMiddleware<AppEnv>(async (c, next) => {
   const apiKey = presentedCredential(c);
