@@ -33,7 +33,7 @@ export const payments = sqliteTable(
     receivingAddress: text("receiving_address").notNull(),
     transactionHash: text("transaction_hash").notNull(),
     logIndex: integer("log_index").notNull(),
-    payer: text("payer").notNull(),
+    sender: text("sender").notNull(),
     amount: text("amount").notNull(),
     blockNumber: integer("block_number").notNull(),
     paidAt: integer("paid_at").notNull(),
@@ -49,9 +49,8 @@ export const paymentScans = sqliteTable(
   {
     chain: text("chain").notNull(),
     receivingAddress: text("receiving_address").notNull(),
-    scannedTo: integer("scanned_to").notNull(),
+    readTo: integer("read_to").notNull(),
+    unread: text("unread").notNull(),
   },
   (table) => [primaryKey({ columns: [table.chain, table.receivingAddress] })],
 );
-
-export type PaymentRow = typeof payments.$inferSelect;

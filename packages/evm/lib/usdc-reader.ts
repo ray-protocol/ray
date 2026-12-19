@@ -2,7 +2,7 @@ import type { UsdcReader, UsdcTransfer } from "@rayprotocol/core/activity";
 import { evmTestnet } from "@rayprotocol/core/chains";
 import type { EvmChainName } from "@rayprotocol/core/chains";
 import type { EvmRpcError } from "@rayprotocol/core/withdrawals";
-import { Result } from "better-result";
+import { Result, panic } from "better-result";
 import { createPublicClient, erc20Abi, http, parseAbiItem } from "viem";
 import type { Hex } from "viem";
 import { rpcCall } from "./rpc.ts";
@@ -26,6 +26,9 @@ type Timed = { readonly blockNumber: bigint; readonly blockTimestamp?: bigint | 
 const untimedBlocks = (logs: ReadonlyArray<Timed>): ReadonlyArray<bigint> => [
   ...new Set(logs.flatMap((log) => (log.blockTimestamp === undefined ? [log.blockNumber] : []))),
 ];
+
+const missingTime = (log: Readonly<{ blockNumber: bigint }>): never =>
+  panic(`Ray read block ${log.blockNumber} but has no time for it`);
 
 export function createUsdcReader({
   chain,
@@ -84,10 +87,11 @@ export function createUsdcReader({
           found.map((log): UsdcTransfer => ({
             transactionHash: log.transactionHash satisfies Hex,
             logIndex: log.logIndex,
-            payer: log.args.from,
+            sender: log.args.from,
             amount: log.args.value,
             blockNumber: Number(log.blockNumber),
-            paidAt: Number(log.blockTimestamp ?? timeOf.get(log.blockNumber) ?? 0n) * 1000,
+            paidAt:
+              Number(log.blockTimestamp ?? timeOf.get(log.blockNumber) ?? missingTime(log)) * 1000,
           })),
         ),
       );

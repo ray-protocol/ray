@@ -13,6 +13,7 @@
     "./payments": "./payments.ts",
     "./ray-factory": "./ray-factory.ts",
     "./sign-in": "./sign-in.ts",
+    "./usdc": "./usdc.ts",
     "./wallets": "./wallets.ts",
     "./withdrawals": "./withdrawals.ts"
   },

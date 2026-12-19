@@ -15,4 +15,3 @@ export {
   type RayEnv,
 } from "./lib/chains.ts";
 export { ContractDeploymentError, contractId, type ContractDeployment } from "./lib/contract-id.ts";
-export { USDC_DECIMALS, usdcDecimal } from "./lib/usdc.ts";

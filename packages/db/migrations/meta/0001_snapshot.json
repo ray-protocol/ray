@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "60ec6166-2ea1-4f6f-bb14-b75cc2f28326",
+  "id": "cab8a492-d839-4093-9dfd-9478b2e5bab8",
   "prevId": "bc6f5a14-c2a0-4ec6-82a9-9f61995a3ca6",
   "tables": {
     "api_keys": {
@@ -82,9 +82,16 @@
           "notNull": true,
           "autoincrement": false
         },
-        "scanned_to": {
-          "name": "scanned_to",
+        "read_to": {
+          "name": "read_to",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "unread": {
+          "name": "unread",
+          "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -135,8 +142,8 @@
           "notNull": true,
           "autoincrement": false
         },
-        "payer": {
-          "name": "payer",
+        "sender": {
+          "name": "sender",
           "type": "text",
           "primaryKey": false,
           "notNull": true,

@@ -1,4 +1,4 @@
-export const USDC_DECIMALS = 6;
+const USDC_DECIMALS = 6;
 
 const UNIT = 10n ** BigInt(USDC_DECIMALS);
 

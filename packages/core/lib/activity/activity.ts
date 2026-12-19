@@ -1,23 +1,23 @@
 import { paymentScans, payments } from "@rayprotocol/db/schema";
 import { Result } from "better-result";
-import { and, between, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import type { Address, Hex } from "viem";
 import { EVM_TESTNETS, explorerTransaction } from "../chains.ts";
 import type { EvmChainName, EvmTestnet } from "../chains.ts";
 import { query } from "../database.ts";
 import type { Database, DatabaseError } from "../database.ts";
 import type { EvmRpcError } from "../withdrawals/ports.ts";
-import { rangesToRead } from "./ranges.ts";
-import type { BlockRange } from "./ranges.ts";
+import { afterRead, rangesToRead } from "./ranges.ts";
+import type { BlockRange, ScanState } from "./ranges.ts";
 
-export const PAYMENTS_SHOWN = 100;
+const PAYMENTS_SHOWN = 100;
 
 const ROWS_PER_INSERT = 10;
 
 export type UsdcTransfer = {
   readonly transactionHash: Hex;
   readonly logIndex: number;
-  readonly payer: Address;
+  readonly sender: Address;
   readonly amount: bigint;
   readonly blockNumber: number;
   readonly paidAt: number;
@@ -39,22 +39,17 @@ export type UsdcReaders = Readonly<Record<EvmChainName, UsdcReader>>;
 
 export type ChainBalance =
   | { readonly status: "read"; readonly chain: EvmChainName; readonly balance: string }
-  | { readonly status: "unread"; readonly chain: EvmChainName; readonly message: string };
+  | { readonly status: "unread"; readonly chain: EvmChainName };
 
-export type ChainActivity =
-  | {
-      readonly status: "read";
-      readonly chain: EvmChainName;
-      readonly balance: string;
-      readonly caughtUp: boolean;
-    }
-  | { readonly status: "unread"; readonly chain: EvmChainName; readonly message: string };
+export type PaymentScan = "done" | "behind" | "failed";
+
+export type ChainActivity = { readonly balance: ChainBalance; readonly scan: PaymentScan };
 
 export type ReceivedPayment = {
   readonly chain: EvmChainName;
   readonly transactionHash: string;
   readonly logIndex: number;
-  readonly payer: string;
+  readonly sender: string;
   readonly amount: string;
   readonly paidAt: number;
   readonly explorer: string;
@@ -62,6 +57,7 @@ export type ReceivedPayment = {
 
 export type WalletActivity = {
   readonly chains: ReadonlyArray<ChainActivity>;
+  readonly total: string;
   readonly payments: ReadonlyArray<ReceivedPayment>;
   readonly more: boolean;
 };
@@ -73,23 +69,43 @@ export type ActivityServiceDeps = {
 
 export type ActivityService = ReturnType<typeof createActivityService>;
 
-const unread = (chain: EvmTestnet) => ({
-  status: "unread" as const,
-  chain: chain.slug,
-  message: `${chain.name} didn’t answer Ray.`,
-});
+type ScanKey = { readonly chain: EvmChainName; readonly receivingAddress: Address };
 
-function scannedTo(
+const chainBalance = (chain: EvmTestnet, balance: Result<bigint, EvmRpcError>): ChainBalance =>
+  balance.match({
+    ok: (units): ChainBalance => ({ status: "read", chain: chain.slug, balance: String(units) }),
+    err: (): ChainBalance => ({ status: "unread", chain: chain.slug }),
+  });
+
+const isBlockRange = (value: unknown): value is BlockRange =>
+  typeof value === "object" &&
+  value !== null &&
+  "fromBlock" in value &&
+  Number.isInteger(value.fromBlock) &&
+  "toBlock" in value &&
+  Number.isInteger(value.toBlock);
+
+const blockRanges = (json: string): ReadonlyArray<BlockRange> =>
+  Result.try((): ReadonlyArray<BlockRange> => {
+    const parsed: unknown = JSON.parse(json);
+    return Array.isArray(parsed) ? parsed.filter(isBlockRange) : [];
+  }).unwrapOr([]);
+
+function scanState(
   db: Database,
-  chain: EvmChainName,
-  address: Address,
-): Promise<Result<number | undefined, DatabaseError>> {
+  key: ScanKey,
+): Promise<Result<ScanState | undefined, DatabaseError>> {
   return query("read how far Ray has read the chain", async () => {
     const [row] = await db
-      .select({ scannedTo: paymentScans.scannedTo })
+      .select({ readTo: paymentScans.readTo, unread: paymentScans.unread })
       .from(paymentScans)
-      .where(and(eq(paymentScans.chain, chain), eq(paymentScans.receivingAddress, address)));
-    return row?.scannedTo;
+      .where(
+        and(
+          eq(paymentScans.chain, key.chain),
+          eq(paymentScans.receivingAddress, key.receivingAddress),
+        ),
+      );
+    return row === undefined ? undefined : { readTo: row.readTo, unread: blockRanges(row.unread) };
   });
 }
 
@@ -101,27 +117,16 @@ function chunks<T>(items: ReadonlyArray<T>, size: number): ReadonlyArray<Readonl
 
 function store(
   db: Database,
-  chain: EvmChainName,
-  address: Address,
-  read: BlockRange,
+  key: ScanKey,
   transfers: ReadonlyArray<UsdcTransfer>,
+  next: ScanState,
 ): Promise<Result<void, DatabaseError>> {
   return query("save the payments", async () => {
-    await db
-      .delete(payments)
-      .where(
-        and(
-          eq(payments.chain, chain),
-          eq(payments.receivingAddress, address),
-          between(payments.blockNumber, read.fromBlock, read.toBlock),
-        ),
-      );
     const rows = transfers.map((transfer) => ({
-      chain,
-      receivingAddress: address,
+      ...key,
       transactionHash: transfer.transactionHash,
       logIndex: transfer.logIndex,
-      payer: transfer.payer,
+      sender: transfer.sender,
       amount: transfer.amount.toString(),
       blockNumber: transfer.blockNumber,
       paidAt: transfer.paidAt,
@@ -134,12 +139,13 @@ function store(
           .onConflictDoNothing(),
       ),
     );
+    const state = { readTo: next.readTo, unread: JSON.stringify(next.unread) };
     await db
       .insert(paymentScans)
-      .values({ chain, receivingAddress: address, scannedTo: read.toBlock })
+      .values({ ...key, ...state })
       .onConflictDoUpdate({
         target: [paymentScans.chain, paymentScans.receivingAddress],
-        set: { scannedTo: sql`max(${paymentScans.scannedTo}, excluded.scanned_to)` },
+        set: state,
       });
   });
 }
@@ -147,59 +153,50 @@ function store(
 async function readChain(
   db: Database,
   reader: UsdcReader,
-  address: Address,
+  receivingAddress: Address,
 ): Promise<Result<ChainActivity, DatabaseError>> {
   const { chain } = reader;
-  const [head, balance, scanned] = await Promise.all([
+  const key = { chain: chain.slug, receivingAddress };
+  const [head, balanceRead, state] = await Promise.all([
     reader.head(),
-    reader.balanceOf(address),
-    scannedTo(db, chain.slug, address),
+    reader.balanceOf(receivingAddress),
+    scanState(db, key),
   ]);
-  if (scanned.isErr()) {
-    return Result.err(scanned.error);
+  if (state.isErr()) {
+    return Result.err(state.error);
   }
-  if (head.isErr() || balance.isErr()) {
-    return Result.ok(unread(chain));
+  const balance = chainBalance(chain, balanceRead);
+  if (head.isErr()) {
+    return Result.ok({ balance, scan: "failed" });
   }
-  const ranges = rangesToRead({
+  const ranges = rangesToRead(state.value, head.value, {
     firstBlock: chain.paymentsFromBlock,
-    scannedTo: scanned.value,
-    head: head.value,
     maxBlockRange: reader.maxBlockRange,
     maxRanges: reader.maxRangesPerRead,
   });
-  const read = { status: "read" as const, chain: chain.slug, balance: String(balance.value) };
-  const [first] = ranges;
-  if (first === undefined) {
-    return Result.ok({ ...read, caughtUp: true });
-  }
-  const results = await Promise.all(ranges.map((range) => reader.transfersTo(address, range)));
-  const failed = results.findIndex((result) => result.isErr());
-  const done = failed === -1 ? results.length : failed;
-  const last = ranges[done - 1];
-  if (last === undefined) {
-    return Result.ok(unread(chain));
-  }
-  const transfers = results.slice(0, done).flatMap((result) => (result.isOk() ? result.value : []));
-  const stored = await store(
-    db,
-    chain.slug,
-    address,
-    { fromBlock: first.fromBlock, toBlock: last.toBlock },
-    transfers,
+  const results = await Promise.all(
+    ranges.map((range) => reader.transfersTo(receivingAddress, range)),
   );
-  return stored.map(() => ({ ...read, caughtUp: last.toBlock >= head.value }));
+  const read = ranges.filter((_, index) => results[index]?.isOk() === true);
+  if (read.length === 0) {
+    return Result.ok({ balance, scan: "failed" });
+  }
+  const transfers = results.flatMap((result) => (result.isOk() ? result.value : []));
+  const next = afterRead(state.value, head.value, chain.paymentsFromBlock, read);
+  const newestRead = results[0]?.isOk() === true;
+  const scan: PaymentScan = !newestRead ? "failed" : next.unread.length > 0 ? "behind" : "done";
+  return (await store(db, key, transfers, next)).map(() => ({ balance, scan }));
 }
 
 function storedPayments(
   db: Database,
-  address: Address,
+  receivingAddress: Address,
 ): Promise<Result<ReadonlyArray<ReceivedPayment>, DatabaseError>> {
   return query("list the payments", async () => {
     const rows = await db
       .select()
       .from(payments)
-      .where(eq(payments.receivingAddress, address))
+      .where(eq(payments.receivingAddress, receivingAddress))
       .orderBy(desc(payments.paidAt), desc(payments.blockNumber), desc(payments.logIndex))
       .limit(PAYMENTS_SHOWN + 1);
     return rows.flatMap((row) => {
@@ -211,7 +208,7 @@ function storedPayments(
               chain: chain.slug,
               transactionHash: row.transactionHash,
               logIndex: row.logIndex,
-              payer: row.payer,
+              sender: row.sender,
               amount: row.amount,
               paidAt: row.paidAt,
               explorer: explorerTransaction(chain, row.transactionHash),
@@ -221,32 +218,31 @@ function storedPayments(
   });
 }
 
+const totalOf = (balances: ReadonlyArray<ChainBalance>): string =>
+  balances
+    .reduce((sum, balance) => sum + (balance.status === "read" ? BigInt(balance.balance) : 0n), 0n)
+    .toString();
+
 export function createActivityService({ db, readers }: ActivityServiceDeps) {
   const readerList = EVM_TESTNETS.map((chain) => readers[chain.slug]);
   return {
-    balances: (address: Address): Promise<ReadonlyArray<ChainBalance>> =>
+    balances: (receivingAddress: Address): Promise<ReadonlyArray<ChainBalance>> =>
       Promise.all(
         readerList.map(async (reader) =>
-          (await reader.balanceOf(address)).match({
-            ok: (balance): ChainBalance => ({
-              status: "read",
-              chain: reader.chain.slug,
-              balance: String(balance),
-            }),
-            err: (): ChainBalance => unread(reader.chain),
-          }),
+          chainBalance(reader.chain, await reader.balanceOf(receivingAddress)),
         ),
       ),
 
-    activity: async (address: Address): Promise<Result<WalletActivity, DatabaseError>> => {
+    activity: async (receivingAddress: Address): Promise<Result<WalletActivity, DatabaseError>> => {
       const chains = Result.all(
-        await Promise.all(readerList.map((reader) => readChain(db, reader, address))),
+        await Promise.all(readerList.map((reader) => readChain(db, reader, receivingAddress))),
       );
       if (chains.isErr()) {
         return Result.err(chains.error);
       }
-      return (await storedPayments(db, address)).map((stored) => ({
+      return (await storedPayments(db, receivingAddress)).map((stored) => ({
         chains: chains.value,
+        total: totalOf(chains.value.map((chain) => chain.balance)),
         payments: stored.slice(0, PAYMENTS_SHOWN),
         more: stored.length > PAYMENTS_SHOWN,
       }));
