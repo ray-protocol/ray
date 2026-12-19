@@ -47,7 +47,7 @@ export type Script = {
   deliveryFailures: Record<EvmChainName, number>;
   outcomes: Partial<Record<EvmChainName, LegOutcome>>;
   deliveryReverts: Record<EvmChainName, number>;
-  mintFailure: "none" | "rpc" | "ledger";
+  mintFailures: number;
   submitFailure: "none" | "try-again-later" | "failed-on-chain";
   simulationFailure: boolean;
   nonceStaysUnused: boolean;
@@ -75,7 +75,7 @@ export function relayerWorld() {
     deliveryFailures: { "base-sepolia": 0, "arbitrum-sepolia": 0, "arc-testnet": 0 },
     deliveryReverts: { "base-sepolia": 0, "arbitrum-sepolia": 0, "arc-testnet": 0 },
     outcomes: {},
-    mintFailure: "none",
+    mintFailures: 0,
     submitFailure: "none",
     simulationFailure: false,
     nonceStaysUnused: false,
@@ -214,6 +214,18 @@ export function relayerWorld() {
     },
     mintAndForward: () => {
       sent.push({ what: "mint_and_forward" });
+      if (script.mintFailures > 0) {
+        script.mintFailures -= 1;
+        return Promise.resolve(
+          Result.err(
+            new StellarTransactionError({
+              hash: "",
+              status: "ERROR",
+              message: "Stellar refused it with txBAD_SEQ",
+            }),
+          ),
+        );
+      }
       return Promise.resolve(Result.ok({ hash: "mint-hash", ledger: 8 }));
     },
     xlmBalance: () => Promise.resolve(Result.ok(100n)),

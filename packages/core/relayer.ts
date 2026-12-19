@@ -1,3 +1,4 @@
+export { QuoteMismatchError, checkQuote } from "./lib/relayer/quote-check.ts";
 export {
   DailyLimitError,
   InvalidRecipientError,
@@ -9,7 +10,13 @@ export {
   WITHDRAWALS_PER_WALLET_PER_DAY,
   WithdrawalNotFoundError,
 } from "./lib/relayer/errors.ts";
-export { createRelayerService, type RelayerServiceDeps } from "./lib/relayer/relayer.ts";
+export { BadRequestError, parseQuoteRequest, parseSubmitRequest } from "./lib/relayer/requests.ts";
+export {
+  MAX_RUNS_WITHOUT_PROGRESS,
+  createRelayerService,
+  type RelayerService,
+  type RelayerServiceDeps,
+} from "./lib/relayer/relayer.ts";
 export type {
   LegView,
   QuoteView,

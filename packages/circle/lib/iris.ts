@@ -19,6 +19,7 @@ export type IrisDeps = {
   readonly sleep: (ms: number) => Promise<void>;
   readonly now: () => number;
   readonly baseUrl?: string;
+  readonly timeoutMs?: number;
 };
 
 type Answer = {
@@ -45,7 +46,7 @@ async function waitForAttestation(
     sourceDomain,
     txHash,
     count = 1,
-    timeoutMs = THIRTY_MINUTES,
+    timeoutMs = deps.timeoutMs ?? THIRTY_MINUTES,
     everyMs = FIVE_SECONDS,
   }: AttestationRequest,
 ): Promise<Result<ReadonlyArray<AttestedMessage>, IrisTimeoutError | MalformedCctpMessageError>> {

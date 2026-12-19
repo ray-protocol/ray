@@ -214,3 +214,18 @@ describe("the Stellar transaction", () => {
     expect((await world.relayer.history(OWNER, 0)).unwrap()[0]?.status).toBe("Failed");
   });
 });
+
+describe("mint_and_forward on Stellar", () => {
+  it("is sent again when Stellar refuses it, for example because another Withdrawal used the sequence number", async () => {
+    const world = relayerWorld();
+    world.script.mintFailures = 1;
+    const { id } = await world.submitOne();
+
+    const first = (await world.relayer.advance(id)).unwrap();
+    const second = (await world.relayer.advance(id)).unwrap();
+
+    expect(first.view.status).toBe("In progress");
+    expect(first.retryAfterMs).toBe(2000);
+    expect(second.view.status).toBe("Done");
+  });
+});

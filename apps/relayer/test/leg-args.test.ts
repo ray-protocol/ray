@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { parseLegArgs } from "../src/leg-args.ts";
+import { parseLegArgs } from "../bin/leg-args.ts";
 
 describe("parseLegArgs", () => {
   it("reads each chain with its amount in USDC subunits, or none for the whole balance", () => {

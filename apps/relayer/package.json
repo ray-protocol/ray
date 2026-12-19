@@ -2,9 +2,11 @@
   "name": "@rayprotocol/relayer",
   "version": "0.0.0",
   "private": true,
-  "description": "Carries a Ray Withdrawal from the Owner's signed Stellar transaction to USDC on Stellar",
+  "description": "Ray's Relayer: quotes, sponsors and carries each Withdrawal from the Owner's signed Stellar transaction to USDC on Stellar",
   "type": "module",
   "scripts": {
+    "build": "cf build",
+    "types": "cf workers types",
     "test": "vp test",
     "withdraw": "vpx bin/withdraw.ts"
   },
@@ -13,12 +15,21 @@
     "@rayprotocol/core": "workspace:*",
     "@rayprotocol/evm": "workspace:*",
     "@rayprotocol/stellar": "workspace:*",
-    "better-result": "catalog:"
+    "better-result": "catalog:",
+    "drizzle-orm": "catalog:",
+    "hono": "catalog:"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "catalog:",
+    "@cloudflare/vitest-plugin": "catalog:",
+    "@rayprotocol/db": "workspace:*",
+    "@stellar/stellar-sdk": "catalog:",
     "@types/node": "catalog:",
+    "cf": "catalog:",
     "typescript": "catalog:",
-    "vite-plus": "catalog:"
+    "viem": "catalog:",
+    "vite-plus": "catalog:",
+    "vitest": "catalog:"
   },
   "engines": {
     "node": ">=23.6"

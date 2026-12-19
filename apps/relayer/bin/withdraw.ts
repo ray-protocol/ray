@@ -15,8 +15,8 @@ import type { EvmChainClient, LegQuote } from "@rayprotocol/core/withdrawals";
 import { createEvmChainClient } from "@rayprotocol/evm/chain-client";
 import { createStellarClient, stellarSigner } from "@rayprotocol/stellar/client";
 import type { Result } from "better-result";
-import { parseLegArgs } from "../src/leg-args.ts";
-import { loadProgress, saveProgress } from "../src/progress-file.ts";
+import { parseLegArgs } from "./leg-args.ts";
+import { loadProgress, saveProgress } from "./progress-file.ts";
 
 const ENV_FILE = new URL("../.env", import.meta.url);
 

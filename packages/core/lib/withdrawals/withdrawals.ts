@@ -123,12 +123,18 @@ const RETRYABLE_CAUSES: ReadonlySet<string> = new Set([
   "DeliveryRevertedError",
 ]);
 
+const TRANSIENT_STELLAR_STATUSES: ReadonlySet<string> = new Set(["ERROR", "TRY_AGAIN_LATER"]);
+
 const isRetryable = (cause: unknown): boolean =>
   typeof cause === "object" &&
   cause !== null &&
   "_tag" in cause &&
   typeof cause._tag === "string" &&
-  RETRYABLE_CAUSES.has(cause._tag);
+  (RETRYABLE_CAUSES.has(cause._tag) ||
+    (cause._tag === "StellarTransactionError" &&
+      "status" in cause &&
+      typeof cause.status === "string" &&
+      TRANSIENT_STELLAR_STATUSES.has(cause.status)));
 
 const sumOfBalances = (balances: ReadonlyArray<readonly [EvmChainName, bigint]>) => ({
   "base-sepolia": 0n,

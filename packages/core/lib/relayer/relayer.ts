@@ -59,6 +59,8 @@ const HISTORY_LENGTH = 20;
 
 export type RelayerServiceDeps = WithdrawalServiceDeps & { readonly db: Database };
 
+export type RelayerService = ReturnType<typeof createRelayerService>;
+
 const NOT_A_RECIPIENT: ReadonlySet<string> = new Set([
   STELLAR_TESTNET.usdc,
   STELLAR_TESTNET.cctpForwarder,
