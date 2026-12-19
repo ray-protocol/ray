@@ -335,6 +335,12 @@ importers:
       '@rayprotocol/db':
         specifier: workspace:*
         version: link:packages/db
+      '@rayprotocol/relayer-client':
+        specifier: workspace:*
+        version: link:packages/relayer-client
+      '@rayprotocol/stellar':
+        specifier: workspace:*
+        version: link:packages/stellar
       '@stellar/stellar-base':
         specifier: 'catalog:'
         version: 15.0.0
@@ -350,6 +356,9 @@ importers:
       dependency-cruiser:
         specifier: 'catalog:'
         version: 18.9.1
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 0.45.4(@cloudflare/workers-types@5.20261216.1)(@opentelemetry/api@1.9.1)
       miniflare:
         specifier: 'catalog:'
         version: 5.20261216.0(@types/node@26.6.12)(bufferutil@4.2.0)(utf-8-validate@6.1.0)

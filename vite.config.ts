@@ -177,6 +177,7 @@ export default defineConfig({
       "lint:boundaries": { command: "depcruise apps packages examples scripts", cache: false },
       "db:migrate:local": { command: "vpx scripts/migrate-local.ts", cache: false },
       "test-vectors": { command: "vpx scripts/test-vectors.ts", cache: false },
+      demo: { command: "vpx scripts/demo/demo.ts", cache: false },
       "factory-address": {
         command: [
           "forge script --root contracts/evm contracts/evm/script/WriteRayFactoryAddress.s.sol",
