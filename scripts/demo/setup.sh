@@ -318,7 +318,7 @@ stage "Keys for the Facilitator, the Relayer, the Owner and the Buyer"
 for tool in cast jq curl node; do
   command -v "$tool" >/dev/null || { warn "$tool is missing. Install it first (cast comes with Foundry: https://getfoundry.sh)."; exit 1; }
 done
-say "Each key is new and for testnet only. It goes in a git-ignored file."
+say "Each missing key is made new, for testnet only, in a git-ignored file. Saved keys stay."
 ensure_key "$FACILITATOR_ENV" FACILITATOR_PRIVATE_KEY new_evm_key
 ensure_key "$RELAYER_ENV" RELAYER_EVM_PRIVATE_KEY new_evm_key
 ensure_key "$RELAYER_ENV" RELAYER_STELLAR_SECRET new_stellar_secret

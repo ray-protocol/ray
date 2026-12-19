@@ -6,7 +6,7 @@
 
 Ray lets a Seller with only a Stellar wallet take [x402](https://x402.org) payments in USDC on EVM chains, and withdraw the money to Stellar with one signature.
 
-Ray is for a Seller of a paid API that lives on Stellar. Most x402 Buyers pay with USDC on Base and other EVM chains. Without Ray, the Seller needs an EVM wallet and a facilitator on each chain, and must bridge the money to Stellar by hand.
+Ray is for a Seller that sells access to an API and keeps its money on Stellar. Most x402 Buyers pay with USDC on Base and other EVM chains, and few pay on Stellar. Without Ray, the Seller needs an EVM wallet and a facilitator on each chain, and must bridge the money to Stellar by hand.
 
 With Ray:
 
@@ -18,7 +18,7 @@ Ray never holds the money. `RayRouter`, `RayFactory` and `RayAccount` have no ad
 
 ## Run Ray end to end
 
-One script runs the whole flow on testnet. The example Buyer pays the example paid API 1 USDC on each of the three chains, then the Owner withdraws from all three chains to Stellar through the Relayer. The script prints every transaction hash and saves them in [`scripts/demo/results/run.json`](scripts/demo/results/run.json).
+One script runs the whole flow on testnet. The example Buyer pays the example paid API 1 USDC on each of the three chains, then the Owner withdraws from all three chains to Stellar through the Relayer. The script prints an explorer link for every transaction and saves them in [`scripts/demo/results/run.json`](scripts/demo/results/run.json).
 
 You need [Vite+](https://viteplus.dev) (`vp`), Node.js 23.6 or later, [Foundry](https://getfoundry.sh) (`cast`), `jq` and `curl`.
 
@@ -41,7 +41,7 @@ The script exits with an error unless the Withdrawal is Done. `--index 1` uses U
 
 ## Recorded run
 
-`vp run demo` ran on Dec 19, 2026 at 17:14 UTC, from commit `5a9275f` with the changes of this README. The Withdrawal was **Done**: every Leg Arrived.
+`vp run demo` ran on Dec 19, 2026 at 17:14 UTC, with the code of this branch on top of commit `5a9275f`. The Withdrawal was **Done**: every Leg Arrived.
 
 - Owner [`GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP`](https://stellar.expert/explorer/testnet/account/GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP), which is also the recipient.
 - Unified Wallet 0, `ray_rdh2aj4khsfpktd6epzdntgfszuklo5a`, Receiving address `0xe807138d58d3fdD0fF9Fab6bcf0751bB291878FB` on all three chains.
@@ -81,7 +81,7 @@ Ray's contracts on testnet. `RayFactory` and the `RayAccount` implementation hav
 | `RayAccount` implementation | Arbitrum Sepolia | [`0x987C3C47f5DDd3D9cf677f2A9210A5E7bC4b157a`](https://sepolia.arbiscan.io/address/0x987C3C47f5DDd3D9cf677f2A9210A5E7bC4b157a)                                          |
 | `RayAccount` implementation | Arc testnet      | [`0x987C3C47f5DDd3D9cf677f2A9210A5E7bC4b157a`](https://testnet.arcscan.app/address/0x987C3C47f5DDd3D9cf677f2A9210A5E7bC4b157a)                                          |
 
-Ray calls Circle's CCTP V2 contracts: `MessageTransmitterV2` `0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275` on each EVM chain, and on Stellar testnet the MessageTransmitter `CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY`, the TokenMessengerMinter `CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP` and the CctpForwarder `CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ`. All addresses are constants in [`packages/core/lib/chains.ts`](packages/core/lib/chains.ts).
+Ray calls Circle's CCTP V2 contracts: `MessageTransmitterV2` `0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275` on each EVM chain, and on Stellar testnet the MessageTransmitter `CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY`, the TokenMessengerMinter `CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP` and the CctpForwarder `CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ`. The Circle addresses and `RayRouter` are constants in [`packages/core/lib/chains.ts`](packages/core/lib/chains.ts). The address of `RayFactory` is in [`packages/core/lib/ray-factory.json`](packages/core/lib/ray-factory.json), and core computes the `RayAccount` implementation from it.
 
 ## Run each part
 
@@ -126,6 +126,6 @@ The Workers read their RPC URLs (`STELLAR_RPC_URL`, `BASE_SEPOLIA_RPC_URL`, `ARB
 - **A price of $1.** Each Leg must move at least 1 USDC, so the demo sets the price to $1. The example paid API asks $0.01 by default.
 - **Receiving addresses that have code.** Earlier Withdrawals deployed the demo's Receiving address, so the Buyer runs with `--allow-code`. A payment to an address with no code is the recorded day-1 check 4 above.
 - **The command line doesn't retry.** The Relayer Worker tries a Leg again after a gas, RPC or network error. `vp run withdraw` stops that Leg, and the next run carries it on from the saved file ([#24](https://github.com/ray-protocol/ray/issues/24)).
-- **How judges run the demo** is still open.
+- **How the hackathon judges run the demo** is still open.
 
 Nothing in the demo is mocked: it uses the real chains, Circle's Iris sandbox and Ray's contracts above. Fakes appear only in the automated tests, in place of the chains, Stellar RPC and Iris.

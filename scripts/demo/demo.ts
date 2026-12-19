@@ -6,11 +6,11 @@ import { parseArgs } from "node:util";
 import { EVM_TESTNETS } from "@rayprotocol/core/chains";
 import { checkQuote } from "@rayprotocol/core/relayer";
 import type { WithdrawalView } from "@rayprotocol/core/relayer";
-import { receivingAddress, walletId } from "@rayprotocol/core/wallets";
+import { UNIFIED_WALLETS_PER_OWNER, receivingAddress, walletId } from "@rayprotocol/core/wallets";
 import { createRelayerClient } from "@rayprotocol/relayer-client/client";
 import { stellarSigner } from "@rayprotocol/stellar/client";
 import type { Result } from "better-result";
-import { evidenceRows, isFinished, parsePayments } from "./evidence.ts";
+import { evidenceRows, isFinished, parsePaymentsJson } from "./evidence.ts";
 import type { Evidence } from "./evidence.ts";
 import { localApiKey } from "./local-api-key.ts";
 import { answers, runToEnd, startInBackground, stopAll, waitFor } from "./processes.ts";
@@ -63,8 +63,10 @@ const owner = unwrap(
   ),
 );
 const index = Number(args.index);
-if (!Number.isInteger(index) || index < 0 || index > 2) {
-  fail(`--index must be a Unified Wallet number from 0 to 2, got ${args.index}`);
+if (!Number.isInteger(index) || index < 0 || index >= UNIFIED_WALLETS_PER_OWNER) {
+  fail(
+    `--index must be a Unified Wallet number from 0 to ${UNIFIED_WALLETS_PER_OWNER - 1}, got ${args.index}`,
+  );
 }
 const wallet = walletId(owner.publicKey, index);
 const receiving = receivingAddress(wallet);
@@ -147,7 +149,7 @@ unwrap(
     env: { API_URL: PAID_API_URL },
   }),
 );
-const payments = unwrap(parsePayments(JSON.parse(readFileSync(PAYMENTS_FILE, "utf8"))));
+const payments = unwrap(parsePaymentsJson(readFileSync(PAYMENTS_FILE, "utf8")));
 
 heading("The Owner withdraws from every chain to Stellar");
 const relayer = createRelayerClient({ baseUrl: RELAYER_URL });
@@ -163,7 +165,8 @@ const quote = unwrap(
     ),
   ),
 );
-for (const warning of quote.warnings) {
+const [warning] = quote.warnings;
+if (warning !== undefined) {
   fail(warning.message);
 }
 for (const leg of quote.legs) {

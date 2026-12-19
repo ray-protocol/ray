@@ -1,6 +1,6 @@
 import type { WithdrawalView } from "@rayprotocol/core/relayer";
 import { describe, expect, it } from "vite-plus/test";
-import { evidenceRows, isFinished, parsePayments } from "./evidence.ts";
+import { evidenceRows, isFinished, parsePayments, parsePaymentsJson } from "./evidence.ts";
 import type { Evidence } from "./evidence.ts";
 
 const paid = (hash: string, explorer: string) => ({
@@ -86,6 +86,20 @@ describe("parsePayments", () => {
     });
 
     expect(payments.isErr() && payments.error.chain).toBe("base-sepolia");
+  });
+});
+
+describe("parsePaymentsJson", () => {
+  it("reads the Buyer's saved file", () => {
+    const payments = parsePaymentsJson(JSON.stringify(saved));
+
+    expect(payments.isOk() && payments.value).toHaveLength(3);
+  });
+
+  it("refuses a file that isn't JSON", () => {
+    const payments = parsePaymentsJson("{");
+
+    expect(payments.isErr() && payments.error._tag).toBe("PaymentsJsonError");
   });
 });
 

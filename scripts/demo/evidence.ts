@@ -8,6 +8,15 @@ export class PaymentsFileError extends TaggedError("PaymentsFileError")<{
   message: string;
 }> {}
 
+export class PaymentsJsonError extends TaggedError("PaymentsJsonError")<{
+  message: string;
+  cause: unknown;
+}> {
+  constructor(args: Readonly<{ cause: unknown }>) {
+    super({ ...args, message: "The Buyer's payments file isn't JSON" });
+  }
+}
+
 export type Payment = {
   readonly chain: EvmChainName;
   readonly payTo: string;
@@ -98,3 +107,11 @@ export function evidenceRows({ payments, withdrawal }: Evidence): ReadonlyArray<
 
 export const isFinished = ({ status }: Pick<WithdrawalView, "status">): boolean =>
   status !== "In progress";
+
+export const parsePaymentsJson = (
+  json: string,
+): Result<ReadonlyArray<Payment>, PaymentsJsonError | PaymentsFileError> =>
+  Result.try({
+    try: () => parsePayments(JSON.parse(json)),
+    catch: (cause) => new PaymentsJsonError({ cause }),
+  }).andThen((payments) => payments);
