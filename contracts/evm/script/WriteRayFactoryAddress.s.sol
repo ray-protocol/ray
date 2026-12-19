@@ -5,7 +5,7 @@ import {Script} from "forge-std/Script.sol";
 import {RayFactoryDeployment} from "./DeployRayFactory.s.sol";
 
 contract WriteRayFactoryAddress is Script {
-    string internal constant SDK_ADDRESS_FILE = "../../packages/x402/src/ray-factory.json";
+    string internal constant SDK_ADDRESS_FILE = "../../packages/core/lib/ray-factory.json";
 
     function run() external {
         string memory json = string.concat('{\n  "address": "', vm.toString(RayFactoryDeployment.predict()), '"\n}\n');

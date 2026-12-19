@@ -3,13 +3,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "ready": "vp -C packages/facilitator run types && vp check && vp run lint:comments && vp test && vp -C packages/facilitator test && vp -C packages/website run build"
+    "ready": "vp -C apps/facilitator run types && vp check && vp run lint:comments && vp run lint:boundaries && vp test && vp -C apps/facilitator test && vp -C apps/app run build"
   },
   "devDependencies": {
     "@cloudflare/oxlint-config": "^0.2.0",
     "@stellar/stellar-base": "catalog:",
+    "@swc/core": "catalog:",
     "@types/node": "catalog:",
     "better-result": "catalog:",
+    "dependency-cruiser": "catalog:",
     "typescript": "catalog:",
     "viem": "catalog:",
     "vite-plus": "catalog:"

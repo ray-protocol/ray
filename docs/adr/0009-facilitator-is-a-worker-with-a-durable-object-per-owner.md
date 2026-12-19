@@ -1,6 +1,6 @@
 # Ray's Facilitator is a Worker with a Durable Object per Owner
 
-Ray's Facilitator is a Cloudflare Worker (`packages/facilitator`) that runs the stock `@x402/core` facilitator. Each Owner is one SQLite Durable Object, named by its G… address, that holds the SHA-256 of each API key it was issued. An API key is `ray_sk_<Owner>_<secret>`, with a 32-byte random secret in lowercase base32, so the Worker finds the right Durable Object from the key alone. Until the website signs Owners in (SEP-10), keys come from `POST /owners/:owner/api-keys`, which only accepts `SEED_TOKEN`. ADR 0011 replaces that route.
+Ray's Facilitator is a Cloudflare Worker (`apps/facilitator`) that runs the stock `@x402/core` facilitator. Each Owner is one SQLite Durable Object, named by its G… address, that holds the SHA-256 of each API key it was issued. An API key is `ray_sk_<Owner>_<secret>`, with a 32-byte random secret in lowercase base32, so the Worker finds the right Durable Object from the key alone. Until the website signs Owners in (SEP-10), keys come from `POST /owners/:owner/api-keys`, which only accepts `SEED_TOKEN`. ADR 0011 replaces that route.
 
 The Durable Object class is the one class besides `TaggedError`s that the lint allows (`DURABLE_OBJECTS` in `vite.config.ts`), because Workers only run a Durable Object that extends `DurableObject`.
 

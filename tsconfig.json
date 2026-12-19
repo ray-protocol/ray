@@ -12,13 +12,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": [
-    "vite.config.ts",
-    "scripts/**/*.ts",
-    "packages/*/src/**/*.ts",
-    "packages/*/test/**/*.ts",
-    "packages/*/bin/**/*.ts",
-    "examples/*/*.ts"
-  ],
-  "exclude": ["packages/facilitator/src", "packages/facilitator/test", "packages/website"]
+  "include": ["vite.config.ts", "scripts/**/*.ts", "tools/**/*.ts", "examples/*/*.ts"]
 }

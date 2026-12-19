@@ -17,7 +17,7 @@ remappings = [
 ]
 fs_permissions = [
   { access = "read", path = "../../test-vectors.json" },
-  { access = "write", path = "../../packages/x402/src/ray-factory.json" },
+  { access = "write", path = "../../packages/core/lib/ray-factory.json" },
 ]
 
 [fuzz]

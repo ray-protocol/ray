@@ -15,11 +15,11 @@ A Seller's paid API and a Buyer, which together run day-1 check 4: a payment thr
    examples/fund-testnets.sh
    ```
 
-2. Start the Facilitator and the website locally (`packages/facilitator/.dev.vars` holds the Facilitator's key, `SEP10_SIGNING_KEY` and `SESSION_SECRET`):
+2. Start the Facilitator and the website locally (`apps/facilitator/.dev.vars` holds the Facilitator's key, `SEP10_SIGNING_KEY` and `SESSION_SECRET`):
 
    ```sh
-   cd packages/facilitator && vp run dev
-   cd packages/website && vp run dev
+   cd apps/facilitator && vp run dev
+   cd apps/app && vp run dev
    ```
 
 3. Open http://localhost:5173, connect a Stellar wallet on testnet and sign the SEP-10 challenge. Create a Unified Wallet and an API key, and put them in `examples/paid-api/.env` as `WALLET_ID` and `RAY_API_KEY` (see `paid-api/.env.example`).

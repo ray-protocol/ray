@@ -1,14 +1,11 @@
 import cloudflare from "@cloudflare/oxlint-config/vite-plus";
 import { defineConfig } from "vite-plus";
 
-const WORKERS = ["packages/facilitator/**"];
-
 const VENDORED = [".agents/**", ".kiro/**", "contracts/**"];
 
-const SHADCN_COMPONENTS = [
-  "packages/website/src/components/ui/**",
-  "packages/website/src/hooks/use-mobile.ts",
-];
+const GENERATED = ["**/routeTree.gen.ts", "packages/db/migrations/**"];
+
+const SHADCN_COMPONENTS = ["apps/app/src/components/ui/**", "apps/app/src/hooks/use-mobile.ts"];
 
 const READONLY_ALLOW = [
   { from: "lib" as const, name: "Uint8Array" },
@@ -28,22 +25,22 @@ const READONLY_ALLOW = [
   { from: "file" as const, name: ["DurableObjectState", "Env"] },
 ];
 
-const THROWS_UNTIL_RESULT_SLICE = ["packages/x402/src/leg.ts", "packages/x402/src/wallet.ts"];
+const THROWS_UNTIL_RESULT_SLICE = ["packages/core/lib/legs.ts", "packages/core/lib/wallets.ts"];
 
-const DURABLE_OBJECTS = ["packages/facilitator/src/owner.ts"];
+const DURABLE_OBJECTS = ["apps/facilitator/src/owner.ts"];
 
-const THROWS_AT_PUBLIC_API = ["packages/x402/src/accepts.ts"];
+const THROWS_AT_PUBLIC_API = ["packages/x402/lib/accepts.ts"];
 
-const WORKER_ENTRYPOINTS_READ_THE_CLOCK = ["packages/facilitator/src/index.ts"];
+const WORKER_ENTRYPOINTS_READ_THE_CLOCK = ["apps/facilitator/src/index.ts"];
 
 export default defineConfig({
   fmt: {
-    ignorePatterns: VENDORED,
+    ignorePatterns: [...VENDORED, ...GENERATED],
   },
   lint: {
     extends: [cloudflare],
     env: cloudflare.env,
-    ignorePatterns: [...cloudflare.ignorePatterns, ...VENDORED, ...SHADCN_COMPONENTS],
+    ignorePatterns: [...cloudflare.ignorePatterns, ...VENDORED, ...GENERATED, ...SHADCN_COMPONENTS],
     options: { typeCheck: true },
     jsPlugins: [
       { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
@@ -64,7 +61,7 @@ export default defineConfig({
     },
     overrides: [
       {
-        files: ["packages/*/src/**"],
+        files: ["apps/*/src/**", "packages/*/*.ts", "packages/*/lib/**"],
         rules: {
           "no-restricted-globals": ["error", "process"],
           "no-restricted-properties": [
@@ -92,7 +89,7 @@ export default defineConfig({
         rules: { "functional/no-class": "off" },
       },
       {
-        files: ["packages/*/cloudflare.config.ts"],
+        files: ["apps/*/cloudflare.config.ts"],
         rules: { "import/no-namespace": "off" },
       },
       {
@@ -104,11 +101,11 @@ export default defineConfig({
         rules: { "typescript/prefer-readonly-parameter-types": "off" },
       },
       {
-        files: ["scripts/**", "packages/*/bin/**", "examples/**"],
+        files: ["scripts/**", "apps/*/bin/**", "examples/**"],
         rules: { "no-console": "off" },
       },
       {
-        files: ["packages/*/bin/**"],
+        files: ["apps/*/bin/**"],
         rules: {
           "typescript/prefer-readonly-parameter-types": [
             "error",
@@ -128,6 +125,7 @@ export default defineConfig({
     cache: true,
     tasks: {
       "lint:comments": { command: "vpx scripts/comments.ts", cache: false },
+      "lint:boundaries": { command: "depcruise apps packages examples", cache: false },
       "test-vectors": { command: "vpx scripts/test-vectors.ts", cache: false },
       "factory-address": {
         command: [
@@ -139,7 +137,11 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["tools/lint/**/*.test.ts", "scripts/**/*.test.ts", "packages/*/test/**/*.test.ts"],
-    exclude: [...WORKERS],
+    include: [
+      "tools/lint/**/*.test.ts",
+      "scripts/**/*.test.ts",
+      "packages/*/tests/**/*.test.ts",
+      "apps/relayer/test/**/*.test.ts",
+    ],
   },
 });

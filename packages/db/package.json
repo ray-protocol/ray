@@ -1,0 +1,25 @@
+{
+  "name": "@rayprotocol/db",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The tables of the Owner Durable Object and their migrations",
+  "type": "module",
+  "exports": {
+    "./migrations": "./migrations.ts",
+    "./schema": "./schema.ts"
+  },
+  "scripts": {
+    "generate": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "@rayprotocol/core": "workspace:*",
+    "drizzle-orm": "catalog:"
+  },
+  "devDependencies": {
+    "drizzle-kit": "catalog:",
+    "typescript": "catalog:"
+  },
+  "engines": {
+    "node": ">=23.6"
+  }
+}

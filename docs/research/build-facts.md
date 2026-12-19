@@ -160,7 +160,7 @@ Deployed on Dec 18, 2026 for [issue #8](https://github.com/ray-protocol/ray/issu
 
 ## First Withdrawal
 
-Run on Dec 18, 2026 with `vp run withdraw` in [packages/relayer](../../packages/relayer). The saved run is in [`packages/relayer/results/base-sepolia.json`](../../packages/relayer/results/base-sepolia.json). Every hash below was read back from Stellar testnet and Base Sepolia after the run.
+Run on Dec 18, 2026 with `vp run withdraw` in [apps/relayer](../../apps/relayer). The saved run is in [`apps/relayer/results/base-sepolia.json`](../../apps/relayer/results/base-sepolia.json). Every hash below was read back from Stellar testnet and Base Sepolia after the run.
 
 - Owner `GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP`, Unified Wallet 0 (`ray_rdh2aj4khsfpktd6epzdntgfszuklo5a`), recipient the Owner.
 - The Receiving address `0xe807138d58d3fdD0fF9Fab6bcf0751bB291878FB` was funded with 20 USDC by a plain transfer from Circle's faucet while it had no code.
@@ -197,7 +197,7 @@ Run on Dec 18, 2026 for [issue #4](https://github.com/ray-protocol/ray/issues/4)
 
 ## Withdrawals from all three chains
 
-Run on Dec 18, 2026 for [issue #9](https://github.com/ray-protocol/ray/issues/9) with `vp run withdraw` in [packages/relayer](../../packages/relayer). The saved runs are in [`results/three-chains.json`](../../packages/relayer/results/three-chains.json) and [`results/partly-done.json`](../../packages/relayer/results/partly-done.json). Every hash below was read back from its chain after the runs.
+Run on Dec 18, 2026 for [issue #9](https://github.com/ray-protocol/ray/issues/9) with `vp run withdraw` in [apps/relayer](../../apps/relayer). The saved runs are in [`results/three-chains.json`](../../apps/relayer/results/three-chains.json) and [`results/partly-done.json`](../../apps/relayer/results/partly-done.json). Every hash below was read back from its chain after the runs.
 
 - Owner `GAR6BU7E…A3PP`, Unified Wallet 0, recipient the Owner. The Receiving address `0xe807138d…78FB` was funded with 5 USDC on each chain by a plain transfer from the day-1 check 4 Buyer.
 - Iris attested the three messages of each `withdraw` together, one per destination domain, at `finalityThresholdExecuted` 2000.
