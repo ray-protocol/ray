@@ -6,13 +6,15 @@ When speaking directly to a human (and, ideally, when composing text that a huma
 
 Every check that CI runs is in `.github/workflows/ci.yml`. `vp run ready` runs the TypeScript ones.
 
+`apps/` holds what Ray runs, and `packages/` the layers the apps compose: `db` (tables), `core` (all business logic and its ports) and adapters (`evm`, `stellar`, `circle`). Apps never call each other and never call `fetch`. Read `packages/README.md` before you add logic, a package, or an import across packages.
+
 TypeScript follows the `functional-typescript` skill. `vp check` enforces most of its rules, set in the `lint` block of `vite.config.ts`. `/functional-typescript` sweeps a path into that style, and `/adopt-better-result` moves error handling onto `Result`.
 
 Write code with no comments: names, types and tests say what the code does, and a decision goes in an ADR. `vp run lint:comments` holds each file to its count in `comment-baseline.json`, which only goes down. `/delete-comment` clears old comments.
 
 Solidity dependencies come from Soldeer, never git submodules: add them under `[dependencies]` in `contracts/evm/foundry.toml`, run `forge soldeer install` there, and commit `soldeer.lock`. The remappings in `foundry.toml` are written by hand.
 
-`test-vectors.json` holds the cases that the TypeScript, Solidity and Rust code must agree on (ADR 0006). The SDK generates it with `vp run test-vectors`; commit it after any change to a derivation. Changing what reaches RayFactory's bytecode moves RayFactory and every Receiving address (ADR 0005). Then run `vp run factory-address` (it needs Foundry), work the spike case in `packages/x402/test/wallet.test.ts` out again with `cast` (ADR 0006), and commit that test with `packages/x402/src/ray-factory.json` and `test-vectors.json`.
+`test-vectors.json` holds the cases that the TypeScript, Solidity and Rust code must agree on (ADR 0006). `@rayprotocol/core` generates it with `vp run test-vectors`; commit it after any change to a derivation. Changing what reaches RayFactory's bytecode moves RayFactory and every Receiving address (ADR 0005). Then run `vp run factory-address` (it needs Foundry), work the spike case in `packages/core/tests/wallets.test.ts` out again with `cast` (ADR 0006), and commit that test with `packages/core/lib/ray-factory.json` and `test-vectors.json`.
 
 ## Pull requests
 

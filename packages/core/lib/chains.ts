@@ -1,0 +1,102 @@
+import { Networks } from "@stellar/stellar-base";
+import type { Address } from "viem";
+
+export type RayChain = {
+  readonly slug: string;
+  readonly name: string;
+  readonly network: `eip155:${number}`;
+  readonly chainId: number;
+  readonly cctpDomain: number;
+  readonly usdc: Address;
+  readonly explorer: string;
+  readonly publicRpcUrl: string;
+};
+
+export const RAY_CHAINS = {
+  testnet: [
+    {
+      slug: "base-sepolia",
+      name: "Base Sepolia",
+      network: "eip155:84532",
+      chainId: 84_532,
+      cctpDomain: 6,
+      usdc: "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+      explorer: "https://sepolia.basescan.org",
+      publicRpcUrl: "https://sepolia.base.org",
+    },
+    {
+      slug: "arbitrum-sepolia",
+      name: "Arbitrum Sepolia",
+      network: "eip155:421614",
+      chainId: 421_614,
+      cctpDomain: 3,
+      usdc: "0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d",
+      explorer: "https://sepolia.arbiscan.io",
+      publicRpcUrl: "https://sepolia-rollup.arbitrum.io/rpc",
+    },
+    {
+      slug: "arc-testnet",
+      name: "Arc testnet",
+      network: "eip155:5042002",
+      chainId: 5_042_002,
+      cctpDomain: 26,
+      usdc: "0x3600000000000000000000000000000000000000",
+      explorer: "https://testnet.arcscan.app",
+      publicRpcUrl: "https://rpc.testnet.arc.io",
+    },
+  ],
+} as const satisfies Record<string, ReadonlyArray<RayChain>>;
+
+export type RayEnv = keyof typeof RAY_CHAINS;
+
+export type EvmTestnet = (typeof RAY_CHAINS.testnet)[number];
+
+export type EvmChainName = EvmTestnet["slug"];
+
+export const EVM_TESTNETS: ReadonlyArray<EvmTestnet> = RAY_CHAINS.testnet;
+
+export const CCTP_MESSAGE_TRANSMITTER: Address = "0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275";
+
+export const STELLAR_TESTNET = {
+  rpcUrl: "https://soroban-testnet.stellar.org",
+  networkPassphrase: Networks.TESTNET,
+  cctpDomain: 27,
+  messageTransmitter: "CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY",
+  tokenMessengerMinter: "CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP",
+  cctpForwarder: "CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ",
+  usdc: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+  usdcIssuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+  rayRouter: "CD4MVQGHHMAZZU5LVBJCVXGZDM34K4XDGSV6MSZ2YXQ3KDA5R5ZIPTTA",
+  explorer: "https://stellar.expert/explorer/testnet",
+} as const;
+
+export const RAY_ROUTER_DEPLOYMENT = {
+  deployer: "GBHIIKBWTOTNFFBMZLRY7MT7OOXQWUAEZSXK5QX7TUVZKECXHSVVDSGF",
+  salt: "0000000000000000000000000000000000000000000000000000000000000000",
+} as const;
+
+export function isRayEnv(env: unknown): env is RayEnv {
+  return typeof env === "string" && Object.hasOwn(RAY_CHAINS, env);
+}
+
+const EVM_TESTNET_BY_NAME: Readonly<Record<EvmChainName, EvmTestnet>> = {
+  "base-sepolia": RAY_CHAINS.testnet[0],
+  "arbitrum-sepolia": RAY_CHAINS.testnet[1],
+  "arc-testnet": RAY_CHAINS.testnet[2],
+};
+
+export function evmTestnet(name: EvmChainName): EvmTestnet {
+  return EVM_TESTNET_BY_NAME[name];
+}
+
+export function isEvmChainName(name: string): name is EvmChainName {
+  return Object.hasOwn(EVM_TESTNET_BY_NAME, name);
+}
+
+export function explorerTransaction(chain: Pick<RayChain, "explorer">, hash: string): string {
+  return `${chain.explorer}/tx/${hash}`;
+}
+
+export function explorerAddress(chain: Pick<RayChain, "explorer">, address: string): string {
+  return `${chain.explorer}/address/${address}`;
+}

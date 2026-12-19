@@ -1,0 +1,5 @@
+.cloudflare/
+dist/
+.dev.vars*
+.env*
+!.env.example

@@ -26,6 +26,7 @@ const ALLOWED: Record<Language, (comment: string, line: string) => boolean> = {
 };
 
 const VENDORED = [".agents/", ".kiro/"];
+const GENERATED = /(^|\/)routeTree\.gen\.ts$/;
 const BASELINE = new URL("../comment-baseline.json", import.meta.url);
 const REGEX_AFTER = new Set("(,=:[!&|?{};+-*%<>~^");
 const REGEX_AFTER_WORD = new Set([
@@ -446,6 +447,7 @@ function scanRepo(): Map<string, Array<Comment>> {
       (path) =>
         path &&
         !VENDORED.some((prefix) => path.startsWith(prefix)) &&
+        !GENERATED.test(path) &&
         existsSync(new URL(path, root)),
     );
   const found = new Map<string, Array<Comment>>();

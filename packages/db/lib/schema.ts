@@ -1,0 +1,27 @@
+import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+
+export const unifiedWallets = sqliteTable(
+  "unified_wallets",
+  {
+    owner: text("owner").notNull(),
+    walletIndex: integer("wallet_index").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.owner, table.walletIndex] })],
+);
+
+export const apiKeys = sqliteTable(
+  "api_keys",
+  {
+    id: text("id").primaryKey(),
+    owner: text("owner").notNull(),
+    hash: text("hash").notNull().unique(),
+    hint: text("hint").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [index("api_keys_owner").on(table.owner, table.createdAt)],
+);
+
+export type UnifiedWalletRow = typeof unifiedWallets.$inferSelect;
+
+export type ApiKeyRow = typeof apiKeys.$inferSelect;

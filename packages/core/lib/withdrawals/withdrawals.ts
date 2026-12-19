@@ -1,0 +1,463 @@
+import { StrKey } from "@stellar/stellar-base";
+import { Result, TaggedError } from "better-result";
+import type { Hex } from "viem";
+import { EVM_TESTNETS, STELLAR_TESTNET } from "../chains.ts";
+import type { EvmChainName } from "../chains.ts";
+import { maxFeeFor } from "../cctp/fees.ts";
+import { receivingAddress, walletId } from "../wallets.ts";
+import { checkBurnToStellar, matchLegMessages } from "./messages.ts";
+import { legStatus, planLegs } from "./plan.ts";
+import type { LegProgress, LegRequest } from "./plan.ts";
+import type {
+  CctpAttestations,
+  EvmChainClient,
+  StellarClient,
+  TransactionSigner,
+} from "./ports.ts";
+
+export type WithdrawalRequest = {
+  readonly owner: string;
+  readonly index: number;
+  readonly recipient: string;
+  readonly legs: ReadonlyArray<LegRequest>;
+};
+
+type Quote = {
+  readonly owner: string;
+  readonly index: number;
+  readonly walletId: string;
+  readonly receivingAddress: Hex;
+  readonly recipient: string;
+  readonly legs: ReadonlyArray<LegProgress>;
+};
+
+export type SignedWithdrawal = {
+  readonly unsignedXdr: string;
+  readonly signedXdr: string;
+  readonly feeBumpXdr: string;
+  readonly feeSource: string;
+  readonly hash: string;
+  readonly ownerXlmBefore: string;
+};
+
+export type LandedWithdrawal = SignedWithdrawal & {
+  readonly ledger: number;
+  readonly ownerXlmAfter: string;
+};
+
+export type SubmittedProgress = Quote & {
+  readonly stage: "submitted";
+  readonly withdrawal: LandedWithdrawal;
+};
+
+export type QuotedProgress = Quote & { readonly stage: "quoted" };
+
+export type SignedProgress = Quote & {
+  readonly stage: "signed";
+  readonly withdrawal: SignedWithdrawal;
+};
+
+export type WithdrawalProgress = QuotedProgress | SignedProgress | SubmittedProgress;
+
+export const WITHDRAWAL_STAGES: ReadonlyArray<WithdrawalProgress["stage"]> = [
+  "quoted",
+  "signed",
+  "submitted",
+];
+
+export type Relayed = {
+  readonly progress: SubmittedProgress;
+  readonly stuck: ReadonlyArray<string>;
+};
+
+export type RunPorts = {
+  readonly sign: TransactionSigner;
+  readonly save: (progress: WithdrawalProgress) => void;
+};
+
+export type WithdrawalServiceDeps = {
+  readonly chains: Readonly<Record<EvmChainName, EvmChainClient>>;
+  readonly stellar: StellarClient;
+  readonly attestations: CctpAttestations;
+  readonly log: (line: string) => void;
+};
+
+export class NoTrustlineError extends TaggedError("NoTrustlineError")<{
+  recipient: string;
+  message: string;
+}> {
+  constructor(args: Readonly<{ recipient: string }>) {
+    super({
+      ...args,
+      message: `${args.recipient} has no USDC trustline, so mint_and_forward would fail. Add one first.`,
+    });
+  }
+}
+
+export class NoRayFactoryError extends TaggedError("NoRayFactoryError")<{
+  chain: EvmChainName;
+  message: string;
+}> {}
+
+export class LegStoppedError extends TaggedError("LegStoppedError")<{
+  chain: EvmChainName;
+  resumeFrom: LegProgress;
+  message: string;
+  cause: unknown;
+}> {}
+
+const sumOfBalances = (balances: ReadonlyArray<readonly [EvmChainName, bigint]>) => ({
+  "base-sepolia": 0n,
+  "arbitrum-sepolia": 0n,
+  "arc-testnet": 0n,
+  ...Object.fromEntries(balances),
+});
+
+export function isSameWithdrawal(
+  progress: Pick<WithdrawalProgress, "legs" | "recipient">,
+  request: { readonly legs: ReadonlyArray<LegRequest>; readonly recipient: string | undefined },
+): boolean {
+  const { legs } = progress;
+  const sameLegs =
+    request.legs.length === 0 ||
+    (request.legs.length === legs.length &&
+      request.legs.every(
+        (wanted, at) =>
+          legs[at]?.chain === wanted.chain &&
+          (wanted.amount === undefined || wanted.amount.toString() === legs[at]?.amount),
+      ));
+  return sameLegs && (request.recipient === undefined || request.recipient === progress.recipient);
+}
+
+function stopped(
+  leg: LegProgress,
+  message: string,
+  resumeFrom: LegProgress = leg,
+  cause: unknown = undefined,
+): LegStoppedError {
+  return new LegStoppedError({ chain: leg.chain, resumeFrom, message, cause });
+}
+
+function stopsLeg(leg: LegProgress) {
+  return (error: Readonly<{ message: string }>): LegStoppedError =>
+    LegStoppedError.is(error) ? error : stopped(leg, error.message, leg, error);
+}
+
+export type WithdrawalService = ReturnType<typeof createWithdrawalService>;
+
+export function createWithdrawalService({
+  chains,
+  stellar,
+  attestations,
+  log,
+}: WithdrawalServiceDeps) {
+  const quoteLeg = (leg: {
+    readonly chain: EvmChainName;
+    readonly domain: number;
+    readonly amount: bigint;
+    readonly balance: bigint;
+  }) =>
+    Result.gen(async function* () {
+      const chain = chains[leg.chain];
+      const hasFactory = yield* Result.await(chain.hasRayFactory());
+      if (!hasFactory) {
+        return Result.err(
+          new NoRayFactoryError({
+            chain: leg.chain,
+            message: `RayFactory has no code on ${chain.chain.name}, so its Leg can't be delivered.`,
+          }),
+        );
+      }
+      const feeBps = yield* Result.await(
+        attestations.fastTransferFeeBps(leg.domain, STELLAR_TESTNET.cctpDomain),
+      );
+      return Result.ok<LegProgress>({
+        stage: "sending",
+        chain: leg.chain,
+        domain: leg.domain,
+        amount: leg.amount.toString(),
+        maxFee: maxFeeFor(leg.amount, feeBps).toString(),
+        feeBps,
+        balance: leg.balance.toString(),
+      });
+    });
+
+  const quote = ({ owner, index, recipient, legs: requests }: WithdrawalRequest) =>
+    Result.gen(async function* () {
+      const id = walletId(owner, index);
+      const receiving = receivingAddress(id);
+      const balances = yield* Result.all(
+        await Promise.all(
+          EVM_TESTNETS.map(async ({ slug }) =>
+            (await chains[slug].usdcBalance(receiving)).map((balance) => [slug, balance] as const),
+          ),
+        ),
+      );
+      const planned = yield* planLegs(sumOfBalances(balances), requests);
+      if (StrKey.isValidEd25519PublicKey(recipient) || StrKey.isValidMed25519PublicKey(recipient)) {
+        const trustline = yield* Result.await(stellar.usdcBalance(recipient));
+        if (trustline === undefined) {
+          return Result.err(new NoTrustlineError({ recipient }));
+        }
+      }
+      const legs = yield* Result.all(await Promise.all(planned.map(quoteLeg)));
+      return Result.ok<QuotedProgress>({
+        stage: "quoted",
+        owner,
+        index,
+        walletId: id,
+        receivingAddress: receiving,
+        recipient,
+        legs,
+      });
+    });
+
+  const signQuote = (progress: QuotedProgress, sign: TransactionSigner) =>
+    Result.gen(async function* () {
+      log("1. Build the unsigned RayRouter.withdraw transaction");
+      const unsignedXdr = yield* Result.await(
+        stellar.buildWithdrawal({
+          owner: progress.owner,
+          index: progress.index,
+          recipient: progress.recipient,
+          legs: progress.legs.map((leg) => ({
+            domain: leg.domain,
+            amount: BigInt(leg.amount),
+            maxFee: BigInt(leg.maxFee),
+          })),
+        }),
+      );
+      log(`   ${unsignedXdr}`);
+      log(`2. The Owner ${progress.owner} signs it`);
+      const signedXdr = yield* Result.await(Promise.resolve(sign(unsignedXdr)));
+      log(`3. Ray's fee account ${stellar.feeSource} fee-bumps it`);
+      const bumped = yield* stellar.feeBump(signedXdr);
+      const ownerXlmBefore = yield* Result.await(stellar.xlmBalance(progress.owner));
+      return Result.ok<SignedProgress>({
+        ...progress,
+        stage: "signed",
+        withdrawal: {
+          unsignedXdr,
+          signedXdr,
+          feeBumpXdr: bumped.xdr,
+          feeSource: stellar.feeSource,
+          hash: bumped.hash,
+          ownerXlmBefore: ownerXlmBefore.toString(),
+        },
+      });
+    });
+
+  const submitSigned = (progress: SignedProgress) =>
+    Result.gen(async function* () {
+      const { withdrawal } = progress;
+      log(`   and submits ${withdrawal.hash}`);
+      const found = yield* Result.await(stellar.findTransaction(withdrawal.hash));
+      const landed = found ?? (yield* Result.await(stellar.submit(withdrawal.feeBumpXdr)));
+      const ownerXlmAfter = yield* Result.await(stellar.xlmBalance(progress.owner));
+      return Result.ok<SubmittedProgress>({
+        ...progress,
+        stage: "submitted",
+        withdrawal: {
+          ...withdrawal,
+          ledger: landed.ledger,
+          ownerXlmAfter: ownerXlmAfter.toString(),
+        },
+      });
+    });
+
+  const attest = (progress: SubmittedProgress) =>
+    Result.gen(async function* () {
+      log(`4. Poll Iris for the ${progress.legs.length} messages from Stellar`);
+      const messages = yield* Result.await(
+        attestations.waitForAttestation({
+          sourceDomain: STELLAR_TESTNET.cctpDomain,
+          txHash: progress.withdrawal.hash,
+          count: progress.legs.length,
+        }),
+      );
+      const matched = yield* matchLegMessages(progress.legs, messages);
+      return Result.ok<SubmittedProgress>({
+        ...progress,
+        legs: progress.legs.map((leg, at) => {
+          const message = matched[at];
+          return leg.stage === "sending" && message !== undefined
+            ? { ...leg, stage: "attested", message }
+            : leg;
+        }),
+      });
+    });
+
+  const advanceLeg = async (
+    run: Pick<Quote, "receivingAddress" | "recipient">,
+    leg: LegProgress,
+  ): Promise<Result<LegProgress, LegStoppedError>> => {
+    const evm = chains[leg.chain];
+    const label = evm.chain.name;
+    const say = (line: string) => log(`   [${label}] ${line}`);
+    switch (leg.stage) {
+      case "sending":
+        return Result.err(stopped(leg, `${label}: Iris hasn't attested this Leg's message yet`));
+      case "attested": {
+        say(`receiveMessage for nonce ${leg.message.header.nonce} from ${evm.relayer}`);
+        const delivered = await evm.isDelivered(leg.message);
+        if (delivered.isOk() && delivered.value) {
+          return Result.err(
+            stopped(
+              leg,
+              `${label}: message ${leg.message.header.nonce} was already delivered. Find that receiveMessage transaction and save it in the saved Withdrawal.`,
+            ),
+          );
+        }
+        return (await delivered.andThenAsync(() => evm.deliver(leg.message)))
+          .map((hash): LegProgress => ({
+            ...leg,
+            stage: "delivered",
+            delivery: { hash, relayer: evm.relayer },
+          }))
+          .mapError(stopsLeg(leg));
+      }
+      case "delivered": {
+        const outcome = await evm.legOutcome(leg.delivery.hash, run.receivingAddress);
+        if (outcome.isErr() && outcome.error._tag === "DeliveryRevertedError") {
+          return Result.err(
+            stopped(leg, outcome.error.message, { ...leg, stage: "attested" }, outcome.error),
+          );
+        }
+        if (outcome.isErr()) {
+          return Result.err(stopsLeg(leg)(outcome.error));
+        }
+        say(`${leg.delivery.hash}: Leg ${outcome.value.status}`);
+        if (outcome.value.status === "burned") {
+          return Result.ok({ ...leg, stage: "burned" });
+        }
+        const { amount, balance } = outcome.value;
+        const nonceUsed = await evm.isDelivered(leg.message);
+        if (nonceUsed.isOk() && !nonceUsed.value) {
+          return Result.err(
+            stopped(
+              leg,
+              `${label}: the Leg failed, but message ${leg.message.header.nonce} isn't marked as used`,
+            ),
+          );
+        }
+        return (await nonceUsed.andThenAsync(() => evm.redelivery(leg.message)))
+          .mapError(stopsLeg(leg))
+          .andThen((redelivery) =>
+            redelivery.status === "refused"
+              ? Result.ok<LegProgress>({
+                  ...leg,
+                  stage: "failed",
+                  failure: {
+                    amount: amount.toString(),
+                    balance: balance.toString(),
+                    redeliveryRefused: redelivery.reason,
+                  },
+                })
+              : Result.err(
+                  stopped(
+                    leg,
+                    `${label}: the Leg failed, but MessageTransmitterV2 would still take message ${leg.message.header.nonce} again`,
+                  ),
+                ),
+          );
+      }
+      case "burned": {
+        say("poll Iris for the burn");
+        return (
+          await attestations.waitForAttestation({
+            sourceDomain: leg.domain,
+            txHash: leg.delivery.hash,
+          })
+        )
+          .andThen(([burn]) =>
+            burn === undefined
+              ? Result.err(stopped(leg, `${label}: Iris attested no burn for ${leg.delivery.hash}`))
+              : checkBurnToStellar(burn),
+          )
+          .map((burn): LegProgress => ({ ...leg, stage: "burnAttested", burn }))
+          .mapError(stopsLeg(leg));
+      }
+      case "burnAttested": {
+        const minted = await Result.gen(async function* () {
+          say("call mint_and_forward");
+          const before = yield* Result.await(stellar.usdcBalance(run.recipient));
+          const mint = yield* Result.await(stellar.mintAndForward(leg.burn));
+          const after = yield* Result.await(stellar.usdcBalance(run.recipient));
+          return Result.ok({ mint, before: before ?? 0n, after: after ?? 0n });
+        });
+        return minted
+          .map(({ mint, before, after }): LegProgress => ({
+            ...leg,
+            stage: "minted",
+            mint: {
+              hash: mint.hash,
+              ledger: mint.ledger,
+              recipientUsdcBefore: before.toString(),
+              recipientUsdcAfter: after.toString(),
+            },
+          }))
+          .mapError(stopsLeg(leg));
+      }
+      case "minted":
+      case "failed":
+        return Result.ok(leg);
+      default: {
+        const unreachable: never = leg;
+        return unreachable;
+      }
+    }
+  };
+
+  const relayLeg = async (
+    run: Pick<Quote, "receivingAddress" | "recipient">,
+    leg: LegProgress,
+    update: (leg: LegProgress) => void,
+  ): Promise<string | undefined> => {
+    if (legStatus(leg) !== "Sending") {
+      return undefined;
+    }
+    const next = await advanceLeg(run, leg);
+    if (next.isErr()) {
+      update(next.error.resumeFrom);
+      return next.error.message;
+    }
+    update(next.value);
+    return relayLeg(run, next.value, update);
+  };
+
+  const relay = async (submitted: SubmittedProgress, save: RunPorts["save"]): Promise<Relayed> => {
+    let latest = submitted;
+    const stuck = await Promise.all(
+      submitted.legs.map((leg, at) =>
+        relayLeg(submitted, leg, (next) => {
+          latest = { ...latest, legs: latest.legs.with(at, next) };
+          save(latest);
+        }),
+      ),
+    );
+    return {
+      progress: latest,
+      stuck: stuck.flatMap((message) => (message === undefined ? [] : [message])),
+    };
+  };
+
+  const run = (progress: WithdrawalProgress, { sign, save }: RunPorts) =>
+    Result.gen(async function* () {
+      let current = progress;
+      if (current.stage === "quoted") {
+        current = yield* Result.await(signQuote(current, sign));
+        save(current);
+      }
+      if (current.stage === "signed") {
+        current = yield* Result.await(submitSigned(current));
+        save(current);
+      }
+      if (current.legs.some((leg) => leg.stage === "sending")) {
+        current = yield* Result.await(attest(current));
+        save(current);
+      }
+      return Result.ok(await relay(current, save));
+    });
+
+  return { quote, run };
+}
