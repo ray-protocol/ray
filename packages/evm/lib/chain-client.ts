@@ -5,11 +5,7 @@ import {
 } from "@rayprotocol/core/chains";
 import type { EvmChainName, EvmTestnet } from "@rayprotocol/core/chains";
 import { RAY_FACTORY } from "@rayprotocol/core/ray-factory";
-import {
-  DeliveryRevertedError,
-  EvmRpcError,
-  LegEventMissingError,
-} from "@rayprotocol/core/withdrawals";
+import { DeliveryRevertedError, LegEventMissingError } from "@rayprotocol/core/withdrawals";
 import type { EvmChainClient, LegOutcome, Redelivery } from "@rayprotocol/core/withdrawals";
 import { Result } from "better-result";
 import {
@@ -26,6 +22,7 @@ import {
 import type { Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { privateKey } from "./private-key.ts";
+import { rpcCall, rpcError } from "./rpc.ts";
 import type { PrivateKeyError } from "./private-key.ts";
 import { VIEM_CHAINS } from "./viem-chains.ts";
 
@@ -155,21 +152,4 @@ function chainClient(testnet: EvmTestnet, key: Hex, rpcUrl: string): EvmChainCli
         );
       }),
   };
-}
-
-function rpcCall<T>(
-  testnet: EvmTestnet,
-  operation: string,
-  run: () => Promise<T>,
-): Promise<Result<T, EvmRpcError>> {
-  return Result.tryPromise({ try: run, catch: (cause) => rpcError(testnet, operation, cause) });
-}
-
-function rpcError(testnet: EvmTestnet, operation: string, cause: unknown): EvmRpcError {
-  return new EvmRpcError({
-    chain: testnet.slug,
-    operation,
-    message: `${testnet.name} ${operation} failed: ${cause instanceof Error ? cause.message.split("\n")[0] : String(cause)}. Check the RPC and gas, then run again`,
-    cause,
-  });
 }

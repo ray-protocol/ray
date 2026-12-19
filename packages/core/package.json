@@ -5,6 +5,7 @@
   "description": "Ray's business logic: chains, Wallet IDs, Owners, sign-in, payments and Withdrawals, and the ports its adapters implement",
   "type": "module",
   "exports": {
+    "./activity": "./activity.ts",
     "./cctp": "./cctp.ts",
     "./chains": "./chains.ts",
     "./legs": "./legs.ts",

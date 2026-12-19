@@ -8,7 +8,7 @@ const GENERATED = ["**/routeTree.gen.ts", "packages/db/migrations/**"];
 const SHADCN_COMPONENTS = ["apps/app/src/components/ui/**", "apps/app/src/hooks/use-mobile.ts"];
 
 const READONLY_ALLOW = [
-  { from: "lib" as const, name: "Uint8Array" },
+  { from: "lib" as const, name: ["Uint8Array", "Promise"] },
   {
     from: "package" as const,
     package: "@stellar/stellar-sdk",
@@ -28,7 +28,10 @@ const READONLY_ALLOW = [
 
 const THROWS_UNTIL_RESULT_SLICE = ["packages/core/lib/legs.ts", "packages/core/lib/wallets.ts"];
 
-const TAKES_A_DATABASE = ["packages/core/lib/owners/owners.ts"];
+const TAKES_A_DATABASE = [
+  "packages/core/lib/owners/owners.ts",
+  "packages/core/lib/activity/activity.ts",
+];
 
 const THROWS_AT_PUBLIC_API = ["packages/x402/lib/accepts.ts"];
 

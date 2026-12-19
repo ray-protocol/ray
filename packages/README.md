@@ -8,20 +8,20 @@ db  ←  core  ←  evm · stellar · circle  ←  apps
         x402
 ```
 
-| Package                | Entry points                                                                                       | What it holds                                                           |
-| ---------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `@rayprotocol/db`      | `schema`, `migrations`                                                                             | The D1 tables, and the migrations drizzle-kit writes for them. No logic |
-| `@rayprotocol/core`    | `chains`, `wallets`, `legs`, `ray-factory`, `cctp`, `owners`, `sign-in`, `payments`, `withdrawals` | The business logic, as services, and the ports that adapters implement  |
-| `@rayprotocol/evm`     | `settlement`, `chain-client`                                                                       | x402 settlement and the relayer's calls on each EVM chain, through viem |
-| `@rayprotocol/stellar` | `client`, `transactions`                                                                           | The relayer's Stellar transactions, through Stellar RPC                 |
-| `@rayprotocol/circle`  | `iris`                                                                                             | Fast Transfer fees and message attestations from Circle's Iris          |
-| `@rayprotocol/x402`    | `.`                                                                                                | The Seller's SDK: `accepts()` and `createFacilitator()`                 |
+| Package                | Entry points                                                                                                   | What it holds                                                                       |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `@rayprotocol/db`      | `schema`, `migrations`                                                                                         | The D1 tables, and the migrations drizzle-kit writes for them. No logic             |
+| `@rayprotocol/core`    | `chains`, `wallets`, `legs`, `ray-factory`, `cctp`, `owners`, `sign-in`, `payments`, `activity`, `withdrawals` | The business logic, as services, and the ports that adapters implement              |
+| `@rayprotocol/evm`     | `settlement`, `chain-client`, `usdc`                                                                           | x402 settlement, the relayer's calls and USDC reads on each EVM chain, through viem |
+| `@rayprotocol/stellar` | `client`, `transactions`                                                                                       | The relayer's Stellar transactions, through Stellar RPC                             |
+| `@rayprotocol/circle`  | `iris`                                                                                                         | Fast Transfer fees and message attestations from Circle's Iris                      |
+| `@rayprotocol/x402`    | `.`                                                                                                            | The Seller's SDK: `accepts()` and `createFacilitator()`                             |
 
 ## Layers
 
 **db** holds tables only. It imports no other Ray package.
 
-**core** is the only package that reads and writes the tables. Each area is a service made by a factory that takes its dependencies, such as `createOwnerService({ db, now, randomBytes, newId })`. A service returns a `Result`, never throws for a known failure, and takes the clock and randomness as arguments. What core needs from the world outside is a port, a type in core: `Settlement` (`payments`), and `EvmChainClient`, `StellarClient` and `CctpAttestations` (`withdrawals`). The port's errors are `TaggedError`s in core too, so core can match on them.
+**core** is the only package that reads and writes the tables. Each area is a service made by a factory that takes its dependencies, such as `createOwnerService({ db, now, randomBytes, newId })`. A service returns a `Result`, never throws for a known failure, and takes the clock and randomness as arguments. What core needs from the world outside is a port, a type in core: `Settlement` (`payments`), `UsdcReader` (`activity`), and `EvmChainClient`, `StellarClient` and `CctpAttestations` (`withdrawals`). The port's errors are `TaggedError`s in core too, so core can match on them.
 
 **An adapter** implements ports for one outside system, and is the only place where that system's SDK or HTTP calls appear. It imports core, and never db, another adapter or an app.
 

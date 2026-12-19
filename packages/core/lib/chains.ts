@@ -10,6 +10,7 @@ export type RayChain = {
   readonly usdc: Address;
   readonly explorer: string;
   readonly publicRpcUrl: string;
+  readonly paymentsFromBlock: number;
 };
 
 export const RAY_CHAINS = {
@@ -23,6 +24,7 @@ export const RAY_CHAINS = {
       usdc: "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
       explorer: "https://sepolia.basescan.org",
       publicRpcUrl: "https://sepolia.base.org",
+      paymentsFromBlock: 73_438_656,
     },
     {
       slug: "arbitrum-sepolia",
@@ -33,6 +35,7 @@ export const RAY_CHAINS = {
       usdc: "0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d",
       explorer: "https://sepolia.arbiscan.io",
       publicRpcUrl: "https://sepolia-rollup.arbitrum.io/rpc",
+      paymentsFromBlock: 338_771_556,
     },
     {
       slug: "arc-testnet",
@@ -43,6 +46,7 @@ export const RAY_CHAINS = {
       usdc: "0x3600000000000000000000000000000000000000",
       explorer: "https://testnet.arcscan.app",
       publicRpcUrl: "https://rpc.testnet.arc.io",
+      paymentsFromBlock: 78_003_402,
     },
   ],
 } as const satisfies Record<string, ReadonlyArray<RayChain>>;
