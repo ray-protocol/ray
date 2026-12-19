@@ -5,7 +5,10 @@ const WORKERS = ["packages/facilitator/**"];
 
 const VENDORED = [".agents/**", ".kiro/**", "contracts/**"];
 
-const SHADCN_COMPONENTS = ["packages/website/src/components/ui/**"];
+const SHADCN_COMPONENTS = [
+  "packages/website/src/components/ui/**",
+  "packages/website/src/hooks/use-mobile.ts",
+];
 
 const READONLY_ALLOW = [
   { from: "lib" as const, name: "Uint8Array" },
@@ -15,6 +18,7 @@ const READONLY_ALLOW = [
     name: ["Keypair", "Transaction", "FeeBumpTransaction", "Operation"],
   },
   { from: "package" as const, package: "hono", name: ["Context"] },
+  { from: "package" as const, package: "react", name: ["ReactNode"] },
   { from: "package" as const, package: "viem", name: ["Chain"] },
   { from: "file" as const, name: ["DurableObjectState", "Env"] },
 ];

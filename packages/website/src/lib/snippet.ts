@@ -1,12 +1,11 @@
 import { RAY_API_URL } from "./api.ts";
 
-export const WALLET_ID_PLACEHOLDER = "ray_…";
-
 export function integrationSnippet(walletId: string): string {
   return `import { accepts, createFacilitator } from "@rayprotocol/x402";
 import { x402ResourceServer } from "@x402/core/server";
 import { ExactEvmScheme } from "@x402/evm/exact/server";
 import { paymentMiddleware } from "@x402/hono";
+import { Hono } from "hono";
 
 const facilitator = createFacilitator({
   apiKey: process.env.RAY_API_KEY!,
@@ -26,7 +25,10 @@ const routes = {
 
 const server = new x402ResourceServer(facilitator)
   .register("eip155:*", new ExactEvmScheme());
-app.use(paymentMiddleware(routes, server));
+
+export const app = new Hono()
+  .use(paymentMiddleware(routes, server))
+  .get("/weather", (c) => c.json({ forecast: "sunny" }));
 `;
 }
 

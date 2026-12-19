@@ -1,14 +1,13 @@
 import { AlertCircleIcon, WalletIcon } from "lucide-react";
 import { useState } from "react";
-import { CodeView } from "@/components/code-view";
-import { RayMark } from "@/components/ray-mark";
+import { PaymentFlow } from "@/components/payment-flow";
+import { Logo } from "@/components/logo";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { signIn } from "@/lib/session";
 import type { Session, SignInStep } from "@/lib/session";
-import { integrationSnippet, WALLET_ID_PLACEHOLDER } from "@/lib/snippet";
 
 type SignInState =
   | { readonly status: "idle" }
@@ -45,7 +44,7 @@ export function SignInScreen({ onSignedIn }: SignInScreenProps) {
     <div className="flex min-h-dvh flex-col">
       <header className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-6">
         <div className="flex items-center gap-2">
-          <RayMark className="h-4 w-12 text-foreground" />
+          <Logo className="h-4 w-12" />
           <span className="text-sm font-medium">Ray</span>
         </div>
         <Badge variant="outline">Stellar testnet</Badge>
@@ -74,10 +73,12 @@ export function SignInScreen({ onSignedIn }: SignInScreenProps) {
               )}
               {state.status === "busy" ? STEP_LABEL[state.step] : "Connect a Stellar wallet"}
             </Button>
-            <p className="max-w-md text-sm text-muted-foreground">
-              Your wallet signs a SEP-10 challenge to prove the account is yours. It costs nothing
-              and sends nothing on-chain. {WALLETS} work.
-            </p>
+            <div className="flex flex-col gap-1">
+              <p className="text-sm text-muted-foreground">
+                Your wallet signs a free SEP-10 challenge. Nothing goes on-chain.
+              </p>
+              <p className="text-xs text-muted-foreground">Works with {WALLETS}.</p>
+            </div>
           </div>
           {state.status === "failed" ? (
             <Alert variant="destructive" className="max-w-xl">
@@ -89,14 +90,9 @@ export function SignInScreen({ onSignedIn }: SignInScreenProps) {
         </section>
         <section
           className="enter min-w-0 [animation-delay:80ms]"
-          aria-label="The code your server adds"
+          aria-label="How a payment reaches your Stellar wallet"
         >
-          <CodeView
-            file="server.ts"
-            code={integrationSnippet(WALLET_ID_PLACEHOLDER)}
-            highlight={WALLET_ID_PLACEHOLDER}
-            copyable={false}
-          />
+          <PaymentFlow />
         </section>
       </main>
     </div>

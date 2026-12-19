@@ -1,6 +1,10 @@
 import { Networks, StellarWalletsKit } from "@creit-tech/stellar-wallets-kit";
+import type { SwkAppTheme } from "@creit-tech/stellar-wallets-kit/types";
 import { defaultModules } from "@creit-tech/stellar-wallets-kit/modules/utils";
+import { TransactionBuilder } from "@stellar/stellar-sdk";
 import { Result } from "better-result";
+import { currentTheme } from "./theme.ts";
+import type { Theme } from "./theme.ts";
 import { WalletClosedError, WalletError } from "./wallet-error.ts";
 
 const MODAL_CLOSED = -1;
@@ -10,28 +14,51 @@ const isModalClosed = (cause: unknown): boolean =>
 
 const G_ADDRESS = /^G[A-Z2-7]{55}$/;
 
-StellarWalletsKit.init({
-  modules: defaultModules(),
-  network: Networks.TESTNET,
-  theme: {
+const KIT_THEMES = {
+  light: {
     background: "#ffffff",
     "background-secondary": "#f3f3f3",
-    "foreground-strong": "#232323",
-    foreground: "#232323",
-    "foreground-secondary": "#686868",
-    primary: "#232323",
-    "primary-foreground": "#ffffff",
+    "foreground-strong": "#111111",
+    foreground: "#111111",
+    "foreground-secondary": "#666666",
+    primary: "#111111",
+    "primary-foreground": "#f1f1f1",
     transparent: "rgba(0, 0, 0, 0)",
     lighter: "#fafafa",
     light: "#f3f3f3",
     "light-gray": "#e3e3e3",
-    gray: "#686868",
+    gray: "#666666",
     danger: "#c4321f",
     border: "#e3e3e3",
-    shadow: "0 12px 32px rgba(35, 35, 35, 0.12)",
+    shadow: "0 12px 32px rgba(17, 17, 17, 0.12)",
     "border-radius": "4px",
     "font-family": '"Geist Variable", system-ui, sans-serif',
   },
+  dark: {
+    background: "#141414",
+    "background-secondary": "#1c1c1c",
+    "foreground-strong": "#f1f1f1",
+    foreground: "#f1f1f1",
+    "foreground-secondary": "#9a9a9a",
+    primary: "#f1f1f1",
+    "primary-foreground": "#0a0a0a",
+    transparent: "rgba(0, 0, 0, 0)",
+    lighter: "#1a1a1a",
+    light: "#1c1c1c",
+    "light-gray": "#262626",
+    gray: "#9a9a9a",
+    danger: "#ff6b57",
+    border: "#262626",
+    shadow: "0 12px 32px rgba(0, 0, 0, 0.5)",
+    "border-radius": "4px",
+    "font-family": '"Geist Variable", system-ui, sans-serif',
+  },
+} as const satisfies Record<Theme, SwkAppTheme>;
+
+StellarWalletsKit.init({
+  modules: defaultModules(),
+  network: Networks.TESTNET,
+  theme: KIT_THEMES[currentTheme()],
 });
 
 const reason = (cause: unknown): string =>
@@ -40,6 +67,7 @@ const reason = (cause: unknown): string =>
     : String(cause);
 
 export async function connectWallet(): Promise<Result<string, WalletError | WalletClosedError>> {
+  StellarWalletsKit.setTheme(KIT_THEMES[currentTheme()]);
   const connected = await Result.tryPromise({
     try: () => StellarWalletsKit.authModal(),
     catch: (cause) =>
@@ -64,11 +92,35 @@ export async function connectWallet(): Promise<Result<string, WalletError | Wall
   );
 }
 
-export function signChallenge(
+function isSignInChallenge(transaction: string, address: string, networkPassphrase: string) {
+  const parsed = Result.try(() => TransactionBuilder.fromXDR(transaction, networkPassphrase));
+  if (parsed.isErr() || !("sequence" in parsed.value)) {
+    return false;
+  }
+  const { sequence, operations } = parsed.value;
+  return (
+    sequence === "0" &&
+    operations.length > 0 &&
+    operations.every((operation) => operation.type === "manageData") &&
+    operations[0]?.source === address
+  );
+}
+
+export async function signChallenge(
   transaction: string,
   address: string,
   networkPassphrase: string,
 ): Promise<Result<string, WalletError>> {
+  if (!isSignInChallenge(transaction, address, networkPassphrase)) {
+    return Result.err(
+      new WalletError({
+        step: "sign",
+        message:
+          "Ray’s answer isn’t a SEP-10 sign-in challenge, so the website didn’t ask your wallet to sign it",
+        cause: transaction,
+      }),
+    );
+  }
   return Result.tryPromise({
     try: async () =>
       (await StellarWalletsKit.signTransaction(transaction, { address, networkPassphrase }))

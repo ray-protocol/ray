@@ -14,7 +14,9 @@ export type ApiKeyRecord = {
   readonly createdAt: number;
 };
 
-export type NewApiKey = ApiKeyRecord & { readonly apiKey: string };
+export type IssuedApiKey = ApiKeyRecord & { readonly apiKey: string };
+
+export type Limited<T> = { readonly items: ReadonlyArray<T>; readonly limit: number };
 
 export type Challenge = { readonly transaction: string; readonly networkPassphrase: string };
 
@@ -41,9 +43,10 @@ type Request = {
   readonly body?: Readonly<Record<string, string>>;
 };
 
+const isObject = (value: unknown): value is object => typeof value === "object" && value !== null;
+
 const isUnifiedWallet = (value: unknown): value is UnifiedWallet =>
-  typeof value === "object" &&
-  value !== null &&
+  isObject(value) &&
   "index" in value &&
   typeof value.index === "number" &&
   "walletId" in value &&
@@ -52,8 +55,7 @@ const isUnifiedWallet = (value: unknown): value is UnifiedWallet =>
   typeof value.receivingAddress === "string";
 
 const isApiKeyRecord = (value: unknown): value is ApiKeyRecord =>
-  typeof value === "object" &&
-  value !== null &&
+  isObject(value) &&
   "id" in value &&
   typeof value.id === "string" &&
   "hint" in value &&
@@ -61,26 +63,33 @@ const isApiKeyRecord = (value: unknown): value is ApiKeyRecord =>
   "createdAt" in value &&
   typeof value.createdAt === "number";
 
-const isNewApiKey = (value: unknown): value is NewApiKey =>
+const isIssuedApiKey = (value: unknown): value is IssuedApiKey =>
   isApiKeyRecord(value) && "apiKey" in value && typeof value.apiKey === "string";
 
-const isObject = (value: unknown): value is object => typeof value === "object" && value !== null;
+const limitOf = (json: unknown): number | undefined =>
+  isObject(json) && "limit" in json && typeof json.limit === "number" ? json.limit : undefined;
 
-const walletsIn = (json: unknown): ReadonlyArray<UnifiedWallet> | undefined =>
-  isObject(json) &&
-  "wallets" in json &&
-  Array.isArray(json.wallets) &&
-  json.wallets.every(isUnifiedWallet)
-    ? json.wallets
+const walletsIn = (json: unknown): Limited<UnifiedWallet> | undefined => {
+  const limit = limitOf(json);
+  return limit !== undefined &&
+    isObject(json) &&
+    "wallets" in json &&
+    Array.isArray(json.wallets) &&
+    json.wallets.every(isUnifiedWallet)
+    ? { items: json.wallets, limit }
     : undefined;
+};
 
-const apiKeysIn = (json: unknown): ReadonlyArray<ApiKeyRecord> | undefined =>
-  isObject(json) &&
-  "apiKeys" in json &&
-  Array.isArray(json.apiKeys) &&
-  json.apiKeys.every(isApiKeyRecord)
-    ? json.apiKeys
+const apiKeysIn = (json: unknown): Limited<ApiKeyRecord> | undefined => {
+  const limit = limitOf(json);
+  return limit !== undefined &&
+    isObject(json) &&
+    "apiKeys" in json &&
+    Array.isArray(json.apiKeys) &&
+    json.apiKeys.every(isApiKeyRecord)
+    ? { items: json.apiKeys, limit }
     : undefined;
+};
 
 const tokenIn = (json: unknown): string | undefined =>
   isObject(json) && "token" in json && typeof json.token === "string" ? json.token : undefined;
@@ -124,7 +133,7 @@ async function call<T>(
       }),
     catch: (cause) =>
       new RayUnreachableError({
-        message: "Ray didn't answer. Check your connection and try again",
+        message: "Ray didn’t answer. Check your connection and try again",
         cause,
       }),
   });
@@ -163,9 +172,7 @@ export function ownerOf(token: string): Promise<Result<string, ApiError>> {
   return call({ method: "GET", path: "/owner", token }, ownerIn);
 }
 
-export function unifiedWallets(
-  token: string,
-): Promise<Result<ReadonlyArray<UnifiedWallet>, ApiError>> {
+export function unifiedWallets(token: string): Promise<Result<Limited<UnifiedWallet>, ApiError>> {
   return call({ method: "GET", path: "/owner/wallets", token }, walletsIn);
 }
 
@@ -175,13 +182,13 @@ export function createUnifiedWallet(token: string): Promise<Result<UnifiedWallet
   );
 }
 
-export function apiKeys(token: string): Promise<Result<ReadonlyArray<ApiKeyRecord>, ApiError>> {
+export function apiKeys(token: string): Promise<Result<Limited<ApiKeyRecord>, ApiError>> {
   return call({ method: "GET", path: "/owner/api-keys", token }, apiKeysIn);
 }
 
-export function createApiKey(token: string): Promise<Result<NewApiKey, ApiError>> {
+export function createApiKey(token: string): Promise<Result<IssuedApiKey, ApiError>> {
   return call({ method: "POST", path: "/owner/api-keys", token }, (json) =>
-    isNewApiKey(json) ? json : undefined,
+    isIssuedApiKey(json) ? json : undefined,
   );
 }
 
