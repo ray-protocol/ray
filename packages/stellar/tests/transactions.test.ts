@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { Account, Contract, Keypair, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { STELLAR_TESTNET } from "@rayprotocol/core/chains";
-import { feeBump, signTransaction, withdrawOperation } from "../transactions.ts";
+import { feeBump, inspectWithdrawal, signTransaction, withdrawOperation } from "../transactions.ts";
 
 const owner = Keypair.fromRawEd25519Seed(Buffer.alloc(32, 1));
 const relayer = Keypair.fromRawEd25519Seed(Buffer.alloc(32, 2));
@@ -89,5 +89,115 @@ describe("feeBump", () => {
     const result = feeBump(once.toXDR(), relayer);
 
     expect(result.isErr() && result.error._tag).toBe("AlreadyFeeBumpedError");
+  });
+});
+
+const OTHER = Keypair.fromRawEd25519Seed(Buffer.alloc(32, 3));
+
+const LEGS = [
+  { domain: 6, amount: 1_000_000n, maxFee: 156n },
+  { domain: 26, amount: 25_000_000n, maxFee: 3250n },
+];
+
+const transactionWith = (
+  operations: ReadonlyArray<xdr.Operation>,
+  options: { readonly timeout?: number; readonly source?: Keypair } = {},
+) => {
+  const builder = new TransactionBuilder(new Account((options.source ?? owner).publicKey(), "41"), {
+    fee: "100",
+    networkPassphrase: STELLAR_TESTNET.networkPassphrase,
+  });
+  operations.forEach((operation) => builder.addOperation(operation));
+  return builder.setTimeout(options.timeout ?? 300).build();
+};
+
+const withdrawal = (recipient = owner.publicKey()) =>
+  withdrawOperation({ owner: owner.publicKey(), index: 2, recipient, legs: LEGS }).unwrap();
+
+describe("inspectWithdrawal", () => {
+  it("reads the call, the time limit and the hash of the Owner's signed RayRouter.withdraw", () => {
+    const transaction = transactionWith([withdrawal(OTHER.publicKey())]);
+    transaction.sign(owner);
+
+    const inspected = inspectWithdrawal(transaction.toXDR());
+
+    expect(inspected.isOk() && inspected.value).toEqual({
+      owner: owner.publicKey(),
+      index: 2,
+      recipient: OTHER.publicKey(),
+      legs: LEGS,
+      expiresAt: Number(transaction.timeBounds?.maxTime),
+      hash: Buffer.from(transaction.hash()).toString("hex"),
+    });
+  });
+
+  it("refuses a transaction that the Owner didn't sign", () => {
+    const transaction = transactionWith([withdrawal()]);
+    transaction.sign(OTHER);
+
+    const inspected = inspectWithdrawal(transaction.toXDR());
+
+    expect(inspected.isErr() && inspected.error._tag).toBe("NotAWithdrawalError");
+  });
+
+  it("refuses a transaction with no signature", () => {
+    const inspected = inspectWithdrawal(transactionWith([withdrawal()]).toXDR());
+
+    expect(inspected.isErr() && inspected.error._tag).toBe("NotAWithdrawalError");
+  });
+
+  it("refuses a call to another contract function", () => {
+    const transaction = transactionWith([new Contract(STELLAR_TESTNET.rayRouter).call("other")]);
+    transaction.sign(owner);
+
+    const inspected = inspectWithdrawal(transaction.toXDR());
+
+    expect(inspected.isErr() && inspected.error._tag).toBe("NotAWithdrawalError");
+  });
+
+  it("refuses a call to another contract", () => {
+    const transaction = transactionWith([new Contract(STELLAR_TESTNET.usdc).call("withdraw")]);
+    transaction.sign(owner);
+
+    const inspected = inspectWithdrawal(transaction.toXDR());
+
+    expect(inspected.isErr() && inspected.error._tag).toBe("NotAWithdrawalError");
+  });
+
+  it("refuses a transaction with a second operation, because Ray would pay for it too", () => {
+    const transaction = transactionWith([withdrawal(), withdrawal()]);
+    transaction.sign(owner);
+
+    const inspected = inspectWithdrawal(transaction.toXDR());
+
+    expect(inspected.isErr() && inspected.error._tag).toBe("NotAWithdrawalError");
+  });
+
+  it("refuses a withdrawal for another Owner than the transaction's source", () => {
+    const transaction = transactionWith([withdrawal()], { source: OTHER });
+    transaction.sign(OTHER);
+
+    const inspected = inspectWithdrawal(transaction.toXDR());
+
+    expect(inspected.isErr() && inspected.error._tag).toBe("NotAWithdrawalError");
+  });
+
+  it("refuses a transaction with no time limit", () => {
+    const transaction = transactionWith([withdrawal()], { timeout: 0 });
+    transaction.sign(owner);
+
+    const inspected = inspectWithdrawal(transaction.toXDR());
+
+    expect(inspected.isErr() && inspected.error._tag).toBe("NotAWithdrawalError");
+  });
+
+  it("refuses a fee-bump transaction and text that isn't XDR", () => {
+    const transaction = transactionWith([withdrawal()]);
+    transaction.sign(owner);
+    const bumped = feeBump(transaction.toXDR(), relayer).unwrap().toXDR();
+
+    expect(inspectWithdrawal(bumped).isErr()).toBe(true);
+    const garbage = inspectWithdrawal("not xdr");
+    expect(garbage.isErr() && garbage.error._tag).toBe("TransactionXdrError");
   });
 });

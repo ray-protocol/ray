@@ -1,10 +1,12 @@
 import {
+  ArrowUpFromLineIcon,
   ChevronsUpDownIcon,
   CopyIcon,
   ExternalLinkIcon,
   KeyRoundIcon,
   LayoutGridIcon,
   LogOutIcon,
+  ReceiptTextIcon,
   WalletCardsIcon,
 } from "lucide-react";
 import { STELLAR_TESTNET } from "@rayprotocol/core/chains";
@@ -103,6 +105,26 @@ export function AppSidebar({ owner, view, data, onSignOut }: AppSidebarProps) {
                   <span>Unified Wallets</span>
                 </SidebarMenuButton>
                 <SidebarMenuBadge>{walletCount}</SidebarMenuBadge>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  tooltip="Payments"
+                  isActive={view.view === "payments"}
+                  render={<Link to="/payments" />}
+                >
+                  <ReceiptTextIcon />
+                  <span>Payments</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  tooltip="Withdraw"
+                  isActive={view.view === "withdraw"}
+                  render={<Link to="/withdraw" />}
+                >
+                  <ArrowUpFromLineIcon />
+                  <span>Withdraw</span>
+                </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton

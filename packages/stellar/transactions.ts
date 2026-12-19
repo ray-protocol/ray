@@ -1,1 +1,1 @@
-export { feeBump, signTransaction, withdrawOperation } from "./lib/client.ts";
+export { feeBump, inspectWithdrawal, signTransaction, withdrawOperation } from "./lib/client.ts";

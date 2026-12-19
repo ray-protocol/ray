@@ -3,6 +3,7 @@ export {
   paymentScans,
   payments,
   unifiedWallets,
+  withdrawals,
   type ApiKeyRow,
   type UnifiedWalletRow,
 } from "./lib/schema.ts";

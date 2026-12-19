@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { EVM_TESTNETS } from "@rayprotocol/core/chains";
+import { ChainName } from "@/components/brand/marks";
 import { shortAddress } from "@/lib/snippet";
 import type { OwnerData } from "@/lib/use-owner-data";
 import { cn } from "@/lib/utils";
@@ -169,7 +170,7 @@ export function Overview({ owner, data, onWalletCreated }: OverviewProps) {
                   key={chain.chainId}
                   className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
                 >
-                  <span className="text-sm">{chain.name}</span>
+                  <ChainName chain={chain.slug} className="text-sm" />
                   <span className="font-mono text-xs text-muted-foreground tabular-nums">
                     {chain.chainId}
                   </span>

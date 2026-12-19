@@ -1,5 +1,6 @@
 import type { ChainBalance } from "@rayprotocol/core/activity";
 import { EVM_TESTNETS, evmTestnet, explorerAddress } from "@rayprotocol/core/chains";
+import { ChainName } from "@/components/brand/marks";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatUsdc } from "@/lib/usdc";
 import { cn } from "@/lib/utils";
@@ -56,7 +57,7 @@ export function ChainBalances({ balances, explorerFor, className }: ChainBalance
       {EVM_TESTNETS.map((chain) => (
         <li key={chain.slug} className="flex min-h-9 items-center justify-between gap-3">
           {explorerFor === undefined ? (
-            <span className="shrink-0 whitespace-nowrap">{chain.name}</span>
+            <ChainName chain={chain.slug} className="shrink-0 whitespace-nowrap" />
           ) : (
             <a
               href={explorerAddress(chain, explorerFor)}
@@ -64,7 +65,7 @@ export function ChainBalances({ balances, explorerFor, className }: ChainBalance
               rel="noreferrer"
               className="flex min-h-9 shrink-0 items-center whitespace-nowrap underline decoration-muted-foreground/50 underline-offset-4 transition-colors duration-150 hover:decoration-foreground"
             >
-              {chain.name}
+              <ChainName chain={chain.slug} />
               <span className="sr-only">, opens its block explorer</span>
             </a>
           )}

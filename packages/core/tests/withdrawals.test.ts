@@ -2,7 +2,12 @@ import { Result } from "better-result";
 import { describe, expect, it } from "vite-plus/test";
 import { evmTestnet } from "../chains.ts";
 import type { EvmChainName } from "../chains.ts";
-import { EvmRpcError, createWithdrawalService, withdrawalStatus } from "../withdrawals.ts";
+import {
+  EvmRpcError,
+  NotAWithdrawalError,
+  createWithdrawalService,
+  withdrawalStatus,
+} from "../withdrawals.ts";
 import type {
   CctpAttestations,
   EvmChainClient,
@@ -60,6 +65,8 @@ function fakeStellar(): StellarClient {
   return {
     feeSource: "GFEE",
     buildWithdrawal: () => Promise.resolve(Result.ok("unsigned")),
+    inspectWithdrawal: () => Result.err(new NotAWithdrawalError({ reason: "this is a fake" })),
+    simulateWithdrawal: () => Promise.resolve(Result.ok(undefined)),
     feeBump: (signed) => Result.ok({ xdr: `${signed}+bumped`, hash: "withdraw-hash" }),
     findTransaction: () => Promise.resolve(Result.ok(undefined)),
     submit: () => Promise.resolve(Result.ok({ hash: "withdraw-hash", ledger: 7 })),
@@ -83,6 +90,7 @@ const attestations: CctpAttestations = {
 
 const withdrawals = (base: ChainScript) =>
   createWithdrawalService({
+    now: () => 0,
     chains: {
       "base-sepolia": fakeChain("base-sepolia", base),
       "arbitrum-sepolia": fakeChain("arbitrum-sepolia", { balance: 0n }),
@@ -130,7 +138,6 @@ describe("a Withdrawal", () => {
 
     expect(relayed.stuck).toEqual([]);
     expect(relayed.progress.withdrawal).toMatchObject({
-      unsignedXdr: "unsigned",
       signedXdr: "unsigned+signed",
       feeBumpXdr: "unsigned+signed+bumped",
       hash: "withdraw-hash",
@@ -159,7 +166,9 @@ describe("a Withdrawal", () => {
   it("keeps a Leg at its last step when a chain call fails, so a rerun carries on", async () => {
     const { relayed, saved } = await runToEnd({ balance: 49_000_000n, deliverFails: true });
 
-    expect(relayed.stuck).toEqual(["out of gas"]);
+    expect(relayed.stuck).toEqual([
+      { chain: "base-sepolia", message: "out of gas", retryable: true },
+    ]);
     expect(relayed.progress.legs.map((leg) => leg.stage)).toEqual(["attested"]);
     expect(saved.at(-1)?.legs.map((leg) => leg.stage)).toEqual(["attested"]);
   });

@@ -10,3 +10,10 @@ export {
   type WalletActivity,
 } from "./lib/activity/activity.ts";
 export type { BlockRange } from "./lib/activity/ranges.ts";
+export {
+  combinePayments,
+  type CombinedPayments,
+  type PaymentFilter,
+  type PaymentWithWallet,
+  type WalletPayments,
+} from "./lib/activity/combine.ts";

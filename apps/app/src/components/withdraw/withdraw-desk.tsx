@@ -1,0 +1,464 @@
+import { EVM_TESTNETS, evmTestnet } from "@rayprotocol/core/chains";
+import type { ChainBalance } from "@rayprotocol/core/activity";
+import type { EvmChainName } from "@rayprotocol/core/chains";
+import type { QuoteView } from "@rayprotocol/core/relayer";
+import { MIN_LEG_AMOUNT } from "@rayprotocol/core/withdrawals";
+import { usdcDecimal } from "@rayprotocol/core/usdc";
+import { useState } from "react";
+import { ChainName, StellarIcon, UsdcIcon } from "@/components/brand/marks";
+import { WithdrawalDetails } from "@/components/withdraw/status";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+  InputGroupText,
+} from "@/components/ui/input-group";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useNowMs } from "@/lib/clock";
+import { relayer } from "@/lib/relayer";
+import { usePolled } from "@/lib/use-polled";
+import { useWithdrawFlow } from "@/lib/use-withdraw-flow";
+import type { WithdrawRequest } from "@/lib/use-withdraw-flow";
+import { formatUsdc } from "@/lib/usdc";
+import { EMPTY_AMOUNTS, legRequests, recipientOf } from "@/lib/withdraw-form";
+import type { Amounts, RecipientChoice, WithdrawFormError } from "@/lib/withdraw-form";
+
+type Balances = Readonly<Partial<Record<EvmChainName, bigint>>>;
+
+type WithdrawDeskProps = {
+  readonly owner: string;
+  readonly index: number;
+  readonly balances: ReadonlyArray<ChainBalance> | undefined;
+  readonly onSubmitted: () => void;
+};
+
+const balancesOf = (balances: ReadonlyArray<ChainBalance>): Balances =>
+  Object.fromEntries(
+    balances.flatMap((balance) =>
+      balance.status === "read" ? [[balance.chain, BigInt(balance.balance)] as const] : [],
+    ),
+  );
+
+const WARNING_TITLE: Readonly<Record<QuoteView["warnings"][number]["kind"], string>> = {
+  noUsdcTrustline: "The recipient has no USDC trustline",
+};
+
+const plainDecimal = (units: bigint): string => usdcDecimal(units.toString()).replace(/\.?0+$/, "");
+
+const wholeBalances = (balances: Balances): Amounts => ({
+  ...EMPTY_AMOUNTS,
+  ...Object.fromEntries(
+    EVM_TESTNETS.flatMap(({ slug }) => {
+      const balance = balances[slug];
+      return balance !== undefined && balance >= MIN_LEG_AMOUNT
+        ? [[slug, plainDecimal(balance)] as const]
+        : [];
+    }),
+  ),
+});
+
+const countdown = (ms: number): string => {
+  const seconds = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+};
+
+function ChainField({
+  chain,
+  balance,
+  text,
+  problem,
+  onChange,
+}: {
+  readonly chain: EvmChainName;
+  readonly balance: bigint | undefined;
+  readonly text: string;
+  readonly problem: string | undefined;
+  readonly onChange: (text: string) => void;
+}) {
+  const name = evmTestnet(chain).name;
+  const tooLow = balance !== undefined && balance < MIN_LEG_AMOUNT;
+  return (
+    <Field
+      data-invalid={problem === undefined ? undefined : true}
+      data-disabled={tooLow || undefined}
+    >
+      <FieldLabel htmlFor={`amount-${chain}`}>
+        <ChainName chain={chain}>{name}</ChainName>
+      </FieldLabel>
+      <InputGroup>
+        <InputGroupInput
+          id={`amount-${chain}`}
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder="0.00"
+          value={text}
+          disabled={tooLow}
+          aria-invalid={problem === undefined ? undefined : true}
+          className="font-mono tabular-nums"
+          onChange={(event) => onChange(event.target.value)}
+        />
+        <InputGroupAddon align="inline-end">
+          <InputGroupText>
+            <UsdcIcon />
+            USDC
+          </InputGroupText>
+          <InputGroupButton
+            disabled={balance === undefined || tooLow}
+            onClick={() => balance !== undefined && onChange(plainDecimal(balance))}
+          >
+            All
+          </InputGroupButton>
+        </InputGroupAddon>
+      </InputGroup>
+      {problem === undefined ? (
+        <FieldDescription>
+          {balance === undefined
+            ? "Ray couldn’t read this balance."
+            : tooLow
+              ? `Holds ${formatUsdc(balance.toString())} USDC. A chain needs at least 1 USDC.`
+              : `Holds ${formatUsdc(balance.toString())} USDC.`}
+        </FieldDescription>
+      ) : (
+        <FieldError>{problem}</FieldError>
+      )}
+    </Field>
+  );
+}
+
+function FormStep({
+  owner,
+  index,
+  balances,
+  problem,
+  onQuote,
+}: {
+  readonly owner: string;
+  readonly index: number;
+  readonly balances: Balances;
+  readonly problem: string | undefined;
+  readonly onQuote: (request: WithdrawRequest) => void;
+}) {
+  const [amounts, setAmounts] = useState<Amounts>(() => wholeBalances(balances));
+  const [recipient, setRecipient] = useState<RecipientChoice>({ kind: "owner" });
+  const [invalid, setInvalid] = useState<WithdrawFormError>();
+
+  const review = () => {
+    const legs = legRequests(amounts, balances);
+    const to = recipientOf(recipient, owner);
+    if (legs.isErr()) {
+      setInvalid(legs.error);
+      return;
+    }
+    if (to.isErr()) {
+      setInvalid(to.error);
+      return;
+    }
+    setInvalid(undefined);
+    onQuote({ index, recipient: to.value, legs: legs.value });
+  };
+
+  return (
+    <>
+      <div className="flex flex-col gap-6">
+        {problem === undefined ? null : (
+          <Alert variant="destructive">
+            <AlertTitle>Ray couldn’t make a quote</AlertTitle>
+            <AlertDescription>{problem}</AlertDescription>
+          </Alert>
+        )}
+        <FieldGroup>
+          <FieldSet>
+            <FieldLegend>Amount per chain</FieldLegend>
+            {EVM_TESTNETS.map(({ slug }) => (
+              <ChainField
+                key={slug}
+                chain={slug}
+                balance={balances[slug]}
+                text={amounts[slug]}
+                problem={invalid?.field === slug ? invalid.message : undefined}
+                onChange={(text) => setAmounts((current) => ({ ...current, [slug]: text }))}
+              />
+            ))}
+            {invalid?.field === "legs" ? <FieldError>{invalid.message}</FieldError> : null}
+          </FieldSet>
+          <FieldSet>
+            <FieldLegend>Recipient</FieldLegend>
+            <ToggleGroup
+              value={[recipient.kind]}
+              onValueChange={(next) => {
+                const [kind] = next;
+                if (kind === "owner") {
+                  setRecipient({ kind: "owner" });
+                } else if (kind === "other") {
+                  setRecipient({ kind: "other", address: "" });
+                }
+              }}
+              variant="outline"
+              className="w-full"
+            >
+              <ToggleGroupItem value="owner" className="flex-1">
+                Your Stellar address
+              </ToggleGroupItem>
+              <ToggleGroupItem value="other" className="flex-1">
+                Another address
+              </ToggleGroupItem>
+            </ToggleGroup>
+            {recipient.kind === "owner" ? (
+              <code className="font-mono text-[13px] [overflow-wrap:anywhere]">{owner}</code>
+            ) : (
+              <Field data-invalid={invalid?.field === "recipient" ? true : undefined}>
+                <FieldLabel htmlFor="recipient" className="sr-only">
+                  Recipient address
+                </FieldLabel>
+                <Input
+                  id="recipient"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="G…, C… or M…"
+                  value={recipient.address}
+                  aria-invalid={invalid?.field === "recipient" ? true : undefined}
+                  className="font-mono text-[13px]"
+                  onChange={(event) => setRecipient({ kind: "other", address: event.target.value })}
+                />
+                {invalid?.field === "recipient" ? <FieldError>{invalid.message}</FieldError> : null}
+              </Field>
+            )}
+          </FieldSet>
+        </FieldGroup>
+      </div>
+      <div className="flex flex-col gap-2">
+        <Button onClick={review}>Review withdrawal</Button>
+      </div>
+    </>
+  );
+}
+
+const sum = (values: ReadonlyArray<string>): string =>
+  values.reduce((total, value) => total + BigInt(value), 0n).toString();
+
+function ReviewStep({
+  quote,
+  problem,
+  signing,
+  onSign,
+  onBack,
+  onRequote,
+}: {
+  readonly quote: QuoteView;
+  readonly problem: string | undefined;
+  readonly signing: boolean;
+  readonly onSign: () => void;
+  readonly onBack: () => void;
+  readonly onRequote: () => void;
+}) {
+  const now = useNowMs(true);
+  const remaining = quote.expiresAt - now;
+  const lapsed = remaining <= 0;
+  const total = sum(quote.legs.map((leg) => leg.amount));
+  return (
+    <>
+      <div className="flex flex-col gap-6">
+        {problem === undefined ? null : (
+          <Alert variant="destructive">
+            <AlertTitle>Nothing was sent</AlertTitle>
+            <AlertDescription>{problem}</AlertDescription>
+          </Alert>
+        )}
+        {quote.warnings.map((warning) => (
+          <Alert key={warning.kind}>
+            <AlertTitle>{WARNING_TITLE[warning.kind]}</AlertTitle>
+            <AlertDescription>{warning.message}</AlertDescription>
+          </Alert>
+        ))}
+        <dl className="flex flex-col gap-1">
+          <dt className="inline-flex items-center gap-1.5 text-muted-foreground">
+            <StellarIcon />
+            Recipient on Stellar
+          </dt>
+          <dd className="font-mono text-[13px] [overflow-wrap:anywhere]">{quote.recipient}</dd>
+        </dl>
+        <table className="w-full text-left">
+          <caption className="sr-only">Amount and Circle fee for each chain</caption>
+          <thead>
+            <tr className="border-b text-muted-foreground">
+              <th scope="col" className="py-2 font-normal">
+                Chain
+              </th>
+              <th scope="col" className="py-2 text-right font-normal">
+                USDC
+              </th>
+              <th scope="col" className="py-2 text-right font-normal">
+                Circle fee up to
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {quote.legs.map((leg) => (
+              <tr key={leg.chain}>
+                <th scope="row" className="min-h-9 py-2 font-normal">
+                  <ChainName chain={leg.chain} />
+                </th>
+                <td className="py-2 text-right font-mono tabular-nums">{formatUsdc(leg.amount)}</td>
+                <td className="py-2 text-right font-mono tabular-nums">{formatUsdc(leg.maxFee)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className="border-t">
+              <th scope="row" className="py-2 font-normal">
+                Total
+              </th>
+              <td className="py-2 text-right font-mono tabular-nums">{formatUsdc(total)}</td>
+              <td className="py-2 text-right font-mono tabular-nums">
+                {formatUsdc(sum(quote.legs.map((leg) => leg.maxFee)))}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+        <p className="text-sm text-pretty text-muted-foreground" role="timer" aria-live="off">
+          {lapsed ? "This quote lapsed." : `The quote lapses in ${countdown(remaining)}.`} Ray pays
+          the Stellar fee. Circle takes its fee from each amount.
+        </p>
+      </div>
+      <div className="flex flex-col gap-2">
+        {lapsed ? (
+          <Button onClick={onRequote}>Get a new quote</Button>
+        ) : (
+          <Button disabled={signing} onClick={onSign}>
+            {signing ? <Spinner data-icon="inline-start" /> : null}
+            {signing ? "Waiting for your wallet" : `Sign and withdraw ${formatUsdc(total)} USDC`}
+          </Button>
+        )}
+        <Button variant="outline" disabled={signing} onClick={onBack}>
+          Change amounts
+        </Button>
+      </div>
+    </>
+  );
+}
+
+function TrackingStep({ id, onAgain }: { readonly id: string; readonly onAgain: () => void }) {
+  const polled = usePolled(
+    () => relayer.status(id),
+    (latest) => (latest?.status === "In progress" || latest === undefined ? 2000 : undefined),
+    id,
+  );
+  return (
+    <>
+      <div className="flex flex-col gap-4">
+        {polled.value === undefined ? (
+          <Skeleton className="h-32 w-full" />
+        ) : (
+          <WithdrawalDetails withdrawal={polled.value} />
+        )}
+        {polled.error === undefined ? null : (
+          <p role="status" className="text-sm text-muted-foreground">
+            {polled.error} Ray asks again in 2 seconds.
+          </p>
+        )}
+      </div>
+      <div className="flex flex-col gap-2">
+        <Button variant="outline" onClick={onAgain}>
+          Make another withdrawal
+        </Button>
+      </div>
+    </>
+  );
+}
+
+type PanelProps = Omit<WithdrawDeskProps, "balances"> & {
+  readonly balances: ReadonlyArray<ChainBalance>;
+};
+
+function Panel({ owner, index, balances, onSubmitted }: PanelProps) {
+  const { flow, requestQuote, sign, reset } = useWithdrawFlow(owner, onSubmitted);
+  const [request, setRequest] = useState<WithdrawRequest>();
+  const known = balancesOf(balances);
+  const quote = (next: WithdrawRequest) => {
+    setRequest(next);
+    requestQuote(next);
+  };
+  switch (flow.step) {
+    case "form":
+      return (
+        <FormStep
+          owner={owner}
+          index={index}
+          balances={known}
+          problem={flow.problem}
+          onQuote={quote}
+        />
+      );
+    case "quoting":
+      return (
+        <>
+          <div className="flex flex-col gap-3">
+            <Skeleton className="h-6 w-1/2" />
+            <Skeleton className="h-24 w-full" />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Button disabled>
+              <Spinner data-icon="inline-start" />
+              Getting a quote
+            </Button>
+          </div>
+        </>
+      );
+    case "review":
+    case "signing":
+      return (
+        <ReviewStep
+          key={flow.quote.expiresAt}
+          quote={flow.quote}
+          problem={flow.step === "review" ? flow.problem : undefined}
+          signing={flow.step === "signing"}
+          onSign={() => sign(flow.quote)}
+          onBack={reset}
+          onRequote={() => request !== undefined && requestQuote(request)}
+        />
+      );
+    case "tracking":
+      return <TrackingStep id={flow.id} onAgain={reset} />;
+    default: {
+      const unreachable: never = flow;
+      return unreachable;
+    }
+  }
+}
+
+export function WithdrawDesk({ owner, index, balances, onSubmitted }: WithdrawDeskProps) {
+  return (
+    <section aria-labelledby="desk-title" className="flex flex-col gap-6 border bg-card p-4 sm:p-6">
+      <div className="flex flex-col gap-1.5">
+        <h2 id="desk-title" className="text-lg">
+          Withdraw to Stellar
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Pick an amount for each chain and approve one transaction in your wallet.
+        </p>
+      </div>
+      {balances === undefined ? (
+        <Skeleton className="h-64 w-full" />
+      ) : (
+        <div className="flex flex-col gap-6">
+          <Panel owner={owner} index={index} balances={balances} onSubmitted={onSubmitted} />
+        </div>
+      )}
+    </section>
+  );
+}

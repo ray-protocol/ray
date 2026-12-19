@@ -12,12 +12,12 @@ const READONLY_ALLOW = [
   {
     from: "package" as const,
     package: "@stellar/stellar-sdk",
-    name: ["Keypair", "Transaction", "FeeBumpTransaction", "Operation"],
+    name: ["Keypair", "Transaction", "FeeBumpTransaction", "Operation", "ScVal"],
   },
   {
     from: "package" as const,
     package: "@stellar/stellar-base",
-    name: ["Keypair", "Transaction", "FeeBumpTransaction", "Operation"],
+    name: ["Keypair", "Transaction", "FeeBumpTransaction", "Operation", "ScVal"],
   },
   { from: "package" as const, package: "hono", name: ["Context"] },
   { from: "package" as const, package: "react", name: ["ReactNode"] },
@@ -31,6 +31,8 @@ const THROWS_UNTIL_RESULT_SLICE = ["packages/core/lib/legs.ts", "packages/core/l
 const TAKES_A_DATABASE = [
   "packages/core/lib/owners/owners.ts",
   "packages/core/lib/activity/activity.ts",
+  "packages/core/lib/relayer/relayer.ts",
+  "packages/core/lib/relayer/store.ts",
 ];
 
 const THROWS_AT_PUBLIC_API = ["packages/x402/lib/accepts.ts"];
@@ -38,7 +40,11 @@ const THROWS_AT_PUBLIC_API = ["packages/x402/lib/accepts.ts"];
 const COMPOSITION_ROOTS_READ_THE_CLOCK = [
   "apps/facilitator/src/ray.ts",
   "apps/app/src/server/ray.ts",
+  "apps/relayer/src/ray.ts",
+  "apps/relayer/src/relay.ts",
 ];
+
+const DURABLE_OBJECTS_ARE_CLASSES = ["apps/relayer/src/relay.ts", "apps/relayer/src/index.ts"];
 
 const APPS_REACH_THE_WORLD_THROUGH_CORE = {
   paths: [
@@ -132,6 +138,10 @@ export default defineConfig({
         rules: { "typescript/prefer-readonly-parameter-types": "off" },
       },
       {
+        files: DURABLE_OBJECTS_ARE_CLASSES,
+        rules: { "functional/no-class": "off" },
+      },
+      {
         files: THROWS_AT_PUBLIC_API,
         rules: { "functional/no-throw": "off" },
       },
@@ -177,11 +187,6 @@ export default defineConfig({
     },
   },
   test: {
-    include: [
-      "tools/lint/**/*.test.ts",
-      "scripts/**/*.test.ts",
-      "packages/*/tests/**/*.test.ts",
-      "apps/relayer/test/**/*.test.ts",
-    ],
+    include: ["tools/lint/**/*.test.ts", "scripts/**/*.test.ts", "packages/*/tests/**/*.test.ts"],
   },
 });

@@ -1,0 +1,183 @@
+import type { UnifiedWallet } from "@rayprotocol/core/owners";
+import { Link, useRouter } from "@tanstack/react-router";
+import { Suspense, useState } from "react";
+import type { ReactNode } from "react";
+import { ChainBalances, REFRESH_SECONDS, unreadNotice } from "@/components/chain-balances";
+import { Copyable } from "@/components/copyable";
+import { WalletFilter } from "@/components/filters";
+import { LoadFailed } from "@/components/load-failed";
+import { PageHeader } from "@/components/page-header";
+import { useDashboard } from "@/components/shell/dashboard-context";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { Skeleton } from "@/components/ui/skeleton";
+import { WithdrawDesk } from "@/components/withdraw/withdraw-desk";
+import { Withdrawals } from "@/components/withdraw/withdrawals";
+import { useRefreshed } from "@/lib/use-refreshed";
+import type { Refreshed } from "@/lib/use-refreshed";
+import type { OwnerData } from "@/lib/use-owner-data";
+import { inProgress, useWithdrawals } from "@/lib/use-withdrawals";
+import type { Wire } from "@/lib/wire";
+import type { OwnerBalances } from "@/server/activity";
+
+type Shown = Refreshed<Wire<OwnerBalances>> | undefined;
+
+type WithdrawViewProps = {
+  readonly data: OwnerData;
+  readonly wallet: number | undefined;
+  readonly onWallet: (wallet: number) => void;
+  readonly balances: Promise<Wire<OwnerBalances>>;
+  readonly refresh: () => Promise<Wire<OwnerBalances> | undefined>;
+};
+
+function Refreshing({
+  balances,
+  refresh,
+  children,
+}: {
+  readonly balances: Promise<Wire<OwnerBalances>>;
+  readonly refresh: () => Promise<Wire<OwnerBalances> | undefined>;
+  readonly children: (shown: Shown) => ReactNode;
+}) {
+  return children(useRefreshed(balances, refresh, () => REFRESH_SECONDS * 1000));
+}
+
+function WalletBalances({
+  wallet,
+  chains,
+}: {
+  readonly wallet: UnifiedWallet;
+  readonly chains: ReturnType<typeof chainsOf>;
+}) {
+  const notice = chains === undefined ? undefined : unreadNotice(chains);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Unified Wallet {wallet.index}</CardTitle>
+        <CardDescription>USDC in the Receiving address, on each chain.</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <ChainBalances
+          balances={chains}
+          explorerFor={wallet.receivingAddress}
+          className="text-sm"
+        />
+        {notice === undefined ? null : (
+          <p role="status" className="text-xs text-muted-foreground">
+            {notice}
+          </p>
+        )}
+        <Copyable label="Receiving address" value={wallet.receivingAddress} />
+      </CardContent>
+    </Card>
+  );
+}
+
+const chainsOf = (shown: Shown, index: number) =>
+  shown?.value.ok === true
+    ? (shown.value.value.wallets.find((each) => each.index === index)?.chains ?? [])
+    : undefined;
+
+function Body({ wallet, shown }: { readonly wallet: UnifiedWallet; readonly shown: Shown }) {
+  const router = useRouter();
+  const { owner } = useDashboard();
+  const [refreshKey, setRefreshKey] = useState(0);
+  const withdrawals = useWithdrawals(owner, wallet.index, refreshKey);
+  const chains = chainsOf(shown, wallet.index);
+  const running = inProgress(withdrawals);
+  return (
+    <>
+      {shown !== undefined && !shown.value.ok ? (
+        <LoadFailed
+          what="balances"
+          message={shown.value.message}
+          onRetry={() => void router.invalidate()}
+        />
+      ) : null}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <WithdrawDesk
+          key={wallet.index}
+          owner={owner}
+          index={wallet.index}
+          balances={chains}
+          onSubmitted={() => setRefreshKey((key) => key + 1)}
+        />
+        <WalletBalances wallet={wallet} chains={chains} />
+      </div>
+      <section aria-labelledby="withdrawals-title" className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1.5">
+          <h2 id="withdrawals-title" className="text-lg">
+            Withdrawals
+          </h2>
+          <p className="max-w-2xl text-sm text-muted-foreground">
+            {running === 0
+              ? "USDC that left this Receiving address for Stellar, with each chain’s part."
+              : `${running} in progress. Ray carries each chain’s part and shows its hashes here.`}
+          </p>
+        </div>
+        <Withdrawals withdrawals={withdrawals} />
+      </section>
+    </>
+  );
+}
+
+export function Withdraw({ data, wallet, onWallet, balances, refresh }: WithdrawViewProps) {
+  const wallets = data.wallets.items;
+  const selected = wallets.find((each) => each.index === wallet) ?? wallets[0];
+  if (selected === undefined) {
+    return (
+      <div className="flex flex-col gap-8">
+        <PageHeader
+          title="Withdraw"
+          description="Move USDC from a Receiving address to Stellar with one signature."
+        />
+        <Empty className="border border-dashed">
+          <EmptyHeader>
+            <EmptyTitle>No Unified Wallets to withdraw from</EmptyTitle>
+            <EmptyDescription>
+              Create a Unified Wallet, then receive USDC on any of the three chains.
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button render={<Link to="/wallets" />}>Create a Unified Wallet</Button>
+          </EmptyContent>
+        </Empty>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-8">
+      <PageHeader
+        title="Withdraw"
+        description="Move USDC from a Receiving address to Stellar with one signature. Ray pays the fees on Stellar and on each chain."
+        actions={
+          <WalletFilter
+            wallets={wallets}
+            value={selected.index}
+            includeAll={false}
+            onChange={(next) => next !== undefined && onWallet(next)}
+          />
+        }
+      />
+      <Suspense
+        fallback={
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+            <Skeleton className="h-96 w-full" />
+            <Skeleton className="h-64 w-full" />
+          </div>
+        }
+      >
+        <Refreshing balances={balances} refresh={refresh}>
+          {(shown) => <Body key={selected.index} wallet={selected} shown={shown} />}
+        </Refreshing>
+      </Suspense>
+    </div>
+  );
+}

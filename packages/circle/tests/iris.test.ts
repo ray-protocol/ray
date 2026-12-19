@@ -185,3 +185,19 @@ describe("fastTransferFeeBps", () => {
     });
   });
 });
+
+describe("waitForAttestation with a shorter default wait", () => {
+  it("gives up after the wait the adapter was made with, so a caller can retry later", async () => {
+    const { deps } = replay([{ http: 404, body: { code: "not_found" } }]);
+
+    const result = await createIris({ ...deps, timeoutMs: 20_000 }).waitForAttestation({
+      sourceDomain: 27,
+      txHash: fixtures.stellarMessage.txHash,
+    });
+
+    expect(result.isErr() && result.error._tag).toBe("IrisTimeoutError");
+    expect(
+      result.isErr() && result.error._tag === "IrisTimeoutError" && result.error.timeoutMs,
+    ).toBe(20_000);
+  });
+});
