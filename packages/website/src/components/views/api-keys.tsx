@@ -1,4 +1,4 @@
-import { KeyRoundIcon, PlusIcon, TriangleAlertIcon } from "lucide-react";
+import { TriangleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { LoadFailed } from "@/components/load-failed";
@@ -20,7 +20,6 @@ import {
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -52,10 +51,7 @@ function IssuedKey({
       <TriangleAlertIcon />
       <AlertTitle>Copy this key now</AlertTitle>
       <AlertDescription className="flex min-w-0 flex-col gap-3">
-        <span>
-          Ray shows it once and keeps only its hash. After you hide it, only its last 4 characters
-          stay.
-        </span>
+        <span>Ray won’t show it again. After you hide it, only its last 4 characters stay.</span>
         <span className="flex min-w-0 items-start gap-1 border bg-muted/50 py-1 pr-1 pl-3">
           <code className="min-w-0 flex-1 py-1.5 font-mono text-[13px] leading-snug [overflow-wrap:anywhere]">
             {issued.apiKey}
@@ -123,9 +119,6 @@ function KeyTable({
     return (
       <Empty className="border border-dashed">
         <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <KeyRoundIcon />
-          </EmptyMedia>
           <EmptyTitle>No API key yet</EmptyTitle>
           <EmptyDescription>
             Your server sends the key to Ray’s Facilitator, which settles payments to your Receiving
@@ -181,7 +174,7 @@ export function ApiKeys({ data }: { readonly data: OwnerData }) {
 
   const create = (
     <Button disabled={apiKeys.status !== "ready" || creatingKey || full} onClick={data.addKey}>
-      {creatingKey ? <Spinner data-icon="inline-start" /> : <PlusIcon data-icon="inline-start" />}
+      {creatingKey ? <Spinner data-icon="inline-start" /> : null}
       Create an API key
     </Button>
   );
@@ -195,7 +188,7 @@ export function ApiKeys({ data }: { readonly data: OwnerData }) {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="API keys"
-        description={`${count}One key works for all your Unified Wallets. Ray shows a new key once and stores only its SHA‑256 hash.`}
+        description={`${count}One key works for all your Unified Wallets. Ray stores only a SHA‑256 hash of each key.`}
         actions={apiKeys.status === "ready" && apiKeys.value.items.length > 0 ? create : undefined}
       />
       {issuedKey === undefined ? null : (

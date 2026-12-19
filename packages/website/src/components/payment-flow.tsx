@@ -53,16 +53,11 @@ export function PaymentFlow() {
           </code>
         </div>
       </div>
-      <div className="flex items-center gap-3 border-t pt-5">
-        <span className="flex size-8 shrink-0 items-center justify-center bg-foreground font-mono text-xs text-background">
-          G
+      <div className="flex min-w-0 flex-col border-t pt-5">
+        <span className="text-sm">Your Stellar wallet withdraws</span>
+        <span className="text-xs text-muted-foreground">
+          One approval moves USDC from every chain to Stellar through CCTP.
         </span>
-        <div className="flex min-w-0 flex-col">
-          <span className="text-sm">Your Stellar wallet withdraws</span>
-          <span className="text-xs text-muted-foreground">
-            One approval moves USDC from every chain to Stellar through CCTP.
-          </span>
-        </div>
       </div>
     </div>
   );

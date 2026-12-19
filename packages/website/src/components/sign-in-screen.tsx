@@ -1,4 +1,4 @@
-import { AlertCircleIcon, WalletIcon } from "lucide-react";
+import { AlertCircleIcon } from "lucide-react";
 import { useState } from "react";
 import { PaymentFlow } from "@/components/payment-flow";
 import { Logo } from "@/components/logo";
@@ -56,8 +56,7 @@ export function SignInScreen({ onSignedIn }: SignInScreenProps) {
           </h1>
           <p className="max-w-xl text-base text-pretty text-muted-foreground">
             Buyers pay USDC on Base Sepolia, Arbitrum Sepolia or Arc testnet into one Receiving
-            address. Only your Stellar wallet can move that money, and it withdraws to Stellar
-            through CCTP.
+            address that only your Stellar wallet controls.
           </p>
           <div className="flex flex-col items-start gap-3">
             <Button
@@ -66,11 +65,7 @@ export function SignInScreen({ onSignedIn }: SignInScreenProps) {
               disabled={state.status === "busy"}
               onClick={() => void start()}
             >
-              {state.status === "busy" ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <WalletIcon data-icon="inline-start" />
-              )}
+              {state.status === "busy" ? <Spinner data-icon="inline-start" /> : null}
               {state.status === "busy" ? STEP_LABEL[state.step] : "Connect a Stellar wallet"}
             </Button>
             <div className="flex flex-col gap-1">

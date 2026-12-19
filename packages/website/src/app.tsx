@@ -15,7 +15,7 @@ import type { Session } from "@/lib/session";
 
 type AppState =
   | { readonly status: "checking"; readonly token: string }
-  | { readonly status: "unreachable"; readonly token: string; readonly message: string }
+  | { readonly status: "unreachable"; readonly token: string }
   | { readonly status: "signed-out" }
   | { readonly status: "signed-in"; readonly session: Session };
 
@@ -38,7 +38,7 @@ export function App() {
     void ownerOf(token).then((owner) => {
       if (owner.isErr()) {
         if (owner.error._tag === "RayUnreachableError") {
-          setState({ status: "unreachable", token, message: owner.error.message });
+          setState({ status: "unreachable", token });
           return;
         }
         forgetSession();
@@ -100,14 +100,14 @@ function Screen({ state, retry, children }: ScreenProps) {
         </div>
       );
     case "unreachable": {
-      const { token, message } = state;
+      const { token } = state;
       return (
         <div className="flex min-h-dvh items-center justify-center p-6">
           <Alert className="max-w-md">
             <WifiOffIcon />
             <AlertTitle>Ray didn’t answer</AlertTitle>
             <AlertDescription className="flex flex-col items-start gap-3">
-              <span>{message}</span>
+              <span>Check your connection and try again.</span>
               <Button size="sm" onClick={() => retry(token)}>
                 Try again
               </Button>

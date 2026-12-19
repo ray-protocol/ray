@@ -75,7 +75,7 @@ export async function connectWallet(): Promise<Result<string, WalletError | Wall
         ? new WalletClosedError({ message: "You closed the wallet picker" })
         : new WalletError({
             step: "connect",
-            message: `The wallet didn't connect: ${reason(cause)}`,
+            message: "The wallet didn’t connect. Try again, or pick another wallet.",
             cause,
           }),
   });
@@ -85,7 +85,7 @@ export async function connectWallet(): Promise<Result<string, WalletError | Wall
       : Result.err(
           new WalletError({
             step: "connect",
-            message: `Ray signs in G… accounts only, and the wallet gave "${address}"`,
+            message: "Ray signs in G… accounts only. Pick an account that starts with G.",
             cause: address,
           }),
         ),
@@ -116,7 +116,7 @@ export async function signChallenge(
       new WalletError({
         step: "sign",
         message:
-          "Ray’s answer isn’t a SEP-10 sign-in challenge, so the website didn’t ask your wallet to sign it",
+          "Ray’s answer isn’t a SEP-10 challenge, so your wallet wasn’t asked to sign it. Reload the page and try again.",
         cause: transaction,
       }),
     );
@@ -128,7 +128,8 @@ export async function signChallenge(
     catch: (cause) =>
       new WalletError({
         step: "sign",
-        message: `The wallet didn't sign the challenge: ${reason(cause)}`,
+        message:
+          "The wallet didn’t sign the challenge. Try again, and approve the request in your wallet.",
         cause,
       }),
   });
@@ -137,6 +138,6 @@ export async function signChallenge(
 export function disconnectWallet(): Promise<Result<void, WalletError>> {
   return Result.tryPromise({
     try: () => StellarWalletsKit.disconnect(),
-    catch: (cause) => new WalletError({ step: "connect", message: reason(cause), cause }),
+    catch: (cause) => new WalletError({ step: "disconnect", message: reason(cause), cause }),
   });
 }

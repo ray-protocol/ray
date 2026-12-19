@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { ArrowUpRightIcon, PlusIcon, WalletCardsIcon } from "lucide-react";
 import { LoadFailed } from "@/components/load-failed";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -9,7 +8,6 @@ import {
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -31,7 +29,6 @@ function WalletCard({ wallet }: { readonly wallet: UnifiedWallet }) {
       >
         <div className="flex items-center justify-between gap-2">
           <span className="text-sm font-medium">Unified Wallet {wallet.index}</span>
-          <ArrowUpRightIcon className="size-4 text-muted-foreground transition-colors group-hover:text-foreground" />
         </div>
         <div className="flex min-w-0 flex-col gap-1">
           <span className="text-xs text-muted-foreground">Wallet ID</span>
@@ -59,9 +56,6 @@ function WalletList({
     return (
       <Empty className="border border-dashed">
         <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <WalletCardsIcon />
-          </EmptyMedia>
           <EmptyTitle>No Unified Wallet yet</EmptyTitle>
           <EmptyDescription>
             Ray computes the Wallet ID and the Receiving address from your G… address and a number.
@@ -97,11 +91,7 @@ export function Wallets({ data, onWalletCreated }: WalletsProps) {
       disabled={wallets.status !== "ready" || creatingWallet || full}
       onClick={() => void createWallet()}
     >
-      {creatingWallet ? (
-        <Spinner data-icon="inline-start" />
-      ) : (
-        <PlusIcon data-icon="inline-start" />
-      )}
+      {creatingWallet ? <Spinner data-icon="inline-start" /> : null}
       Create a Unified Wallet
     </Button>
   );

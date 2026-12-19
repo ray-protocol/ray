@@ -1,4 +1,4 @@
-import { ArrowRightIcon, CheckIcon, PlusIcon } from "lucide-react";
+import { CheckIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -96,11 +96,7 @@ export function Overview({ owner, data, onWalletCreated }: OverviewProps) {
           disabled={walletCount === undefined || creatingWallet}
           onClick={() => void createWallet()}
         >
-          {creatingWallet ? (
-            <Spinner data-icon="inline-start" />
-          ) : (
-            <PlusIcon data-icon="inline-start" />
-          )}
+          {creatingWallet ? <Spinner data-icon="inline-start" /> : null}
           Create a wallet
         </Button>
       ),
@@ -127,7 +123,6 @@ export function Overview({ owner, data, onWalletCreated }: OverviewProps) {
             render={<a href={hrefOf({ view: "wallet", index: firstWallet.index })} />}
           >
             See the code
-            <ArrowRightIcon data-icon="inline-end" />
           </Button>
         ),
     },
@@ -183,7 +178,6 @@ export function Overview({ owner, data, onWalletCreated }: OverviewProps) {
         <Card>
           <CardHeader>
             <CardTitle>Ray’s chains</CardTitle>
-            <CardDescription>The Receiving address is the same on each one.</CardDescription>
           </CardHeader>
           <CardContent>
             <ul className="flex flex-col divide-y">

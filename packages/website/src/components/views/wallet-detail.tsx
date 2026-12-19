@@ -1,4 +1,4 @@
-import { ArrowUpRightIcon, KeyRoundIcon } from "lucide-react";
+import { ArrowUpRightIcon } from "lucide-react";
 import { CodeBlock } from "@/components/code-block";
 import { Copyable } from "@/components/copyable";
 import { LoadFailed } from "@/components/load-failed";
@@ -47,7 +47,7 @@ function Detail({
           <CardHeader>
             <CardTitle>Block explorers</CardTitle>
             <CardDescription>
-              See the Receiving address on each chain. It takes USDC before any contract is there.
+              The Receiving address takes USDC before any contract is there.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -81,7 +81,6 @@ function Detail({
         </div>
         {hasApiKey ? null : (
           <Alert>
-            <KeyRoundIcon />
             <AlertTitle>You have no API key yet</AlertTitle>
             <AlertDescription className="flex flex-col items-start gap-2">
               <span>The code needs one for Ray’s Facilitator.</span>
@@ -124,7 +123,7 @@ export function WalletDetail({ index, data }: WalletDetailProps) {
     return (
       <PageHeader
         title={`No Unified Wallet ${index}`}
-        description="You haven’t created this Unified Wallet. Go back to Unified Wallets to create the next one."
+        description="You haven’t created it yet."
         actions={
           <Button variant="outline" render={<a href={hrefOf({ view: "wallets" })} />}>
             See your Unified Wallets

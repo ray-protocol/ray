@@ -1,4 +1,4 @@
-import { RotateCwIcon, TriangleAlertIcon } from "lucide-react";
+import { TriangleAlertIcon } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
@@ -16,7 +16,6 @@ export function LoadFailed({ what, message, onRetry }: LoadFailedProps) {
       <AlertDescription className="flex flex-col items-start gap-2">
         <span>{message}</span>
         <Button variant="outline" size="sm" onClick={onRetry}>
-          <RotateCwIcon data-icon="inline-start" />
           Load them again
         </Button>
       </AlertDescription>
