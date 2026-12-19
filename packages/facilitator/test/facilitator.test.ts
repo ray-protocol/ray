@@ -1,7 +1,8 @@
 import { receivingAddress, walletId } from "@rayprotocol/x402";
 import type { DeepReadonly, PaymentPayload, PaymentRequirements } from "@x402/core/types";
-import { env, exports } from "cloudflare:workers";
+import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vite-plus/test";
+import { issueApiKey } from "./api-keys.ts";
 
 const SPIKE_OWNER = "GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP";
 const SPIKE_WALLETS = [
@@ -16,16 +17,6 @@ const BASE_SEPOLIA_USDC = "0x036CbD53842c5426634e7929541eC2318f3dCF7e";
 const url = (path: string) => `https://facilitator.test${path}`;
 
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
-
-async function issueApiKey(owner: string): Promise<string> {
-  const response = await exports.default.fetch(url(`/owners/${owner}/api-keys`), {
-    method: "POST",
-    headers: bearer(env.SEED_TOKEN),
-  });
-  expect(response.status).toBe(201);
-  const { apiKey } = await response.json<{ apiKey: string }>();
-  return apiKey;
-}
 
 const requirements = (
   overrides: DeepReadonly<Partial<PaymentRequirements>>,
@@ -103,16 +94,7 @@ describe("API keys", () => {
     expect(response.status).toBe(401);
   });
 
-  it("answers 401 to a seed request without the seed token", async () => {
-    const response = await exports.default.fetch(url(`/owners/${SPIKE_OWNER}/api-keys`), {
-      method: "POST",
-      headers: bearer("not-the-seed-token"),
-    });
-
-    expect(response.status).toBe(401);
-  });
-
-  it("issues a key that lists the exact scheme on the three Ray testnets", async () => {
+  it("lists the exact scheme on the three Ray testnets for a known key", async () => {
     const apiKey = await issueApiKey(SPIKE_OWNER);
 
     const response = await exports.default.fetch(url("/supported"), { headers: bearer(apiKey) });
@@ -127,19 +109,6 @@ describe("API keys", () => {
       extensions: [],
       signers: { "eip155:*": [FACILITATOR_ADDRESS] },
     });
-  });
-
-  it("issues a different key each time", async () => {
-    expect(await issueApiKey(SPIKE_OWNER)).not.toBe(await issueApiKey(SPIKE_OWNER));
-  });
-
-  it("rejects a seed request for an Owner that isn't a G… address", async () => {
-    const response = await exports.default.fetch(
-      url("/owners/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA/api-keys"),
-      { method: "POST", headers: bearer(env.SEED_TOKEN) },
-    );
-
-    expect(response.status).toBe(400);
   });
 });
 

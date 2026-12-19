@@ -2,6 +2,7 @@ import { RAY_CHAINS, receivingAddress, walletId } from "@rayprotocol/x402";
 import { isPaymentPayloadV2, isPaymentRequirementsV2 } from "@x402/core/schemas";
 import type { PaymentPayload, PaymentRequirements } from "@x402/core/types";
 import { Result, TaggedError } from "better-result";
+import { UNIFIED_WALLETS_PER_OWNER } from "./owner.ts";
 
 export type Payment = {
   readonly paymentPayload: PaymentPayload;
@@ -22,7 +23,6 @@ export class PaymentRejectedError extends TaggedError("PaymentRejectedError")<{
   message: string;
 }> {}
 
-const WALLETS_PER_OWNER = 3;
 const X402_VERSION = 2;
 const SCHEME = "exact";
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
@@ -69,7 +69,7 @@ export function admit(owner: string, body: unknown): Result<Payment, PaymentReje
 }
 
 function receivingAddresses(owner: string): ReadonlyArray<string> {
-  return Array.from({ length: WALLETS_PER_OWNER }, (_, index) =>
+  return Array.from({ length: UNIFIED_WALLETS_PER_OWNER }, (_, index) =>
     receivingAddress(walletId(owner, index)),
   );
 }

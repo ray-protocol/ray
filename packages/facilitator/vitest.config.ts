@@ -13,7 +13,9 @@ export default defineConfig({
         bindings: {
           FACILITATOR_PRIVATE_KEY:
             "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
-          SEED_TOKEN: "test-seed-token",
+          SEP10_SIGNING_KEY: "SABN2KTBBGHM7WTSAJE766YVO43V3IYDK64OWYH4NB2LESX67HWCVISW",
+          SESSION_SECRET: "test-session-secret-of-at-least-32-bytes",
+          WEB_AUTH_DOMAIN: "facilitator.test",
           BASE_SEPOLIA_RPC_URL: UNREACHABLE_RPC,
           ARBITRUM_SEPOLIA_RPC_URL: UNREACHABLE_RPC,
           ARC_TESTNET_RPC_URL: UNREACHABLE_RPC,

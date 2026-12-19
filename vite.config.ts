@@ -5,6 +5,11 @@ const WORKERS = ["packages/facilitator/**"];
 
 const VENDORED = [".agents/**", ".kiro/**", "contracts/**"];
 
+const SHADCN_COMPONENTS = [
+  "packages/website/src/components/ui/**",
+  "packages/website/src/hooks/use-mobile.ts",
+];
+
 const READONLY_ALLOW = [
   { from: "lib" as const, name: "Uint8Array" },
   {
@@ -12,7 +17,13 @@ const READONLY_ALLOW = [
     package: "@stellar/stellar-sdk",
     name: ["Keypair", "Transaction", "FeeBumpTransaction", "Operation"],
   },
+  {
+    from: "package" as const,
+    package: "@stellar/stellar-base",
+    name: ["Keypair", "Transaction", "FeeBumpTransaction", "Operation"],
+  },
   { from: "package" as const, package: "hono", name: ["Context"] },
+  { from: "package" as const, package: "react", name: ["ReactNode"] },
   { from: "package" as const, package: "viem", name: ["Chain"] },
   { from: "file" as const, name: ["DurableObjectState", "Env"] },
 ];
@@ -23,6 +34,8 @@ const DURABLE_OBJECTS = ["packages/facilitator/src/owner.ts"];
 
 const THROWS_AT_PUBLIC_API = ["packages/x402/src/accepts.ts"];
 
+const WORKER_ENTRYPOINTS_READ_THE_CLOCK = ["packages/facilitator/src/index.ts"];
+
 export default defineConfig({
   fmt: {
     ignorePatterns: VENDORED,
@@ -30,7 +43,7 @@ export default defineConfig({
   lint: {
     extends: [cloudflare],
     env: cloudflare.env,
-    ignorePatterns: [...cloudflare.ignorePatterns, ...VENDORED],
+    ignorePatterns: [...cloudflare.ignorePatterns, ...VENDORED, ...SHADCN_COMPONENTS],
     options: { typeCheck: true },
     jsPlugins: [
       { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
@@ -64,6 +77,15 @@ export default defineConfig({
       {
         files: THROWS_UNTIL_RESULT_SLICE,
         rules: { "functional/no-class": "off", "functional/no-throw": "off" },
+      },
+      {
+        files: WORKER_ENTRYPOINTS_READ_THE_CLOCK,
+        rules: {
+          "no-restricted-properties": [
+            "error",
+            { object: "Math", property: "random", message: "Take randomness as a deps argument." },
+          ],
+        },
       },
       {
         files: DURABLE_OBJECTS,

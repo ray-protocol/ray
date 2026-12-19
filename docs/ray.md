@@ -147,8 +147,8 @@ sequenceDiagram
   D->>B: signed challenge
   B-->>D: session for G… (the Owner)
   S->>D: Create Unified Wallet
-  D->>D: next number, Wallet ID, Receiving address (offline)
-  D->>B: save Unified Wallet
+  D->>B: create Unified Wallet
+  B-->>D: next number, Wallet ID, Receiving address (from the SDK, offline)
   S->>D: Create API key
   B-->>D: API key (shown once)
   D-->>S: Wallet ID ray_5kq3…, Receiving address, API key, code snippet

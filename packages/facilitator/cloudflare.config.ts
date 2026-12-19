@@ -17,7 +17,11 @@ export default defineConfig({
     },
     env: {
       FACILITATOR_PRIVATE_KEY: bindings.secret(),
-      SEED_TOKEN: bindings.secret(),
+      SEP10_SIGNING_KEY: bindings.secret(),
+      SESSION_SECRET: bindings.secret(),
+      HOME_DOMAIN: bindings.text("localhost"),
+      WEB_AUTH_DOMAIN: bindings.text("localhost:8787"),
+      WEBSITE_ORIGIN: bindings.text("http://localhost:5173"),
       BASE_SEPOLIA_RPC_URL: bindings.text("https://sepolia.base.org"),
       ARBITRUM_SEPOLIA_RPC_URL: bindings.text("https://sepolia-rollup.arbitrum.io/rpc"),
       ARC_TESTNET_RPC_URL: bindings.text("https://rpc.testnet.arc.io"),

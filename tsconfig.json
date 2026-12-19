@@ -20,5 +20,5 @@
     "packages/*/bin/**/*.ts",
     "examples/*/*.ts"
   ],
-  "exclude": ["packages/facilitator/src", "packages/facilitator/test"]
+  "exclude": ["packages/facilitator/src", "packages/facilitator/test", "packages/website"]
 }

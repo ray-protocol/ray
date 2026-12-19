@@ -7,7 +7,6 @@ export default defineConfig({
     tasks: {
       dev: { command: "cf dev --port 8787", cache: false },
       deploy: { command: "cf deploy", cache: false },
-      seed: { command: "vpx bin/seed.ts", cache: false },
     },
   },
 });

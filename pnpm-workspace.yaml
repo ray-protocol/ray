@@ -24,6 +24,27 @@ catalog:
   "@hono/node-server": ^2.1.13
   "@x402/hono": 2.34.0
   "@x402/fetch": 2.34.0
+  "@creit-tech/stellar-wallets-kit": jsr:^2.8.0
+  "@fontsource-variable/geist": ^5.3.1
+  "@fontsource-variable/geist-mono": ^5.3.1
+  lucide-react: ^1.94.0
+  react: ^19.3.1
+  react-dom: ^19.3.1
+  "@tailwindcss/vite": ^4.3.5
+  "@types/react": ^19.3.4
+  "@types/react-dom": ^19.3.0
+  "@vitejs/plugin-react": ^6.3.1
+  tailwindcss: ^4.3.5
+  "@base-ui/react": ^1.9.0
+  "@fontsource-variable/jetbrains-mono": ^5.3.1
+  "@phosphor-icons/react": ^2.1.10
+  class-variance-authority: ^0.7.1
+  cn: ^0.5.2
+  shadcn: ^4.24.1
+  tw-animate-css: ^1.5.0
+  next-themes: ^0.4.6
+  sonner: ^2.0.8
+  prism-react-renderer: ^2.4.1
 overrides:
   vite@*: "catalog:"
 minimumReleaseAgeExclude:
@@ -59,3 +80,7 @@ minimumReleaseAgeExclude:
 allowBuilds:
   esbuild: true
   workerd: true
+  "@reown/appkit": false
+  bufferutil: false
+  secp256k1: false
+  utf-8-validate: false

@@ -1,11 +1,12 @@
 import type { FacilitatorEvmSigner } from "@x402/evm";
 import { ExactEvmScheme } from "@x402/evm/exact/client";
 import type { PaymentRequirements } from "@x402/core/types";
-import { env, exports } from "cloudflare:workers";
+import { env } from "cloudflare:workers";
 import { encodeAbiParameters, isAddress, pad, toEventSelector } from "viem";
 import type { Address, Hex, Log } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { describe, expect, it } from "vite-plus/test";
+import { issueApiKey } from "./api-keys.ts";
 import { createApp } from "../src/app.ts";
 import { facilitatorWith } from "../src/evm.ts";
 import type { RayEvmChain } from "../src/evm.ts";
@@ -87,22 +88,14 @@ const arcRequirements: PaymentRequirements = {
   extra: { name: "USDC", version: "2" },
 };
 
-async function issueApiKey(): Promise<string> {
-  const response = await exports.default.fetch(
-    `https://facilitator.test/owners/${SPIKE_OWNER}/api-keys`,
-    { method: "POST", headers: { Authorization: `Bearer ${env.SEED_TOKEN}` } },
-  );
-  const answer: unknown = await response.json();
-  return typeof answer === "object" && answer !== null && "apiKey" in answer
-    ? String(answer.apiKey)
-    : "";
-}
-
 describe("a Buyer's payment to the Owner's Receiving address on Arc testnet", () => {
   it("verifies, then settles with one transferWithAuthorization sent by the Facilitator", async () => {
     const chains = fakeChains();
-    const app = createApp((bindings) => facilitatorWith(chains.signerFor, bindings));
-    const apiKey = await issueApiKey();
+    const app = createApp({
+      facilitatorFor: (bindings) => facilitatorWith(chains.signerFor, bindings),
+      now: () => 0,
+    });
+    const apiKey = await issueApiKey(SPIKE_OWNER);
     const { payload } = await new ExactEvmScheme(BUYER).createPaymentPayload(2, arcRequirements);
     const body = JSON.stringify({
       x402Version: 2,
