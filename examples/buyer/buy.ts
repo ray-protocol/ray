@@ -1,4 +1,5 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { decodePaymentRequiredHeader } from "@x402/core/http";
 import { ExactEvmScheme } from "@x402/evm/exact/client";
@@ -9,7 +10,6 @@ import { privateKeyToAccount } from "viem/accounts";
 import { arbitrumSepolia, arcTestnet, baseSepolia } from "viem/chains";
 
 const ENV_FILE = new URL(".env", import.meta.url);
-const RESULTS = new URL("results/payments.json", import.meta.url);
 
 const CHAINS = {
   "base-sepolia": {
@@ -56,6 +56,8 @@ const { values: args } = parseArgs({
   options: {
     url: { type: "string", default: process.env.API_URL ?? "http://localhost:4021/weather" },
     chain: { type: "string", multiple: true },
+    "allow-code": { type: "boolean", default: false },
+    out: { type: "string", default: "results/payments.json" },
   },
 });
 
@@ -103,13 +105,15 @@ async function pay(name: ChainName): Promise<Payment> {
     return fail(`${args.url} asks for ${amount} on ${chain.name}, which isn't a USDC amount`);
   }
   const codeBefore = (await reader.getCode({ address: payTo })) ?? "0x";
-  if (codeBefore !== "0x") {
+  if (codeBefore !== "0x" && !args["allow-code"]) {
     return fail(
-      `${payTo} already has code on ${chain.name}. Day-1 check 4 pays an address with none`,
+      `${payTo} already has code on ${chain.name}. Day-1 check 4 pays an address with none, so pass --allow-code to pay it anyway`,
     );
   }
   const balanceBefore = await balanceOf();
-  console.log(`\n${chain.name}: paying ${amount} to ${payTo}, which has no code`);
+  console.log(
+    `\n${chain.name}: paying ${amount} to ${payTo}, which has ${codeBefore === "0x" ? "no code" : "code"}`,
+  );
 
   const client = new x402Client().register(network, new ExactEvmScheme(account));
   const paid = await wrapFetchWithPayment(fetch, client)(args.url);
@@ -151,11 +155,13 @@ async function pay(name: ChainName): Promise<Payment> {
   };
 }
 
-const saved: unknown = existsSync(RESULTS) ? JSON.parse(readFileSync(RESULTS, "utf8")) : {};
+const resultsFile = resolve(import.meta.dirname, args.out);
+mkdirSync(dirname(resultsFile), { recursive: true });
+const saved: unknown = existsSync(resultsFile) ? JSON.parse(readFileSync(resultsFile, "utf8")) : {};
 const results = typeof saved === "object" && saved !== null ? { ...saved } : {};
 for (const name of chains) {
   const payment = await pay(name);
   Object.assign(results, { [name]: payment });
-  writeFileSync(RESULTS, `${JSON.stringify(results, null, 2)}\n`);
+  writeFileSync(resultsFile, `${JSON.stringify(results, null, 2)}\n`);
 }
-console.log(`\nSaved to examples/buyer/results/payments.json`);
+console.log(`\nSaved to ${resultsFile}`);

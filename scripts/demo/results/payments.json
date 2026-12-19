@@ -1,0 +1,50 @@
+{
+  "base-sepolia": {
+    "network": "eip155:84532",
+    "url": "http://localhost:4021/weather",
+    "buyer": "0x721b6Cc64636C97ca54abD0E887669Db1F9781D3",
+    "payTo": "0xe807138d58d3fdD0fF9Fab6bcf0751bB291878FB",
+    "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "amount": "1000000",
+    "codeBefore": "0x363d3d373d3d3d363d73987c3c47f5ddd3d9cf677f2a9210a5e7bc4b157a5af43d82803e903d91602b57fd5bf3",
+    "codeAfter": "0x363d3d373d3d3d363d73987c3c47f5ddd3d9cf677f2a9210a5e7bc4b157a5af43d82803e903d91602b57fd5bf3",
+    "balanceBefore": "1000000",
+    "balanceAfter": "2000000",
+    "transaction": "0x05dfd1c107889d8981b2b3122da1d936f28499f8a76ee933401c85ae3968908c",
+    "blockNumber": "73892831",
+    "explorer": "https://sepolia.basescan.org/tx/0x05dfd1c107889d8981b2b3122da1d936f28499f8a76ee933401c85ae3968908c",
+    "paidAt": "2026-12-19T17:13:55.705Z"
+  },
+  "arbitrum-sepolia": {
+    "network": "eip155:421614",
+    "url": "http://localhost:4021/weather",
+    "buyer": "0x721b6Cc64636C97ca54abD0E887669Db1F9781D3",
+    "payTo": "0xe807138d58d3fdD0fF9Fab6bcf0751bB291878FB",
+    "asset": "0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d",
+    "amount": "1000000",
+    "codeBefore": "0x363d3d373d3d3d363d73987c3c47f5ddd3d9cf677f2a9210a5e7bc4b157a5af43d82803e903d91602b57fd5bf3",
+    "codeAfter": "0x363d3d373d3d3d363d73987c3c47f5ddd3d9cf677f2a9210a5e7bc4b157a5af43d82803e903d91602b57fd5bf3",
+    "balanceBefore": "0",
+    "balanceAfter": "1000000",
+    "transaction": "0xc18c4f41bdf3d4ab36c6fb9c25e4fd44401f89fd4a3268701c745c3f7d46aed7",
+    "blockNumber": "339089539",
+    "explorer": "https://sepolia.arbiscan.io/tx/0xc18c4f41bdf3d4ab36c6fb9c25e4fd44401f89fd4a3268701c745c3f7d46aed7",
+    "paidAt": "2026-12-19T17:14:00.319Z"
+  },
+  "arc-testnet": {
+    "network": "eip155:5042002",
+    "url": "http://localhost:4021/weather",
+    "buyer": "0x721b6Cc64636C97ca54abD0E887669Db1F9781D3",
+    "payTo": "0xe807138d58d3fdD0fF9Fab6bcf0751bB291878FB",
+    "asset": "0x3600000000000000000000000000000000000000",
+    "amount": "1000000",
+    "codeBefore": "0x363d3d373d3d3d363d73987c3c47f5ddd3d9cf677f2a9210a5e7bc4b157a5af43d82803e903d91602b57fd5bf3",
+    "codeAfter": "0x363d3d373d3d3d363d73987c3c47f5ddd3d9cf677f2a9210a5e7bc4b157a5af43d82803e903d91602b57fd5bf3",
+    "balanceBefore": "0",
+    "balanceAfter": "1000000",
+    "transaction": "0x3537bc26ee30af204b6fa6abadf5558f6258b2aeefbd46cd5de51448e91fca49",
+    "blockNumber": "78185037",
+    "explorer": "https://testnet.arcscan.app/tx/0x3537bc26ee30af204b6fa6abadf5558f6258b2aeefbd46cd5de51448e91fca49",
+    "paidAt": "2026-12-19T17:14:02.480Z"
+  }
+}

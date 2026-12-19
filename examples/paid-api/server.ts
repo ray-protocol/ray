@@ -31,7 +31,7 @@ const routes = {
   "GET /weather": {
     accepts: await accepts({
       walletId: need("WALLET_ID"),
-      price: "$0.01",
+      price: process.env.PRICE || "$0.01",
       env: "testnet",
       facilitator,
     }),
