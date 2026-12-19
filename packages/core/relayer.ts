@@ -14,6 +14,7 @@ export { BadRequestError, parseQuoteRequest, parseSubmitRequest } from "./lib/re
 export {
   MAX_RUNS_WITHOUT_PROGRESS,
   createRelayerService,
+  isWithdrawalRecipient,
   type RelayerService,
   type RelayerServiceDeps,
 } from "./lib/relayer/relayer.ts";

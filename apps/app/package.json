@@ -15,6 +15,7 @@
     "@fontsource-variable/geist-mono": "catalog:",
     "@rayprotocol/core": "workspace:*",
     "@rayprotocol/evm": "workspace:*",
+    "@rayprotocol/relayer-client": "workspace:*",
     "@stellar/stellar-sdk": "catalog:",
     "@tanstack/react-router": "catalog:",
     "@tanstack/react-start": "catalog:",

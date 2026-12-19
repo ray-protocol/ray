@@ -66,7 +66,7 @@ const NOT_A_RECIPIENT: ReadonlySet<string> = new Set([
   STELLAR_TESTNET.cctpForwarder,
 ]);
 
-const isRecipient = (recipient: string): boolean =>
+export const isWithdrawalRecipient = (recipient: string): boolean =>
   !NOT_A_RECIPIENT.has(recipient) &&
   (StrKey.isValidEd25519PublicKey(recipient) ||
     StrKey.isValidContract(recipient) ||
@@ -132,7 +132,7 @@ export function createRelayerService(deps: RelayerServiceDeps) {
   const quote = (request: WithdrawalRequest) =>
     Result.gen(async function* () {
       yield* checkWallet(request.owner, request.index);
-      if (!isRecipient(request.recipient)) {
+      if (!isWithdrawalRecipient(request.recipient)) {
         return Result.err(new InvalidRecipientError({ recipient: request.recipient }));
       }
       yield* Result.await(checkDailyLimit(request.owner, request.index));
@@ -164,7 +164,7 @@ export function createRelayerService(deps: RelayerServiceDeps) {
     Result.gen(async function* () {
       const call = yield* deps.stellar.inspectWithdrawal(signedXdr);
       yield* checkWallet(call.owner, call.index);
-      if (!isRecipient(call.recipient)) {
+      if (!isWithdrawalRecipient(call.recipient)) {
         return Result.err(new InvalidRecipientError({ recipient: call.recipient }));
       }
       const legs = yield* Result.all(call.legs.map(sendingLeg));

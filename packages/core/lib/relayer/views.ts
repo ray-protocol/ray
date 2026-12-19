@@ -1,5 +1,6 @@
 import { EVM_TESTNETS, STELLAR_TESTNET, evmTestnet, explorerTransaction } from "../chains.ts";
 import type { EvmChainName } from "../chains.ts";
+import { usdcDecimal } from "../usdc.ts";
 import { legStatus, withdrawalStatusOf } from "../withdrawals/plan.ts";
 import type { LegProgress, LegQuote, LegStatus, WithdrawalStatus } from "../withdrawals/plan.ts";
 import type { SignedProgress, SubmittedProgress } from "../withdrawals/withdrawals.ts";
@@ -80,7 +81,7 @@ export const quotedLeg = (leg: LegQuote): QuotedLeg => ({
 
 function failureOf(leg: LegProgress, rejected: string | undefined): string | undefined {
   if (leg.stage === "failed") {
-    return `Nothing moved. The Receiving address held ${leg.failure.balance} USDC subunits and the Leg asked for ${leg.failure.amount}, so the money stays in your Unified Wallet.`;
+    return `Nothing moved. The Receiving address held ${usdcDecimal(leg.failure.balance)} USDC and the Leg asked for ${usdcDecimal(leg.failure.amount)} USDC, so the money stays in your Unified Wallet.`;
   }
   return rejected;
 }

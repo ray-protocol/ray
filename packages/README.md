@@ -3,19 +3,20 @@
 `apps/` holds what Ray runs. `packages/` holds the code the apps compose. The packages are in layers, and each layer imports only the layers below it ([ADR 0012](../docs/adr/0012-apps-compose-core-and-adapters.md)):
 
 ```
-db  ←  core  ←  evm · stellar · circle  ←  apps
+db  ←  core  ←  evm · stellar · circle · relayer-client  ←  apps
          ↑
         x402
 ```
 
-| Package                | Entry points                                                                                                           | What it holds                                                                       |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `@rayprotocol/db`      | `schema`, `migrations`                                                                                                 | The D1 tables, and the migrations drizzle-kit writes for them. No logic             |
-| `@rayprotocol/core`    | `chains`, `wallets`, `legs`, `ray-factory`, `cctp`, `owners`, `sign-in`, `payments`, `activity`, `usdc`, `withdrawals` | The business logic, as services, and the ports that adapters implement              |
-| `@rayprotocol/evm`     | `settlement`, `chain-client`, `usdc`                                                                                   | x402 settlement, the relayer's calls and USDC reads on each EVM chain, through viem |
-| `@rayprotocol/stellar` | `client`, `transactions`                                                                                               | The relayer's Stellar transactions, through Stellar RPC                             |
-| `@rayprotocol/circle`  | `iris`                                                                                                                 | Fast Transfer fees and message attestations from Circle's Iris                      |
-| `@rayprotocol/x402`    | `.`                                                                                                                    | The Seller's SDK: `accepts()` and `createFacilitator()`                             |
+| Package                       | Entry points                                                                                                                      | What it holds                                                                       |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `@rayprotocol/db`             | `schema`, `migrations`                                                                                                            | The D1 tables, and the migrations drizzle-kit writes for them. No logic             |
+| `@rayprotocol/core`           | `chains`, `wallets`, `legs`, `ray-factory`, `cctp`, `owners`, `sign-in`, `payments`, `activity`, `usdc`, `withdrawals`, `relayer` | The business logic, as services, and the ports that adapters implement              |
+| `@rayprotocol/evm`            | `settlement`, `chain-client`, `usdc`                                                                                              | x402 settlement, the relayer's calls and USDC reads on each EVM chain, through viem |
+| `@rayprotocol/stellar`        | `client`, `transactions`                                                                                                          | The relayer's Stellar transactions, through Stellar RPC                             |
+| `@rayprotocol/circle`         | `iris`                                                                                                                            | Fast Transfer fees and message attestations from Circle's Iris                      |
+| `@rayprotocol/relayer-client` | `client`                                                                                                                          | The website's calls to the Relayer's quote, submit and status routes                |
+| `@rayprotocol/x402`           | `.`                                                                                                                               | The Seller's SDK: `accepts()` and `createFacilitator()`                             |
 
 ## Layers
 
@@ -27,13 +28,13 @@ db  ←  core  ←  evm · stellar · circle  ←  apps
 
 **An app** composes core with adapters in one file, and gives it one way in:
 
-| App                | Composition                                          | Way in                                    |
-| ------------------ | ---------------------------------------------------- | ----------------------------------------- |
-| `apps/app`         | [`src/server/ray.ts`](../apps/app/src/server/ray.ts) | TanStack Start server functions and pages |
-| `apps/facilitator` | [`src/ray.ts`](../apps/facilitator/src/ray.ts)       | x402 over HTTP (Hono)                     |
-| `apps/relayer`     | [`bin/withdraw.ts`](../apps/relayer/bin/withdraw.ts) | A command line                            |
+| App                | Composition                                                                                      | Way in                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| `apps/app`         | [`src/server/ray.ts`](../apps/app/src/server/ray.ts)                                             | TanStack Start server functions and pages             |
+| `apps/facilitator` | [`src/ray.ts`](../apps/facilitator/src/ray.ts)                                                   | x402 over HTTP (Hono)                                 |
+| `apps/relayer`     | [`src/ray.ts`](../apps/relayer/src/ray.ts), [`bin/withdraw.ts`](../apps/relayer/bin/withdraw.ts) | HTTP (Hono) with a Durable Object, and a command line |
 
-An app never calls another app, never reads the tables, and never calls `fetch`. The app and the Facilitator share data through one D1 database ([ADR 0014](../docs/adr/0014-owners-live-in-one-d1-database.md)). Put new logic in core, and new outside calls in an adapter.
+An app never calls another app, never reads the tables, and never calls `fetch`. The one browser call to an app is the website's call to the Relayer, through `@rayprotocol/relayer-client` ([ADR 0016](../docs/adr/0016-the-relayer-is-a-worker-that-the-owners-browser-calls.md)). The app and the Facilitator share data through one D1 database ([ADR 0014](../docs/adr/0014-owners-live-in-one-d1-database.md)). Put new logic in core, and new outside calls in an adapter.
 
 ## Module structure
 
@@ -66,7 +67,7 @@ dependency-cruiser parses with swc, because it can't read the API of TypeScript 
 
 ## Tests
 
-Tests import Vitest from `vite-plus/test`. The root `vp test` runs `packages/*/tests/**/*.test.ts` and the relayer's tests in Node. Core's Owner tests run against SQLite (`node:sqlite`) with the real migrations, its withdrawal tests use fake ports, and its activity tests use both: SQLite and a fake `UsdcReader` per chain. The Facilitator's tests run in the Workers runtime with a D1 database (`vp -C apps/facilitator test`).
+Tests import Vitest from `vite-plus/test`. The root `vp test` runs `packages/*/tests/**/*.test.ts` in Node. Core's Owner tests run against SQLite (`node:sqlite`) with the real migrations, its withdrawal tests use fake ports, and its activity tests use both: SQLite and a fake `UsdcReader` per chain. The Facilitator's and the Relayer's tests run in the Workers runtime with a D1 database (`vp -C apps/facilitator test`, `vp -C apps/relayer test`). The Relayer's tests use the real Hono app, D1 and Iris adapter with fake EVM and Stellar clients, and its Durable Object runs its real alarm.
 
 Two files are read from outside TypeScript. Foundry and the Rust tests read [`test-vectors.json`](../test-vectors.json) at the root (ADR 0006), and `vp run factory-address` writes `packages/core/lib/ray-factory.json` through `fs_permissions` in `contracts/evm/foundry.toml`. Import the address from `@rayprotocol/core/ray-factory`.
 

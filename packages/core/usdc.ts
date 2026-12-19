@@ -1,1 +1,1 @@
-export { usdcDecimal } from "./lib/usdc.ts";
+export { parseUsdc, usdcDecimal } from "./lib/usdc.ts";

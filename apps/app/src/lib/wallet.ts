@@ -121,6 +121,25 @@ export async function signChallenge(
   });
 }
 
+export function signWithdrawal(
+  transaction: string,
+  owner: string,
+  networkPassphrase: string,
+): Promise<Result<string, WalletError>> {
+  return Result.tryPromise({
+    try: async () =>
+      (await StellarWalletsKit.signTransaction(transaction, { address: owner, networkPassphrase }))
+        .signedTxXdr,
+    catch: (cause) =>
+      new WalletError({
+        step: "sign",
+        message:
+          "Your wallet didn’t sign the withdrawal. Nothing was sent. Try again, and approve the request in your wallet.",
+        cause,
+      }),
+  });
+}
+
 export function disconnectWallet(): Promise<Result<void, WalletError>> {
   return Result.tryPromise({
     try: () => StellarWalletsKit.disconnect(),

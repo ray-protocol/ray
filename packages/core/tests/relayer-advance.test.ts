@@ -54,7 +54,9 @@ describe("carrying a Withdrawal", () => {
       ["base-sepolia", "Arrived"],
       ["arc-testnet", "Failed"],
     ]);
-    expect(view.legs[1]?.failure).toContain("Nothing moved");
+    expect(view.legs[1]?.failure).toBe(
+      "Nothing moved. The Receiving address held 0.000001 USDC and the Leg asked for 3.000000 USDC, so the money stays in your Unified Wallet.",
+    );
     expect(view.legs[1]?.mintAndForward).toBeUndefined();
   });
 

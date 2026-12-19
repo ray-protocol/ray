@@ -1,5 +1,44 @@
 # @rayprotocol/relayer
 
+Ray's Relayer, a Cloudflare Worker. It quotes a Withdrawal, sponsors the Owner's signed Stellar transaction, and carries each Leg from `RayRouter` through Circle to USDC on Stellar. The Owner signs once, and Ray pays the Stellar fee and the gas on each chain ([ADR 0016](../../docs/adr/0016-the-relayer-is-a-worker-that-the-owners-browser-calls.md)).
+
+| Route                                           | What it does                                                                                                                                     |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /health`                                   | `{ "status": "ok" }`                                                                                                                             |
+| `POST /quotes`                                  | `{ owner, index, recipient?, legs? }` gives the unsigned `RayRouter.withdraw` transaction with a 5-minute limit, each Leg's max fee and warnings |
+| `POST /withdrawals`                             | `{ transaction }` takes the Owner's signed transaction, fee-bumps and sends it, and answers 202 with the Withdrawal                              |
+| `GET /withdrawals/:id`                          | The Withdrawal: In progress, Done, Partly done or Failed, each Leg Sending, Arrived or Failed, and the transaction hashes with explorer links    |
+| `GET /owners/:owner/wallets/:index/withdrawals` | The 20 newest Withdrawals of a Unified Wallet                                                                                                    |
+
+The routes need no login. A quote reads public data, and a submit carries the Owner's signature. Errors answer `{ "error": { "code", "message" } }`: 400 for a refused request, 410 for a lapsed quote, 429 for the 11th Withdrawal of a Unified Wallet in 24 hours, and 502 when Stellar, Circle or a chain didn't answer.
+
+The logic is core's relayer service (`@rayprotocol/core/relayer`). [`src/ray.ts`](src/ray.ts) composes it with the adapters, [`src/routes.ts`](src/routes.ts) maps it to HTTP, and [`src/relay.ts`](src/relay.ts) is the Durable Object that runs a Withdrawal's alarms.
+
+```sh
+vp run db:migrate:local   # at the root, once and after each new migration
+vp run types              # generates .cloudflare/types from cloudflare.config.ts
+vp run dev                # http://localhost:8788, with secrets from .dev.vars
+vp test                   # runs in workerd, with the migrations applied to a test D1
+```
+
+| Secret                    | What it is                                                                 |
+| ------------------------- | -------------------------------------------------------------------------- |
+| `RELAYER_STELLAR_SECRET`  | Ray's fee account on Stellar testnet. It pays for each Withdrawal and mint |
+| `RELAYER_EVM_PRIVATE_KEY` | Pays the gas for `receiveMessage` on each chain (ETH, and USDC on Arc)     |
+
+`STELLAR_RPC_URL`, `BASE_SEPOLIA_RPC_URL`, `ARBITRUM_SEPOLIA_RPC_URL` and `ARC_TESTNET_RPC_URL` default to the public RPCs in `cloudflare.config.ts`. A run of a Durable Object makes many RPC calls, so the Worker needs a Workers Paid plan.
+
+A Withdrawal runs like this:
+
+1. `submit` checks that the transaction is one `RayRouter.withdraw` call signed by its Owner with a time limit of at most 5 minutes, simulates it, fee-bumps it, and saves it. It refuses a lapsed quote and the 11th Withdrawal of a Unified Wallet in 24 hours.
+2. The Withdrawal's Durable Object sends the transaction, then polls Iris for one message per Leg.
+3. Each Leg runs on its own: `receiveMessage` on its chain, Iris for the burn, then `mint_and_forward` on Stellar.
+4. A Leg that stops on a gas, RPC or network error is tried again with a growing wait (2 seconds up to 60 seconds). After 20 runs with no progress Ray stops and writes why in the Withdrawal's note. A failure that would repeat is not tried again.
+
+A Leg ends Arrived or Failed. It fails when the Receiving address logs `LegFailed`, for example because the Leg asks for more than the balance. A failed Leg moves nothing, and its money stays in the Unified Wallet. The Relayer then checks that `MessageTransmitterV2` has marked the message's nonce as used, so that approval can never move money later.
+
+## Command line
+
 Carries one Withdrawal from Base Sepolia, Arbitrum Sepolia and Arc testnet to Stellar testnet from the command line ([issue #8](https://github.com/ray-protocol/ray/issues/8), [issue #9](https://github.com/ray-protocol/ray/issues/9)). The Owner signs one Stellar transaction, and Ray's fee account pays every fee.
 
 The steps of a Withdrawal are core's withdrawal service (`@rayprotocol/core/withdrawals`). [`bin/withdraw.ts`](bin/withdraw.ts) composes it with the adapters for EVM chains (`@rayprotocol/evm`), Stellar RPC (`@rayprotocol/stellar`) and Circle's Iris (`@rayprotocol/circle`), reads the command line and saves the progress file ([ADR 0012](../../docs/adr/0012-apps-compose-core-and-adapters.md)).

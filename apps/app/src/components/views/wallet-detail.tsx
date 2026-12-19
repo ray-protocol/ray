@@ -2,7 +2,8 @@ import type { ChainActivity, ReceivedPayment, WalletActivity } from "@rayprotoco
 import { evmTestnet } from "@rayprotocol/core/chains";
 import type { UnifiedWallet } from "@rayprotocol/core/owners";
 import { Link, useRouter } from "@tanstack/react-router";
-import { Suspense } from "react";
+import { useDashboard } from "@/components/shell/dashboard-context";
+import { Suspense, useState } from "react";
 import type { ReactNode } from "react";
 import { ChainBalances, REFRESH_SECONDS, unreadNotice } from "@/components/chain-balances";
 import { CodeBlock } from "@/components/code-block";
@@ -14,6 +15,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import { WithdrawSheet } from "@/components/withdraw/withdraw-sheet";
+import { Withdrawals } from "@/components/withdraw/withdrawals";
 import {
   Table,
   TableBody,
@@ -288,12 +291,30 @@ function Payments({ shown }: { readonly shown: Shown }) {
 function ActivityLayout({
   wallet,
   shown,
+  refreshKey,
+  onSubmitted,
 }: {
   readonly wallet: UnifiedWallet;
   readonly shown: Shown;
+  readonly refreshKey: number;
+  readonly onSubmitted: () => void;
 }) {
+  const { owner } = useDashboard();
+  const activity = shown?.value.ok === true ? shown.value.value : undefined;
   return (
     <>
+      <PageHeader
+        title={`Unified Wallet ${wallet.index}`}
+        description="Share the Receiving address with Buyers, and put the Wallet ID in your server. Only your Stellar wallet can withdraw what arrives."
+        actions={
+          <WithdrawSheet
+            owner={owner}
+            index={wallet.index}
+            balances={activity?.chains.map((chain) => chain.balance)}
+            onSubmitted={onSubmitted}
+          />
+        }
+      />
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Card>
           <CardHeader>
@@ -320,6 +341,7 @@ function ActivityLayout({
         </div>
         <Payments shown={shown} />
       </section>
+      <Withdrawals owner={owner} index={wallet.index} refreshKey={refreshKey} />
     </>
   );
 }
@@ -335,15 +357,29 @@ function Detail({
   readonly activity: Promise<Wire<WalletActivity>>;
   readonly refresh: () => Promise<Wire<WalletActivity> | undefined>;
 }) {
+  const [refreshKey, setRefreshKey] = useState(0);
+  const submitted = () => setRefreshKey((key) => key + 1);
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader
-        title={`Unified Wallet ${wallet.index}`}
-        description="Share the Receiving address with Buyers, and put the Wallet ID in your server. Only your Stellar wallet can withdraw what arrives."
-      />
-      <Suspense fallback={<ActivityLayout wallet={wallet} shown={undefined} />}>
+      <Suspense
+        fallback={
+          <ActivityLayout
+            wallet={wallet}
+            shown={undefined}
+            refreshKey={refreshKey}
+            onSubmitted={submitted}
+          />
+        }
+      >
         <RefreshedActivity activity={activity} refresh={refresh}>
-          {(shown) => <ActivityLayout wallet={wallet} shown={shown} />}
+          {(shown) => (
+            <ActivityLayout
+              wallet={wallet}
+              shown={shown}
+              refreshKey={refreshKey}
+              onSubmitted={submitted}
+            />
+          )}
         </RefreshedActivity>
       </Suspense>
       <section aria-labelledby="code-title" className="flex flex-col gap-4">
