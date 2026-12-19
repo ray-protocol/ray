@@ -17,6 +17,11 @@ const READONLY_ALLOW = [
     package: "@stellar/stellar-sdk",
     name: ["Keypair", "Transaction", "FeeBumpTransaction", "Operation"],
   },
+  {
+    from: "package" as const,
+    package: "@stellar/stellar-base",
+    name: ["Keypair", "Transaction", "FeeBumpTransaction", "Operation"],
+  },
   { from: "package" as const, package: "hono", name: ["Context"] },
   { from: "package" as const, package: "react", name: ["ReactNode"] },
   { from: "package" as const, package: "viem", name: ["Chain"] },

@@ -12,7 +12,7 @@
   "dependencies": {
     "@rayprotocol/x402": "workspace:*",
     "@scure/base": "catalog:",
-    "@stellar/stellar-sdk": "catalog:",
+    "@stellar/stellar-base": "catalog:",
     "@x402/core": "catalog:",
     "@x402/evm": "catalog:",
     "better-result": "catalog:",

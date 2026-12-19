@@ -1,8 +1,20 @@
-import { Keypair, Networks, StrKey, TransactionBuilder, WebAuth } from "@stellar/stellar-sdk";
+import {
+  Account,
+  Keypair,
+  Networks,
+  Operation,
+  StrKey,
+  TransactionBuilder,
+} from "@stellar/stellar-base";
+import type { xdr, Transaction } from "@stellar/stellar-base";
 import { Result, TaggedError } from "better-result";
 import { sign, verify } from "hono/jwt";
 
 const CHALLENGE_SECONDS = 5 * 60;
+const CLOCK_GRACE_SECONDS = 5 * 60;
+export const CHALLENGE_NONCE_BYTES = 48;
+const NONCE_LENGTH = 64;
+const WEB_AUTH_DOMAIN_KEY = "web_auth_domain";
 const SESSION_SECONDS = 60 * 60;
 const SESSION_ALGORITHM = "HS256";
 
@@ -33,9 +45,15 @@ const CHALLENGE_REJECTED = "The challenge isn't Ray's, has lapsed or isn't signe
 
 export type SignInError = MalformedChallengeError | ChallengeRejectedError;
 
+export type Challenge = {
+  readonly account: string;
+  readonly nonce: Uint8Array;
+  readonly nowMs: number;
+};
+
 export function challengeFor(
   config: Readonly<SignInConfig>,
-  account: string,
+  { account, nonce, nowMs }: Readonly<Challenge>,
 ): Result<string, NotAnOwnerError> {
   if (!StrKey.isValidEd25519PublicKey(account)) {
     return Result.err(
@@ -45,60 +63,124 @@ export function challengeFor(
       }),
     );
   }
-  return Result.ok(
-    WebAuth.buildChallengeTx(
-      Keypair.fromSecret(config.signingKey),
-      account,
-      config.homeDomain,
-      CHALLENGE_SECONDS,
-      NETWORK_PASSPHRASE,
-      config.webAuthDomain,
-    ),
+  const server = Keypair.fromSecret(config.signingKey);
+  const now = Math.floor(nowMs / 1000);
+  const transaction = new TransactionBuilder(new Account(server.publicKey(), "-1"), {
+    fee: "100",
+    networkPassphrase: NETWORK_PASSPHRASE,
+    timebounds: { minTime: now, maxTime: now + CHALLENGE_SECONDS },
+  })
+    .addOperation(
+      Operation.manageData({
+        name: `${config.homeDomain} auth`,
+        value: Buffer.from(nonce).toString("base64"),
+        source: account,
+      }),
+    )
+    .addOperation(
+      Operation.manageData({
+        name: WEB_AUTH_DOMAIN_KEY,
+        value: config.webAuthDomain,
+        source: server.publicKey(),
+      }),
+    )
+    .build();
+  transaction.sign(server);
+  return Result.ok(transaction.toXDR());
+}
+
+type ManageData = { readonly name: string; readonly value: string; readonly source: string };
+
+function manageDataOf(operation: Transaction["operations"][number]): ManageData | undefined {
+  return operation.type === "manageData" && operation.source !== undefined
+    ? { name: operation.name, value: operation.value?.toString() ?? "", source: operation.source }
+    : undefined;
+}
+
+function isSignedBy(transaction: Transaction, account: string): boolean {
+  const keypair = Keypair.fromPublicKey(account);
+  const hint = keypair.signatureHint();
+  const hash = transaction.hash();
+  return transaction.signatures.some(
+    (signature: Readonly<xdr.DecoratedSignature>) =>
+      Buffer.from(signature.hint()).equals(Buffer.from(hint)) &&
+      keypair.verify(hash, signature.signature()),
   );
+}
+
+function challengeProblem(
+  config: Readonly<SignInConfig>,
+  transaction: Transaction,
+  nowMs: number,
+): string | undefined {
+  const server = Keypair.fromSecret(config.signingKey).publicKey();
+  const now = Math.floor(nowMs / 1000);
+  const operations = transaction.operations.map(manageDataOf);
+  const [first, ...rest] = operations;
+  const { minTime, maxTime } = transaction.timeBounds ?? { minTime: "0", maxTime: "0" };
+  if (transaction.source !== server || transaction.sequence !== "0") {
+    return "it isn't a Ray challenge";
+  }
+  if (
+    Number(maxTime) === 0 ||
+    now < Number(minTime) - CLOCK_GRACE_SECONDS ||
+    now > Number(maxTime)
+  ) {
+    return "it has lapsed";
+  }
+  if (
+    first === undefined ||
+    first.name !== `${config.homeDomain} auth` ||
+    first.value.length !== NONCE_LENGTH ||
+    !StrKey.isValidEd25519PublicKey(first.source)
+  ) {
+    return "its first operation isn't a SEP-10 auth entry for an Owner";
+  }
+  if (rest.some((operation) => operation === undefined || operation.source !== server)) {
+    return "it has an operation that isn't Ray's";
+  }
+  if (
+    !rest.some(
+      (operation) =>
+        operation?.name === WEB_AUTH_DOMAIN_KEY && operation.value === config.webAuthDomain,
+    )
+  ) {
+    return "its web auth domain isn't Ray's";
+  }
+  if (transaction.signatures.length !== 2 || !isSignedBy(transaction, server)) {
+    return "it isn't signed by Ray and the Owner alone";
+  }
+  if (!isSignedBy(transaction, first.source)) {
+    return "the Owner didn't sign it";
+  }
+  return undefined;
 }
 
 export function ownerOfChallenge(
   config: Readonly<SignInConfig>,
-  transaction: unknown,
+  signed: unknown,
+  nowMs: number,
 ): Result<string, SignInError> {
-  if (
-    typeof transaction !== "string" ||
-    Result.try(() => TransactionBuilder.fromXDR(transaction, NETWORK_PASSPHRASE)).isErr()
-  ) {
+  const parsed =
+    typeof signed === "string"
+      ? Result.try(() => TransactionBuilder.fromXDR(signed, NETWORK_PASSPHRASE))
+      : undefined;
+  if (parsed === undefined || parsed.isErr() || "innerTransaction" in parsed.value) {
     return Result.err(
       new MalformedChallengeError({
         message: "The body must be { transaction } with a signed SEP-10 challenge",
       }),
     );
   }
-  const server = Keypair.fromSecret(config.signingKey).publicKey();
-  return Result.try({
-    try: () => {
-      const { clientAccountID } = WebAuth.readChallengeTx(
-        transaction,
-        server,
-        NETWORK_PASSPHRASE,
-        config.homeDomain,
-        config.webAuthDomain,
-      );
-      WebAuth.verifyChallengeTxSigners(
-        transaction,
-        server,
-        NETWORK_PASSPHRASE,
-        [clientAccountID],
-        config.homeDomain,
-        config.webAuthDomain,
-      );
-      return clientAccountID;
-    },
-    catch: (cause) => new ChallengeRejectedError({ message: CHALLENGE_REJECTED, cause }),
-  }).andThen((owner) =>
-    StrKey.isValidEd25519PublicKey(owner)
-      ? Result.ok(owner)
-      : Result.err(
-          new ChallengeRejectedError({ message: CHALLENGE_REJECTED, cause: `${owner} isn't G…` }),
-        ),
-  );
+  const transaction = parsed.value;
+  const problem = challengeProblem(config, transaction, nowMs);
+  const owner = transaction.operations[0]?.source;
+  if (problem !== undefined || owner === undefined) {
+    return Result.err(
+      new ChallengeRejectedError({ message: CHALLENGE_REJECTED, cause: problem ?? "no Owner" }),
+    );
+  }
+  return Result.ok(owner);
 }
 
 export function sessionFor(

@@ -1,5 +1,5 @@
 import { base32nopad } from "@scure/base";
-import { StrKey } from "@stellar/stellar-sdk";
+import { StrKey } from "@stellar/stellar-base";
 
 const PREFIX = "ray_sk_";
 const HINT_LENGTH = 4;

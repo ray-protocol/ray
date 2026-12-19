@@ -1,7 +1,9 @@
 import { receivingAddress, walletId } from "@rayprotocol/x402";
-import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
-import { exports } from "cloudflare:workers";
+import { Account, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-base";
+import { env, exports } from "cloudflare:workers";
 import { describe, expect, it } from "vite-plus/test";
+import { createApp } from "../src/app.ts";
+import { rayFacilitator } from "../src/evm.ts";
 
 const TESTNET = "Test SDF Network ; September 2015";
 const CONTRACT_ADDRESS = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
@@ -100,6 +102,58 @@ describe("SEP-10 sign-in", () => {
     const challenge = await challengeFor(owner.publicKey());
 
     const response = await exchange(signed(challenge, ...signersFor(owner)));
+
+    expect(response.status).toBe(401);
+  });
+
+  it("answers 401 to a challenge that a key other than Ray's made", async () => {
+    const owner = Keypair.random();
+    const impostor = Keypair.random();
+    const now = Math.floor(Date.now() / 1000);
+    const forged = new TransactionBuilder(new Account(impostor.publicKey(), "-1"), {
+      fee: "100",
+      networkPassphrase: TESTNET,
+      timebounds: { minTime: now, maxTime: now + 300 },
+    })
+      .addOperation(
+        Operation.manageData({
+          name: "localhost auth",
+          value: "a".repeat(64),
+          source: owner.publicKey(),
+        }),
+      )
+      .addOperation(
+        Operation.manageData({
+          name: "web_auth_domain",
+          value: "facilitator.test",
+          source: impostor.publicKey(),
+        }),
+      )
+      .build();
+    forged.sign(impostor, owner);
+
+    const response = await exchange(forged.toXDR());
+
+    expect(response.status).toBe(401);
+  });
+
+  it("answers 401 to a challenge signed after it lapsed", async () => {
+    const owner = Keypair.random();
+    const clock = { ms: Date.now() };
+    const app = createApp({ facilitatorFor: rayFacilitator, now: () => clock.ms });
+    const issued = await app.request(`/auth?account=${owner.publicKey()}`, {}, env);
+    const challenge = await issued.json<Challenge>();
+    clock.ms += 6 * 60 * 1000;
+
+    const response = await app.request(
+      "/auth",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ transaction: signed(challenge, owner) }),
+      },
+      env,
+    );
 
     expect(response.status).toBe(401);
   });

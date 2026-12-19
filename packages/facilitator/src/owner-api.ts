@@ -11,6 +11,7 @@ import { createMiddleware } from "hono/factory";
 import { API_KEY_SECRET_BYTES, apiKeyFor, apiKeyHash, apiKeyHint, bearerToken } from "./api-key.ts";
 import { API_KEYS_PER_OWNER, UNIFIED_WALLETS_PER_OWNER } from "./owner.ts";
 import {
+  CHALLENGE_NONCE_BYTES,
   challengeFor,
   NETWORK_PASSPHRASE,
   ownerOfChallenge,
@@ -74,7 +75,11 @@ export function createOwnerApi({ now }: OwnerApiDeps): Hono<OwnerApiEnv> {
     .use("/auth", websiteOnly)
     .use("/owner/*", websiteOnly)
     .get("/auth", (c) => {
-      const challenge = challengeFor(signInConfig(c), c.req.query("account") ?? "");
+      const challenge = challengeFor(signInConfig(c), {
+        account: c.req.query("account") ?? "",
+        nonce: crypto.getRandomValues(new Uint8Array(CHALLENGE_NONCE_BYTES)),
+        nowMs: now(),
+      });
       if (challenge.isErr()) {
         return c.json({ error: challenge.error.message }, 400);
       }
@@ -86,7 +91,7 @@ export function createOwnerApi({ now }: OwnerApiDeps): Hono<OwnerApiEnv> {
         typeof body === "object" && body !== null && "transaction" in body
           ? body.transaction
           : undefined;
-      const owner = ownerOfChallenge(signInConfig(c), transaction);
+      const owner = ownerOfChallenge(signInConfig(c), transaction, now());
       if (owner.isErr()) {
         return c.json(
           { error: owner.error.message },
