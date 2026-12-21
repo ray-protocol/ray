@@ -50,7 +50,7 @@ export function SignInScreen({ server, onSignedIn }: SignInScreenProps) {
         </div>
         <Badge variant="outline">Stellar testnet</Badge>
       </header>
-      <main className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-12 px-6 py-12 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
+      <main className="mx-auto grid w-full max-w-6xl flex-1 content-center items-center gap-10 px-6 py-12 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
         <section className="enter flex flex-col gap-6" aria-labelledby="sign-in-title">
           <h1 id="sign-in-title" className="text-4xl leading-[1.05] text-balance sm:text-5xl">
             Charge AI agents for your API, on any chain
@@ -76,7 +76,7 @@ export function SignInScreen({ server, onSignedIn }: SignInScreenProps) {
           ) : null}
         </section>
         <section
-          className="enter min-w-0 [animation-delay:80ms]"
+          className="enter order-first min-w-0 [animation-delay:80ms] lg:order-none"
           aria-label="Chains orbiting Stellar"
         >
           <ChainOrbit />
