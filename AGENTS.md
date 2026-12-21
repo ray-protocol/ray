@@ -30,6 +30,7 @@ When you write or edit interface text, charts or screens in this project:
 - Charts and KPIs: the title names the measure, not the chart type. No reading instructions, no legend where a direct label fits, hairline gridlines, and at most one line of context on a KPI card.
 - Errors and empty states say what happened and what to do next, without "Oops" or an apology.
 - No filler words: "seamless", "robust", "empower", "effortlessly". No em dashes: end the sentence or use a comma. Never invent a number, a customer count or a testimonial.
+- Write strings with the `ux-writing` skill. A button is the verb and the thing, a destructive dialog names the thing and its button repeats the title's verb, a toast puts the thing before a past-tense verb, and a waiting label ends in `…`. Use Sentence case and numerals. `ux-writing.json` holds one word per concept and the names that keep their capitals. Check with `node .agents/skills/ux-writing/scripts/check-ux-writing.mjs apps/app/src`.
 
 ## Pull requests
 

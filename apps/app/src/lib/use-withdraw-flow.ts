@@ -52,7 +52,7 @@ export function useWithdrawFlow(owner: string, onSubmitted: () => void): Withdra
       setFlow({
         step: "review",
         quote,
-        problem: "This quote lapsed. A quote lasts 5 minutes. Get a new quote.",
+        problem: "This quote lapsed after 5 minutes. Get a new quote.",
       });
       return;
     }

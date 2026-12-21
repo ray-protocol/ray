@@ -32,7 +32,10 @@ function crumbsOf(view: View): ReadonlyArray<Crumb> {
     case "wallets":
       return [{ label: "Unified Wallets" }];
     case "wallet":
-      return [{ label: "Unified Wallets", to: "/wallets" }, { label: `Wallet ${view.index}` }];
+      return [
+        { label: "Unified Wallets", to: "/wallets" },
+        { label: `Unified Wallet ${view.index}` },
+      ];
     case "payments":
       return [{ label: "Payments" }];
     case "withdraw":

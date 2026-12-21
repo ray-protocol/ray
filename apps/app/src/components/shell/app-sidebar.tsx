@@ -13,6 +13,7 @@ import { STELLAR_TESTNET } from "@rayprotocol/core/chains";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Logo } from "@/components/logo";
+import { COPY_BLOCKED } from "@/components/copy-button";
 import { useThemeState } from "@/components/theme-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -62,8 +63,10 @@ export function AppSidebar({ owner, view, data, onSignOut }: AppSidebarProps) {
       () => false,
     );
     if (copied) {
-      toast.success("Your G… address is copied");
+      toast.success("G… address copied");
+      return;
     }
+    toast.error(COPY_BLOCKED);
   };
 
   return (
@@ -182,7 +185,7 @@ export function AppSidebar({ owner, view, data, onSignOut }: AppSidebarProps) {
                     }
                   >
                     <ExternalLinkIcon />
-                    See it on Stellar Expert
+                    Open in Stellar Expert
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />

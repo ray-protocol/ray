@@ -17,7 +17,7 @@ type SignInState =
 const STEP_LABEL: Readonly<Record<SignInStep, string>> = {
   connecting: "Pick your wallet",
   signing: "Sign the challenge in your wallet",
-  checking: "Checking the signature",
+  checking: "Checking the signature…",
 };
 
 const WALLETS = "Varial, xBull, LOBSTR, Hana, Albedo and Rabet";

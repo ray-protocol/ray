@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 
 const COPIED_MS = 1500;
 
+export const COPY_BLOCKED = "Your browser blocked copying. Select the text and copy it by hand.";
+
 type CopyButtonProps = { readonly text: string; readonly label: string };
 
 export function CopyButton({ text, label }: CopyButtonProps) {
@@ -22,7 +24,7 @@ export function CopyButton({ text, label }: CopyButtonProps) {
   const copy = async () => {
     const written = await Result.tryPromise(() => navigator.clipboard.writeText(text));
     if (written.isErr()) {
-      toast.error("The browser didn't let Ray copy. Select the text and copy it by hand");
+      toast.error(COPY_BLOCKED);
       return;
     }
     setCopied(true);

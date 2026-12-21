@@ -25,15 +25,16 @@ type CodeBlockProps = {
   readonly code: string;
   readonly emphasis?: string;
   readonly numbered?: boolean;
+  readonly copyLabel?: string;
 };
 
-export function CodeBlock({ file, code, emphasis, numbered = true }: CodeBlockProps) {
+export function CodeBlock({ file, code, emphasis, numbered = true, copyLabel }: CodeBlockProps) {
   return (
     <div className="flex min-w-0 flex-col overflow-hidden border border-code-border bg-code text-[#cfcfcf]">
       <div className="flex h-10 items-center justify-between border-b border-white/10 pr-1 pl-4">
         <span className="font-mono text-xs text-[#9a9a9a]">{file}</span>
         <div className="text-[#e8e8e8] [&_button:hover]:bg-white/10 [&_button:hover]:text-white">
-          <CopyButton text={code} label={`Copy ${file}`} />
+          <CopyButton text={code} label={copyLabel ?? `Copy ${file}`} />
         </div>
       </div>
       <Highlight code={code.trimEnd()} language="tsx" theme={RAY_THEME}>

@@ -37,15 +37,18 @@ function legFor(
   }
   const amount = parseUsdc(text);
   if (amount === undefined) {
-    return fail(chain, "Type an amount in USDC with at most 6 decimals, such as 25 or 12.5.");
+    return fail(chain, "Enter an amount with up to 6 decimals, like 25 or 12.5.");
   }
   if (amount < MIN_LEG_AMOUNT) {
-    return fail(chain, `A chain needs at least ${formatUsdc(MIN_LEG_AMOUNT.toString())} USDC.`);
+    return fail(
+      chain,
+      `Enter at least ${formatUsdc(MIN_LEG_AMOUNT.toString())} USDC, or leave this chain empty.`,
+    );
   }
   if (balance !== undefined && amount > balance) {
     return fail(
       chain,
-      `The Receiving address holds ${formatUsdc(balance.toString())} USDC on this chain.`,
+      `Enter at most ${formatUsdc(balance.toString())} USDC, the balance on this chain.`,
     );
   }
   return Result.ok([{ chain, amount }]);
@@ -77,6 +80,6 @@ export function recipientOf(
     ? Result.ok(address)
     : fail(
         "recipient",
-        "Type a Stellar address that starts with G, C or M. The USDC contract and the CctpForwarder can’t receive.",
+        "Enter a Stellar address that starts with G, C or M. It can’t be the USDC contract or the CctpForwarder.",
       );
 }

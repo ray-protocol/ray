@@ -18,7 +18,7 @@ export function loadWallet() {
     catch: (cause) =>
       new WalletError({
         step: "connect",
-        message: "The wallet code didn't load. Reload the page and try again",
+        message: "The wallet code didn’t load. Reload the page and try again.",
         cause,
       }),
   });

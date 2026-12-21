@@ -87,14 +87,14 @@ function RevokeKey({
         <AlertDialogHeader>
           <AlertDialogTitle>Revoke {masked(apiKey.hint)}?</AlertDialogTitle>
           <AlertDialogDescription>
-            Ray’s Facilitator answers 401 to this key at once, so servers that use it stop taking
-            payments through Ray. You can’t undo this.
+            Servers that use this key stop taking payments through Ray’s Facilitator at once. You
+            can’t undo this.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Keep the key</AlertDialogCancel>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogCancel variant="destructive" onClick={onRevoke}>
-            Revoke the key
+            Revoke key
           </AlertDialogCancel>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -117,10 +117,10 @@ function KeyTable({
     return (
       <Empty className="border border-dashed">
         <EmptyHeader>
-          <EmptyTitle>No API key yet</EmptyTitle>
+          <EmptyTitle>No API keys yet</EmptyTitle>
           <EmptyDescription>
-            Your server sends the key to Ray’s Facilitator, which settles payments to your Receiving
-            addresses and pays the gas. Another facilitator, such as CDP’s, needs no Ray key.
+            Your x402 server sends one to Ray’s Facilitator, which settles payments and pays the
+            gas. Other facilitators, such as CDP’s, don’t need one.
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>{create}</EmptyContent>

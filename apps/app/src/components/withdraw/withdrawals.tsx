@@ -20,7 +20,7 @@ export function Withdrawals({ withdrawals }: { readonly withdrawals: Withdrawals
   if (withdrawals.value === undefined) {
     return (
       <p role="status" className="text-sm text-muted-foreground">
-        {withdrawals.error} Ray asks again in {IDLE_MS / 1000} seconds.
+        {withdrawals.error} Ray tries again in {IDLE_MS / 1000} seconds.
       </p>
     );
   }

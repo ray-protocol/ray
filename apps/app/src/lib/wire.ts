@@ -21,7 +21,7 @@ export async function callServer<T>(call: () => Promise<Wire<T>>): Promise<Resul
   const answer = await Result.tryPromise({
     try: call,
     catch: () =>
-      new ServerError({ message: "Ray didn’t answer. Check your connection and try again" }),
+      new ServerError({ message: "Ray didn’t answer. Check your connection and try again." }),
   });
   return answer.andThen(fromWire);
 }

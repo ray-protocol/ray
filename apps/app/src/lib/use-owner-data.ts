@@ -43,7 +43,7 @@ export function useOwnerData(loaded: Loaded): OwnerData {
       toast.error(created.error.message);
       return undefined;
     }
-    toast.success(`Unified Wallet ${created.value.index} is ready`);
+    toast.success(`Unified Wallet ${created.value.index} created`);
     return created.value;
   };
 
@@ -69,7 +69,7 @@ export function useOwnerData(loaded: Loaded): OwnerData {
       return;
     }
     setIssuedKey((key) => (key?.id === id ? undefined : key));
-    toast.success("The API key is revoked");
+    toast.success("API key revoked");
   };
 
   return {

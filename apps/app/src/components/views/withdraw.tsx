@@ -119,7 +119,7 @@ function Body({ wallet, shown }: { readonly wallet: UnifiedWallet; readonly show
           <p className="max-w-2xl text-sm text-muted-foreground">
             {running === 0
               ? "USDC that left this Receiving address for Stellar, with each chain’s part."
-              : `${running} in progress. Ray carries each chain’s part and shows its hashes here.`}
+              : `${running} in progress. Ray carries each chain’s part to Stellar.`}
           </p>
         </div>
         <Withdrawals withdrawals={withdrawals} />
@@ -142,7 +142,7 @@ export function Withdraw({ data, wallet, onWallet, balances, refresh }: Withdraw
           <EmptyHeader>
             <EmptyTitle>No Unified Wallets to withdraw from</EmptyTitle>
             <EmptyDescription>
-              Create a Unified Wallet, then receive USDC on any of the three chains.
+              Create a Unified Wallet, then receive USDC on any of the 3 chains.
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
@@ -156,7 +156,7 @@ export function Withdraw({ data, wallet, onWallet, balances, refresh }: Withdraw
     <div className="flex flex-col gap-8">
       <PageHeader
         title="Withdraw"
-        description="Move USDC from a Receiving address to Stellar with one signature. Ray pays the fees on Stellar and on each chain."
+        description="Move USDC from a Receiving address to Stellar with one signature. Ray pays the network fees on Stellar and on each chain."
         actions={
           <WalletFilter
             wallets={wallets}

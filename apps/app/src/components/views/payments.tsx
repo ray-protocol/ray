@@ -1,4 +1,5 @@
 import { combinePayments } from "@rayprotocol/core/activity";
+import { evmTestnet } from "@rayprotocol/core/chains";
 import type { EvmChainName } from "@rayprotocol/core/chains";
 import { Link, useRouter } from "@tanstack/react-router";
 import { Suspense } from "react";
@@ -38,6 +39,16 @@ type PaymentsViewProps = {
   }) => void;
   readonly activity: Promise<Wire<OwnerActivity>>;
   readonly refresh: () => Promise<Wire<OwnerActivity> | undefined>;
+};
+
+const PAGE_DESCRIPTION =
+  "USDC that reached your Receiving addresses, from any facilitator or wallet.";
+
+const noMatch = (wallet: number | undefined, chain: EvmChainName | undefined): string => {
+  const where = chain === undefined ? "" : ` on ${evmTestnet(chain).name}`;
+  return wallet === undefined
+    ? `No Unified Wallet has payments${where}.`
+    : `Unified Wallet ${wallet} has no payments${where}.`;
 };
 
 function Refreshing({
@@ -115,8 +126,8 @@ function Results({
             <EmptyTitle>{filtered ? "No payments match" : "No payments yet"}</EmptyTitle>
             <EmptyDescription>
               {filtered
-                ? "No payment on this wallet and chain. Show all payments to see the rest."
-                : "Put a Wallet ID in your x402 server, or send USDC to a Receiving address on any of the three chains."}
+                ? noMatch(wallet, chain)
+                : "Put a Wallet ID in your x402 server, or send USDC to a Receiving address on any of the 3 chains."}
             </EmptyDescription>
           </EmptyHeader>
           {filtered ? (
@@ -147,10 +158,7 @@ export function Payments({ data, wallet, chain, onFilter, activity, refresh }: P
   if (wallets.length === 0) {
     return (
       <div className="flex flex-col gap-8">
-        <PageHeader
-          title="Payments"
-          description="USDC that reached your Receiving addresses, on every chain."
-        />
+        <PageHeader title="Payments" description={PAGE_DESCRIPTION} />
         <Empty className="border border-dashed">
           <EmptyHeader>
             <EmptyTitle>No Unified Wallets yet</EmptyTitle>
@@ -165,10 +173,7 @@ export function Payments({ data, wallet, chain, onFilter, activity, refresh }: P
   }
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader
-        title="Payments"
-        description="USDC that reached your Receiving addresses, from any facilitator or wallet."
-      />
+      <PageHeader title="Payments" description={PAGE_DESCRIPTION} />
       <section aria-label="Payment list" className="flex flex-col gap-4">
         <div role="group" aria-label="Filter payments" className="flex flex-col gap-2 sm:flex-row">
           <WalletFilter

@@ -134,7 +134,7 @@ export function signWithdrawal(
       new WalletError({
         step: "sign",
         message:
-          "Your wallet didn’t sign the withdrawal. Nothing was sent. Try again, and approve the request in your wallet.",
+          "Your wallet didn’t sign the withdrawal. Try again, and approve the request in your wallet.",
         cause,
       }),
   });

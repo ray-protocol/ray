@@ -88,12 +88,12 @@ export function Overview({ owner, data, onWalletCreated }: OverviewProps) {
     },
     {
       title: "Create a Unified Wallet",
-      detail: "You get a Wallet ID and one Receiving address for all three chains.",
+      detail: "You get a Wallet ID and one Receiving address for all 3 chains.",
       done: walletCount > 0,
       action: (
         <Button size="sm" disabled={creatingWallet} onClick={() => void createWallet()}>
           {creatingWallet ? <Spinner data-icon="inline-start" /> : null}
-          Create a wallet
+          Create a Unified Wallet
         </Button>
       ),
     },
@@ -140,7 +140,7 @@ export function Overview({ owner, data, onWalletCreated }: OverviewProps) {
         <Stat
           label="API keys"
           value={`${apiKeys.items.length} of ${apiKeys.limit}`}
-          hint="Shown once when you create it"
+          hint="Each is shown once, when you create it"
         />
       </div>
       <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr] lg:items-start">

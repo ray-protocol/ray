@@ -130,7 +130,7 @@ function ChainField({
           {balance === undefined
             ? "Ray couldn’t read this balance."
             : tooLow
-              ? `Holds ${formatUsdc(balance.toString())} USDC. A chain needs at least 1 USDC.`
+              ? `Holds ${formatUsdc(balance.toString())} USDC, less than the ${formatUsdc(MIN_LEG_AMOUNT.toString())} USDC minimum.`
               : `Holds ${formatUsdc(balance.toString())} USDC.`}
         </FieldDescription>
       ) : (
@@ -177,7 +177,7 @@ function FormStep({
       <div className="flex flex-col gap-6">
         {problem === undefined ? null : (
           <Alert variant="destructive">
-            <AlertTitle>Ray couldn’t make a quote</AlertTitle>
+            <AlertTitle>Ray couldn’t get a quote</AlertTitle>
             <AlertDescription>{problem}</AlertDescription>
           </Alert>
         )}
@@ -341,7 +341,7 @@ function ReviewStep({
         ) : (
           <Button disabled={signing} onClick={onSign}>
             {signing ? <Spinner data-icon="inline-start" /> : null}
-            {signing ? "Waiting for your wallet" : `Sign and withdraw ${formatUsdc(total)} USDC`}
+            {signing ? "Waiting for your wallet…" : `Sign and withdraw ${formatUsdc(total)} USDC`}
           </Button>
         )}
         <Button variant="outline" disabled={signing} onClick={onBack}>
@@ -368,7 +368,7 @@ function TrackingStep({ id, onAgain }: { readonly id: string; readonly onAgain: 
         )}
         {polled.error === undefined ? null : (
           <p role="status" className="text-sm text-muted-foreground">
-            {polled.error} Ray asks again in 2 seconds.
+            {polled.error} Ray tries again in 2 seconds.
           </p>
         )}
       </div>
@@ -414,7 +414,7 @@ function Panel({ owner, index, balances, onSubmitted }: PanelProps) {
           <div className="flex flex-col gap-2">
             <Button disabled>
               <Spinner data-icon="inline-start" />
-              Getting a quote
+              Getting a quote…
             </Button>
           </div>
         </>

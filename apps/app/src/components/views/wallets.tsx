@@ -156,10 +156,10 @@ function WalletList({
     return (
       <Empty className="border border-dashed">
         <EmptyHeader>
-          <EmptyTitle>No Unified Wallet yet</EmptyTitle>
+          <EmptyTitle>No Unified Wallets yet</EmptyTitle>
           <EmptyDescription>
-            Ray computes the Wallet ID and the Receiving address from your G… address and a number.
-            Nothing is deployed until your first Withdrawal.
+            Buyers pay into a Unified Wallet’s Receiving address, and your x402 server uses its
+            Wallet ID. Nothing is deployed before you withdraw.
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>{create}</EmptyContent>

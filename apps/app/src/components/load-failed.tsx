@@ -12,11 +12,11 @@ export function LoadFailed({ what, message, onRetry }: LoadFailedProps) {
   return (
     <Alert variant="destructive">
       <TriangleAlertIcon />
-      <AlertTitle>Ray didn’t load your {what}</AlertTitle>
+      <AlertTitle>Ray couldn’t load your {what}</AlertTitle>
       <AlertDescription className="flex flex-col items-start gap-2">
         <span>{message}</span>
         <Button variant="outline" size="sm" onClick={onRetry}>
-          Load them again
+          Try again
         </Button>
       </AlertDescription>
     </Alert>

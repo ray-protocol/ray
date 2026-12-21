@@ -1,0 +1,38 @@
+{
+  "terms": {
+    "sign in": ["log in", "login", "log-in", "signin", "logon"],
+    "sign out": ["log out", "logout", "log-out", "signout"],
+    "Unified Wallet": ["vault"],
+    "Receiving address": ["deposit address", "payTo", "smart account"],
+    "withdrawal": ["sweep", "payout", "cash out"],
+    "Buyer": ["customer", "payer"],
+    "Seller": ["merchant"],
+    "Owner": ["signer", "admin"],
+    "API key": ["access key", "API token"],
+    "Facilitator": ["settler", "payment server"]
+  },
+  "names": [
+    "Ray",
+    "Unified",
+    "Wallet",
+    "Wallets",
+    "Receiving",
+    "Buyer",
+    "Buyers",
+    "Owner",
+    "Facilitator",
+    "Relayer",
+    "Stellar",
+    "Expert",
+    "Base",
+    "Arbitrum",
+    "Sepolia",
+    "Arc",
+    "Circle",
+    "Varial",
+    "Hana",
+    "Albedo",
+    "Rabet"
+  ],
+  "ignore": ["**/components/ui/**", "**/*.gen.*", "**/assets/**"]
+}

@@ -25,7 +25,7 @@ export function unreadNotice(balances: ReadonlyArray<ChainBalance>): string | un
   ];
   return names.length === 0
     ? undefined
-    : `${NAMES.format(names)} didn’t answer Ray. Ray asks again in ${REFRESH_SECONDS} seconds.`;
+    : `${NAMES.format(names)} didn’t answer. Ray tries again in ${REFRESH_SECONDS} seconds.`;
 }
 
 function Amount({

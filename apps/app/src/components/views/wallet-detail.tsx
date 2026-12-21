@@ -120,7 +120,7 @@ function Payments({ shown, walletIndex }: { readonly shown: Shown; readonly wall
             <EmptyTitle>No payments yet</EmptyTitle>
             <EmptyDescription>
               Put this Wallet ID in your x402 server, or send USDC to the Receiving address on any
-              of the three chains.
+              of the 3 chains.
             </EmptyDescription>
           </EmptyHeader>
         </Empty>
@@ -190,7 +190,7 @@ function ActivityLayout({
             size="sm"
             render={<Link to="/payments" search={{ wallet: wallet.index }} />}
           >
-            Filter all payments
+            Open in Payments
           </Button>
         </div>
         <Payments shown={shown} walletIndex={wallet.index} />
@@ -238,7 +238,12 @@ function Detail({
             </AlertDescription>
           </Alert>
         )}
-        <CodeBlock file="terminal" code={INSTALL} numbered={false} />
+        <CodeBlock
+          file="terminal"
+          code={INSTALL}
+          numbered={false}
+          copyLabel="Copy the install command"
+        />
         <CodeBlock
           file="server.ts"
           code={integrationSnippet(wallet.walletId)}
