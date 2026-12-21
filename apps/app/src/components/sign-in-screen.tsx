@@ -47,7 +47,7 @@ export function SignInScreen({ server, onSignedIn }: SignInScreenProps) {
     <div className="flex min-h-dvh flex-col">
       <header className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-6">
         <div className="flex items-center gap-2">
-          <Logo className="h-4 w-12" />
+          <Logo className="h-5 w-4" />
           <span className="text-sm font-medium">Ray</span>
         </div>
         <Badge variant="outline">Stellar testnet</Badge>

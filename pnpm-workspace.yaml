@@ -54,6 +54,7 @@ catalog:
   drizzle-orm: ^0.45.4
   dependency-cruiser: ^18.9.1
   "@swc/core": ^1.16.31
+  vite-plugin-svgr: ^5.2.0
 overrides:
   vite@*: "catalog:"
 minimumReleaseAgeExclude:

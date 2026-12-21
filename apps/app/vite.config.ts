@@ -3,6 +3,7 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
+import svgr from "vite-plugin-svgr";
 import { LOCAL_DATABASE_ID, localStateDir } from "@rayprotocol/db/migrations";
 import { defineConfig } from "vite-plus";
 
@@ -25,6 +26,7 @@ export default defineConfig(({ command }) => ({
     tailwindcss(),
     tanstackStart(),
     react(),
+    svgr({ include: "**/*.svg?react" }),
   ],
   resolve: {
     alias: [

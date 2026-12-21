@@ -75,7 +75,7 @@ export function AppSidebar({ owner, view, data, onSignOut }: AppSidebarProps) {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" render={<Link to="/" />}>
-              <Logo className="h-4 w-12 shrink-0 object-contain object-left group-data-[collapsible=icon]:w-8" />
+              <Logo className="h-5 w-4 shrink-0 object-contain object-left" />
               <div className="grid flex-1 text-left leading-tight">
                 <span className="text-sm font-medium">Ray</span>
                 <span className="text-xs text-muted-foreground">Stellar testnet</span>
