@@ -15,7 +15,7 @@ export const Route = createRootRoute({
       { charSet: "utf8" },
       { name: "viewport", content: "width=device-width, initial-scale=1.0" },
       { name: "color-scheme", content: "light dark" },
-      { title: "Ray: x402 payments on EVM chains for Stellar sellers" },
+      { title: "Ray: charge AI agents for your API, on any chain" },
       {
         name: "description",
         content:

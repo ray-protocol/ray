@@ -154,22 +154,140 @@
   }
 }
 
-.flow-pulse {
-  stroke-dasharray: 14 86;
-  stroke-dashoffset: 100;
-  animation: flow 2.8s linear infinite;
+.orbit {
+  position: relative;
+  aspect-ratio: 1;
+  container-type: inline-size;
+  --node: max(2.75rem, 12cqw);
 }
 
-@keyframes flow {
+.orbit-ring {
+  position: absolute;
+  inset: 0;
+  animation: orbit-turn 70s linear infinite;
+}
+
+.orbit-ring[data-reverse] {
+  animation-direction: reverse;
+}
+
+.orbit-spokes {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.orbit-track,
+.orbit-spoke {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.orbit-pulse {
+  fill: none;
+  stroke: var(--foreground);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 14 200;
+  stroke-dashoffset: 14;
+  animation: orbit-pulse 9.8s linear infinite both;
+}
+
+.orbit-slot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+
+.orbit-node {
+  display: grid;
+  place-items: center;
+  width: var(--node);
+  height: var(--node);
+  margin: calc(var(--node) / -2) 0 0 calc(var(--node) / -2);
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: var(--card);
+  animation: orbit-turn 70s linear infinite reverse;
+}
+
+.orbit-ring[data-reverse] .orbit-node {
+  animation-direction: normal;
+}
+
+.orbit-node img {
+  width: 52%;
+  height: 52%;
+  object-fit: contain;
+}
+
+.orbit-core {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 22cqw;
+  height: 22cqw;
+  translate: -50% -50%;
+  border-radius: 9999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.orbit-ping {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--foreground);
+  border-radius: inherit;
+  opacity: 0;
+  animation: orbit-ping 1.4s var(--ease-out) 1s infinite;
+}
+
+.orbit[data-paused] * {
+  animation-play-state: paused;
+}
+
+@keyframes orbit-turn {
   to {
-    stroke-dashoffset: 0;
+    rotate: 360deg;
+  }
+}
+
+@keyframes orbit-pulse {
+  0% {
+    stroke-dashoffset: 14;
+  }
+  12%,
+  100% {
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes orbit-ping {
+  0% {
+    opacity: 0.5;
+    scale: 1;
+  }
+  60%,
+  100% {
+    opacity: 0;
+    scale: 1.45;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .flow-pulse {
+  .orbit *,
+  .orbit-ring {
     animation: none;
-    stroke-dasharray: none;
-    opacity: 0.35;
+  }
+
+  .orbit-pulse,
+  .orbit-ping,
+  .orbit + button {
+    display: none;
   }
 }
