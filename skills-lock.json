@@ -407,6 +407,13 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
+    "ux-writing": {
+      "commit": "a52552a76a5872255c12708dc9a117efe6a501f3",
+      "computedHash": "850d593273f692a98289384b115e07adb898ae2b38cd5a3478efaa0fc999c6d7",
+      "skillPath": "skills/ux-writing/SKILL.md",
+      "source": "batuhankarasakal/Skills",
+      "sourceType": "github"
+    },
     "wait-what": {
       "commit": "4cf254eb8ad1036500595515332f8b3030c25cce",
       "computedHash": "70c9bf9f5a84b6849760f9492f569d5aa12307a0310323fde5f583144730c26c",
