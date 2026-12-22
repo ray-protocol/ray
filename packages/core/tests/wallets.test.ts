@@ -3,6 +3,7 @@ import {
   isStellarContractId,
   receivingAddress,
   receivingAddressOn,
+  walletAddressOn,
   stellarReceivingAddress,
   walletId,
   WalletIdError,
@@ -110,5 +111,19 @@ describe("receivingAddressOn", () => {
     ["stellar", SPIKE_STELLAR_RECEIVING_ADDRESS],
   ] as const)("gives the Receiving address on an %s chain", ([kind, address]) => {
     expect(receivingAddressOn(kind, SPIKE_WALLET_ID)).toBe(address);
+  });
+});
+
+describe("walletAddressOn", () => {
+  it.for([
+    ["evm", SPIKE_RECEIVING_ADDRESS],
+    ["stellar", SPIKE_STELLAR_RECEIVING_ADDRESS],
+  ] as const)("picks a Unified Wallet's Receiving address on an %s chain", ([kind, address]) => {
+    const wallet = {
+      receivingAddress: SPIKE_RECEIVING_ADDRESS,
+      stellarReceivingAddress: SPIKE_STELLAR_RECEIVING_ADDRESS,
+    } as const;
+
+    expect(walletAddressOn(wallet, kind)).toBe(address);
   });
 });

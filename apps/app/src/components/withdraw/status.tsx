@@ -4,6 +4,7 @@ import { ChainName, StellarIcon, UsdcIcon } from "@/components/brand/marks";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { formatUsdc } from "@/lib/usdc";
+import { usdcOn } from "@rayprotocol/core/usdc";
 
 const shortHash = (hash: string) =>
   hash.length > 14 ? `${hash.slice(0, 8)}…${hash.slice(-6)}` : hash;
@@ -69,7 +70,7 @@ function Leg({ leg }: { readonly leg: LegView }) {
         <span className="flex shrink-0 items-center gap-3">
           <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
             <UsdcIcon />
-            {formatUsdc(leg.amount)}
+            {formatUsdc(usdcOn(leg.chain, leg.amount))}
           </span>
           <LegStatusBadge status={leg.status} />
         </span>

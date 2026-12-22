@@ -1,7 +1,7 @@
 import type { ChainBalance, WalletAddresses } from "@rayprotocol/core/activity";
+import { walletAddressOn } from "@rayprotocol/core/wallets";
 import { RAY_CHAINS, explorerAddress, rayChain } from "@rayprotocol/core/chains";
-import type { RayChain } from "@rayprotocol/core/chains";
-import { usdcDecimalsOn } from "@rayprotocol/core/usdc";
+import { usdcOn } from "@rayprotocol/core/usdc";
 import { ChainName } from "@/components/brand/marks";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatUsdc } from "@/lib/usdc";
@@ -12,9 +12,6 @@ type ChainBalancesProps = {
   readonly explorerFor?: WalletAddresses;
   readonly className?: string;
 };
-
-const addressOn = (chain: RayChain, wallet: WalletAddresses): string =>
-  chain.kind === "evm" ? wallet.receivingAddress : wallet.stellarReceivingAddress;
 
 export const REFRESH_SECONDS = 15;
 
@@ -51,7 +48,7 @@ function Amount({
   }
   return (
     <span className="min-w-0 text-right font-mono tabular-nums [overflow-wrap:anywhere]">
-      {formatUsdc(balance.balance, usdcDecimalsOn(balance.chain))}
+      {formatUsdc(usdcOn(balance.chain, balance.balance))}
     </span>
   );
 }
@@ -65,7 +62,7 @@ export function ChainBalances({ balances, explorerFor, className }: ChainBalance
             <ChainName chain={chain.slug} className="shrink-0 whitespace-nowrap" />
           ) : (
             <a
-              href={explorerAddress(chain, addressOn(chain, explorerFor))}
+              href={explorerAddress(chain, walletAddressOn(explorerFor, chain.kind))}
               target="_blank"
               rel="noreferrer"
               className="flex min-h-9 shrink-0 items-center whitespace-nowrap underline decoration-muted-foreground/50 underline-offset-4 transition-colors duration-150 hover:decoration-foreground"

@@ -3,17 +3,19 @@ import type { RayChainName } from "./chains.ts";
 
 const USDC_DECIMALS = 6;
 
-const STELLAR_USDC_DECIMALS = 7;
-
 const UNIT = 10n ** BigInt(USDC_DECIMALS);
 
 export type UsdcAmount = { readonly units: string; readonly decimals: number };
 
 export function usdcDecimalsOn(chain: RayChainName): number {
-  return rayChain(chain).kind === "stellar" ? STELLAR_USDC_DECIMALS : USDC_DECIMALS;
+  return rayChain(chain).usdcDecimals;
 }
 
-export function usdcDecimal(units: string, decimals: number = USDC_DECIMALS): string {
+export function usdcOn(chain: RayChainName, units: string | bigint): UsdcAmount {
+  return { units: units.toString(), decimals: usdcDecimalsOn(chain) };
+}
+
+export function usdcDecimal({ units, decimals }: UsdcAmount): string {
   const amount = BigInt(units);
   const unit = 10n ** BigInt(decimals);
   return `${amount / unit}.${(amount % unit).toString().padStart(decimals, "0")}`;
@@ -37,8 +39,8 @@ export function parseUsdc(text: string): bigint | undefined {
     : BigInt(whole) * UNIT + BigInt(fraction.padEnd(USDC_DECIMALS, "0"));
 }
 
-export function usdcTrimmed(units: string): string {
-  const [whole = "0", fraction = ""] = usdcDecimal(units).split(".");
+export function usdcTrimmed(amount: UsdcAmount): string {
+  const [whole = "0", fraction = ""] = usdcDecimal(amount).split(".");
   const trimmed = fraction.replace(/0+$/, "").padEnd(2, "0");
   return `${whole}.${trimmed}`;
 }

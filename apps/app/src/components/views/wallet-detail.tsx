@@ -22,7 +22,7 @@ import { integrationSnippet } from "@/lib/snippet";
 import { useRefreshed } from "@/lib/use-refreshed";
 import type { Refreshed } from "@/lib/use-refreshed";
 import type { OwnerData } from "@/lib/use-owner-data";
-import { formatUsdcAmount } from "@/lib/usdc";
+import { formatUsdc } from "@/lib/usdc";
 import type { Wire } from "@/lib/wire";
 
 const INSTALL = "pnpm add @rayprotocol/x402 @x402/core @x402/evm @x402/hono hono";
@@ -75,7 +75,7 @@ function Balance({ wallet, shown }: { readonly wallet: UnifiedWallet; readonly s
           {shown === undefined ? (
             <Skeleton className="h-6 w-24" />
           ) : activity !== undefined && read.length > 0 ? (
-            formatUsdcAmount(activity.total)
+            formatUsdc(activity.total)
           ) : (
             "—"
           )}

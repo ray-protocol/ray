@@ -9,8 +9,8 @@ export {
   type UsdcReader,
   type UsdcTransfer,
   type WalletActivity,
-  type WalletAddresses,
 } from "./lib/activity/activity.ts";
+export type { WalletAddresses } from "./lib/wallets.ts";
 export type { BlockRange } from "./lib/activity/ranges.ts";
 export {
   combinePayments,

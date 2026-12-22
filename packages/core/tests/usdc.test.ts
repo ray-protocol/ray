@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { RayChainName } from "../chains.ts";
-import { parseUsdc, usdcDecimal, usdcDecimalsOn, usdcTrimmed } from "../usdc.ts";
+import { parseUsdc, usdcDecimal, usdcDecimalsOn, usdcOn, usdcTrimmed } from "../usdc.ts";
 
 describe("parseUsdc", () => {
   it.each([
@@ -23,7 +23,7 @@ describe("parseUsdc", () => {
   );
 
   it("is the inverse of usdcDecimal", () => {
-    expect(parseUsdc(usdcDecimal("49123456"))).toBe(49_123_456n);
+    expect(parseUsdc(usdcDecimal(usdcOn("base-sepolia", "49123456")))).toBe(49_123_456n);
   });
 });
 
@@ -36,7 +36,11 @@ describe("usdcTrimmed", () => {
     ["49123450", "49.12345"],
     ["12000000000", "12000.00"],
   ])("writes %s subunits as %s", (units, text) => {
-    expect(usdcTrimmed(units)).toBe(text);
+    expect(usdcTrimmed(usdcOn("base-sepolia", units))).toBe(text);
+  });
+
+  it("trims a Stellar amount with 7 places", () => {
+    expect(usdcTrimmed(usdcOn("stellar-testnet", "10000001"))).toBe("1.0000001");
   });
 });
 
@@ -53,7 +57,7 @@ describe("USDC on each Ray chain", () => {
   });
 
   it("is written with 7 places on Stellar", () => {
-    expect(usdcDecimal("100001", 7)).toBe("0.0100001");
-    expect(usdcDecimal("10000000", 7)).toBe("1.0000000");
+    expect(usdcDecimal(usdcOn("stellar-testnet", "100001"))).toBe("0.0100001");
+    expect(usdcDecimal(usdcOn("stellar-testnet", 10_000_000n))).toBe("1.0000000");
   });
 });

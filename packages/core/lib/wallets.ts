@@ -92,6 +92,15 @@ export function receivingAddressOn(kind: RayChain["kind"], walletId: string): Re
   }
 }
 
+export type WalletAddresses = {
+  readonly receivingAddress: Address;
+  readonly stellarReceivingAddress: StellarContractId;
+};
+
+export function walletAddressOn(wallet: WalletAddresses, kind: RayChain["kind"]): ReceivingAddress {
+  return kind === "evm" ? wallet.receivingAddress : wallet.stellarReceivingAddress;
+}
+
 function decodeWalletId(walletId: string): Uint8Array {
   if (typeof walletId !== "string" || !walletId.startsWith(PREFIX)) {
     throw new WalletIdError(`A Wallet ID starts with "${PREFIX}", got "${walletId}"`);

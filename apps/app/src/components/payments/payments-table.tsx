@@ -1,6 +1,6 @@
 import type { PaymentWithWallet } from "@rayprotocol/core/activity";
 import { rayChain } from "@rayprotocol/core/chains";
-import { usdcDecimalsOn } from "@rayprotocol/core/usdc";
+import { usdcOn } from "@rayprotocol/core/usdc";
 import type { UnifiedWallet } from "@rayprotocol/core/owners";
 import { ChainName, UsdcIcon } from "@/components/brand/marks";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -94,7 +94,7 @@ function PaymentRow({
       <TableCell className="hidden sm:table-cell">{sender}</TableCell>
       <TableCell className="pr-4 text-right whitespace-normal sm:pr-2 sm:whitespace-nowrap">
         <span className="block font-mono text-[13px] tabular-nums [overflow-wrap:anywhere]">
-          {formatUsdc(payment.amount, usdcDecimalsOn(payment.chain))}
+          {formatUsdc(usdcOn(payment.chain, payment.amount))}
         </span>
         <span className="flex justify-end sm:hidden">
           <TransactionLink payment={payment} />

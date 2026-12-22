@@ -9,6 +9,7 @@ export type EvmChain = {
   readonly chainId: number;
   readonly cctpDomain: number;
   readonly usdc: Address;
+  readonly usdcDecimals: 6;
   readonly explorer: string;
   readonly publicRpcUrl: string;
   readonly paymentsFromBlock: number;
@@ -21,6 +22,7 @@ export type StellarChain = {
   readonly network: `stellar:${string}`;
   readonly cctpDomain: number;
   readonly usdc: string;
+  readonly usdcDecimals: 7;
   readonly explorer: string;
   readonly rpcUrl: string;
   readonly networkPassphrase: string;
@@ -40,6 +42,7 @@ export const STELLAR_TESTNET = {
   tokenMessengerMinter: "CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP",
   cctpForwarder: "CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ",
   usdc: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+  usdcDecimals: 7,
   usdcIssuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
   rayRouter: "CD4MVQGHHMAZZU5LVBJCVXGZDM34K4XDGSV6MSZ2YXQ3KDA5R5ZIPTTA",
   rayController: "CDFFX6EMWSO2IS3HJIGRYRGW4GFJBLOUXQW76PRY44NXWL4DJ2TJTNM5",
@@ -56,6 +59,7 @@ export const RAY_CHAINS = {
       chainId: 84_532,
       cctpDomain: 6,
       usdc: "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+      usdcDecimals: 6,
       explorer: "https://sepolia.basescan.org",
       publicRpcUrl: "https://sepolia.base.org",
       paymentsFromBlock: 73_438_656,
@@ -68,6 +72,7 @@ export const RAY_CHAINS = {
       chainId: 421_614,
       cctpDomain: 3,
       usdc: "0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d",
+      usdcDecimals: 6,
       explorer: "https://sepolia.arbiscan.io",
       publicRpcUrl: "https://sepolia-rollup.arbitrum.io/rpc",
       paymentsFromBlock: 338_771_556,
@@ -80,6 +85,7 @@ export const RAY_CHAINS = {
       chainId: 5_042_002,
       cctpDomain: 26,
       usdc: "0x3600000000000000000000000000000000000000",
+      usdcDecimals: 6,
       explorer: "https://testnet.arcscan.app",
       publicRpcUrl: "https://rpc.testnet.arc.io",
       paymentsFromBlock: 78_003_402,

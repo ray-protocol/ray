@@ -12,7 +12,7 @@ import type {
 import { RAY_CHAINS, STELLAR_TESTNET, evmTestnet } from "../chains.ts";
 import { createPaymentService } from "../payments.ts";
 import type { Settlement } from "../payments.ts";
-import { usdcDecimal } from "../usdc.ts";
+import { usdcDecimal, usdcOn } from "../usdc.ts";
 import type { EvmChainName } from "../chains.ts";
 import { EvmRpcError, StellarRpcError } from "../withdrawals.ts";
 import { testDatabase } from "./database.ts";
@@ -472,7 +472,9 @@ describe("a Unified Wallet's balances", () => {
 describe("USDC amounts", () => {
   it("are written as exact decimals with 6 places", () => {
     expect(
-      ["10000", "0", "1", "49000000", "123456789012345678"].map((units) => usdcDecimal(units)),
+      ["10000", "0", "1", "49000000", "123456789012345678"].map((units) =>
+        usdcDecimal(usdcOn("base-sepolia", units)),
+      ),
     ).toEqual(["0.010000", "0.000000", "0.000001", "49.000000", "123456789012.345678"]);
   });
 });

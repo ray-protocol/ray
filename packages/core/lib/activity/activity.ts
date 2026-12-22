@@ -1,4 +1,5 @@
 import { paymentScans, payments } from "@rayprotocol/db/schema";
+import type { WalletAddresses } from "../wallets.ts";
 import { Result } from "better-result";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import type { Address, Hex } from "viem";
@@ -6,7 +7,7 @@ import { EVM_TESTNETS, explorerTransaction, isRayChainName, rayChain } from "../
 import type { EvmChainName, EvmTestnet, RayChainName, STELLAR_TESTNET } from "../chains.ts";
 import { query } from "../database.ts";
 import type { Database, DatabaseError } from "../database.ts";
-import { sumUsdc, usdcDecimalsOn } from "../usdc.ts";
+import { sumUsdc, usdcOn } from "../usdc.ts";
 import type { UsdcAmount } from "../usdc.ts";
 import type { EvmRpcError, StellarRpcError } from "../withdrawals/ports.ts";
 import { afterRead, rangesToRead } from "./ranges.ts";
@@ -42,11 +43,6 @@ export type UsdcReaders = Readonly<Record<EvmChainName, UsdcReader>>;
 export type StellarUsdcReader = {
   readonly chain: typeof STELLAR_TESTNET;
   readonly balance: (holder: string) => Promise<Result<bigint, StellarRpcError>>;
-};
-
-export type WalletAddresses = {
-  readonly receivingAddress: Address;
-  readonly stellarReceivingAddress: string;
 };
 
 export type ChainBalance =
@@ -236,9 +232,7 @@ function storedPayments(
 const totalOf = (balances: ReadonlyArray<ChainBalance>): UsdcAmount =>
   sumUsdc(
     balances.flatMap((balance) =>
-      balance.status === "read"
-        ? [{ units: balance.balance, decimals: usdcDecimalsOn(balance.chain) }]
-        : [],
+      balance.status === "read" ? [usdcOn(balance.chain, balance.balance)] : [],
     ),
   );
 

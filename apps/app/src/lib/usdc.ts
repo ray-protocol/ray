@@ -5,11 +5,7 @@ const USDC = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumF
 
 const isNumeric = (value: string): value is `${number}` => /^\d+\.\d+$/.test(value);
 
-export function formatUsdc(units: string, decimals?: number): string {
-  const decimal = usdcDecimal(units, decimals);
+export function formatUsdc(amount: UsdcAmount): string {
+  const decimal = usdcDecimal(amount);
   return isNumeric(decimal) ? USDC.format(decimal) : decimal;
-}
-
-export function formatUsdcAmount({ units, decimals }: UsdcAmount): string {
-  return formatUsdc(units, decimals);
 }

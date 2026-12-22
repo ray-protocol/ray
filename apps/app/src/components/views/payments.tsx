@@ -25,7 +25,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useRefreshed } from "@/lib/use-refreshed";
 import type { Refreshed } from "@/lib/use-refreshed";
 import type { OwnerData } from "@/lib/use-owner-data";
-import { formatUsdcAmount } from "@/lib/usdc";
+import { formatUsdc } from "@/lib/usdc";
 import type { Wire } from "@/lib/wire";
 import type { OwnerActivity } from "@/server/activity";
 
@@ -79,7 +79,7 @@ function Summary({ total, count }: { readonly total: UsdcAmount; readonly count:
     >
       <UsdcIcon />
       <span className="font-mono font-medium text-foreground tabular-nums">
-        {formatUsdcAmount(total)}
+        {formatUsdc(total)}
       </span>
       from {count.toLocaleString("en-US")} {count === 1 ? "payment" : "payments"}
     </p>

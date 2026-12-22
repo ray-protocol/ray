@@ -1,5 +1,5 @@
 import type { RayChainName } from "../chains.ts";
-import { sumUsdc, usdcDecimalsOn } from "../usdc.ts";
+import { sumUsdc, usdcOn } from "../usdc.ts";
 import type { UsdcAmount } from "../usdc.ts";
 import type { ReceivedPayment } from "./activity.ts";
 
@@ -33,11 +33,6 @@ export function combinePayments(
   return {
     payments,
     count: payments.length,
-    total: sumUsdc(
-      payments.map((payment) => ({
-        units: payment.amount,
-        decimals: usdcDecimalsOn(payment.chain),
-      })),
-    ),
+    total: sumUsdc(payments.map((payment) => usdcOn(payment.chain, payment.amount))),
   };
 }

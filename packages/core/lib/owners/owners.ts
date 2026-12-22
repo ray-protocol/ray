@@ -11,6 +11,7 @@ import {
   walletId,
 } from "../wallets.ts";
 import type { WalletId } from "../wallets.ts";
+import type { StellarContractId } from "../contract-id.ts";
 import {
   API_KEY_SECRET_BYTES,
   apiKeyFor,
@@ -28,7 +29,7 @@ export type UnifiedWallet = {
   readonly name: string;
   readonly walletId: WalletId;
   readonly receivingAddress: Address;
-  readonly stellarReceivingAddress: string;
+  readonly stellarReceivingAddress: StellarContractId;
 };
 
 export type ApiKeyRecord = {
