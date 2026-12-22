@@ -1,3 +1,7 @@
+import { checkQuote } from "@rayprotocol/core/relayer";
+import type { QuoteView } from "@rayprotocol/core/relayer";
+import { withdrawOperation } from "@rayprotocol/stellar/transactions";
+import { Account, TransactionBuilder } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vite-plus/test";
 import { START, testWorld } from "./world.ts";
 
@@ -174,5 +178,105 @@ describe("GET /withdrawals/:id and the Unified Wallet's list", () => {
     const response = await world.request(`/owners/${world.owner}/wallets/3/withdrawals`);
 
     expect(response.status).toBe(400);
+  });
+});
+
+const STELLAR_LEG = [{ chain: "stellar-testnet", amount: "25000000" }];
+
+describe("a Withdrawal of Stellar USDC", () => {
+  it("quotes one RayController.withdraw with the exact Stellar amount and no max fee, which the app's check accepts", async () => {
+    const world = testWorld();
+
+    const response = await world.post("/quotes", {
+      owner: world.owner,
+      index: 1,
+      legs: STELLAR_LEG,
+    });
+
+    expect(response.status).toBe(200);
+    const quote = await response.json<QuoteView>();
+    expect(quote).toMatchObject({
+      owner: world.owner,
+      index: 1,
+      legs: [],
+      stellarLeg: { chain: "stellar-testnet", amount: "25000000", balance: "30000000" },
+    });
+    expect(checkQuote(quote).isOk()).toBe(true);
+  });
+
+  it("refuses Stellar and an EVM chain in one Withdrawal", async () => {
+    const world = testWorld();
+
+    const response = await world.post("/quotes", {
+      owner: world.owner,
+      index: 0,
+      legs: [...STELLAR_LEG, { chain: "base-sepolia" }],
+    });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: { code: "MixedWithdrawalError" } });
+  });
+
+  it("fee-bumps and sends the one transaction, and ends Done from RayController's event with no Circle step", async () => {
+    const world = testWorld();
+    const signed = await world.quoted(0, STELLAR_LEG);
+
+    const response = await world.post("/withdrawals", { transaction: signed });
+    expect(response.status).toBe(202);
+    const submitted = await response.json<View>();
+    const advanced = (await world.runDelivery(submitted.id)).unwrap();
+    const shown = await (await world.request(`/withdrawals/${submitted.id}`)).json();
+
+    expect(advanced.retryAfterMs).toBeUndefined();
+    expect(shown).toMatchObject({
+      status: "Done",
+      withdraw: { hash: submitted.id },
+      legs: [],
+      stellarLeg: { chain: "stellar-testnet", amount: "25000000", status: "Arrived" },
+    });
+    expect(world.submitted()).toHaveLength(1);
+  });
+
+  it("shows a Stellar Leg above the balance as Failed, with nothing moved", async () => {
+    const world = testWorld();
+    const signed = await world.quoted(0, [{ chain: "stellar-testnet", amount: "40000000" }]);
+    const submitted = await (
+      await world.post("/withdrawals", { transaction: signed })
+    ).json<View>();
+
+    await world.runDelivery(submitted.id);
+    const shown = await (await world.request(`/withdrawals/${submitted.id}`)).json();
+
+    expect(shown).toMatchObject({
+      status: "Failed",
+      stellarLeg: { status: "Failed", failure: expect.stringContaining("Nothing moved") },
+    });
+  });
+
+  it("refuses a RayController.withdraw with an EVM Leg, and sends nothing", async () => {
+    const world = testWorld();
+    const unsigned = new TransactionBuilder(new Account(world.owner, "41"), {
+      fee: "100",
+      networkPassphrase: "Test SDF Network ; September 2015",
+    })
+      .addOperation(
+        withdrawOperation({
+          contract: "RayController",
+          owner: world.owner,
+          index: 0,
+          recipient: world.owner,
+          stellarAmount: 25_000_000n,
+          legs: [{ domain: 6, amount: 1_000_000n, maxFee: 156n }],
+        }).unwrap(),
+      )
+      .setTimebounds(0, (world.now() + 60_000) / 1000)
+      .build()
+      .toXDR();
+
+    const response = await world.post("/withdrawals", { transaction: world.sign(unsigned) });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: { code: "NotAWithdrawalError" } });
+    expect(world.submitted()).toEqual([]);
   });
 });

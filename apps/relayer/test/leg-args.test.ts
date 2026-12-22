@@ -11,6 +11,14 @@ describe("parseLegArgs", () => {
     ]);
   });
 
+  it("reads a Stellar Leg in 7-decimal USDC subunits", () => {
+    const parsed = parseLegArgs(["stellar-testnet=25000000"]);
+
+    expect(parsed.isOk() && parsed.value).toEqual([
+      { chain: "stellar-testnet", amount: 25_000_000n },
+    ]);
+  });
+
   it.each([
     ["solana", "isn't a Ray chain"],
     ["base-sepolia=1.5", "USDC subunits"],

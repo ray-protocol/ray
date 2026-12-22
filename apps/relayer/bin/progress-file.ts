@@ -1,6 +1,11 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { WITHDRAWAL_STAGES, legStatus, withdrawalStatus } from "@rayprotocol/core/withdrawals";
+import {
+  WITHDRAWAL_STAGES,
+  legStatus,
+  stellarLegStatus,
+  withdrawalStatus,
+} from "@rayprotocol/core/withdrawals";
 import type { WithdrawalProgress } from "@rayprotocol/core/withdrawals";
 import { Result, TaggedError } from "better-result";
 
@@ -52,7 +57,18 @@ export function loadProgress(
 
 export function saveProgress(path: string, progress: WithdrawalProgress): void {
   mkdirSync(dirname(path), { recursive: true });
-  const status = progress.stage === "submitted" ? withdrawalStatus(progress.legs) : "In progress";
+  const { stellarLeg } = progress;
+  const status =
+    progress.stage === "submitted" ? withdrawalStatus(progress.legs, stellarLeg) : "In progress";
   const legs = progress.legs.map((leg) => ({ ...leg, status: legStatus(leg) }));
-  writeFileSync(path, `${JSON.stringify({ ...progress, status, legs }, null, 2)}\n`);
+  const saved = {
+    ...progress,
+    status,
+    legs,
+    stellarLeg:
+      stellarLeg === undefined
+        ? undefined
+        : { ...stellarLeg, status: stellarLegStatus(stellarLeg) },
+  };
+  writeFileSync(path, `${JSON.stringify(saved, null, 2)}\n`);
 }

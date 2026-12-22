@@ -3,12 +3,13 @@ import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { createIris } from "@rayprotocol/circle/iris";
-import { evmTestnet, explorerTransaction } from "@rayprotocol/core/chains";
+import { STELLAR_TESTNET, evmTestnet, explorerTransaction } from "@rayprotocol/core/chains";
 import type { EvmChainName } from "@rayprotocol/core/chains";
 import {
   createWithdrawalService,
   isSameWithdrawal,
   legStatus,
+  stellarLegStatus,
   withdrawalStatus,
 } from "@rayprotocol/core/withdrawals";
 import type { EvmChainClient, LegQuote } from "@rayprotocol/core/withdrawals";
@@ -122,6 +123,11 @@ console.log(`Owner             ${progress.owner}`);
 console.log(`Unified Wallet    ${progress.walletId} (#${progress.index})`);
 console.log(`Receiving address ${progress.receivingAddress}`);
 console.log(`Recipient         ${progress.recipient}`);
+if (progress.stellarLeg !== undefined) {
+  console.log(
+    `Leg               ${STELLAR_TESTNET.name.padEnd(17)} ${progress.stellarLeg.amount} USDC subunits (7 decimals), no max fee`,
+  );
+}
 for (const leg of progress.legs) {
   console.log(`Leg               ${describeLeg(leg)}`);
 }
@@ -131,8 +137,17 @@ const { progress: landed, stuck } = unwrap(
   await withdrawals.run(progress, { sign: owner.sign, save }),
 );
 
-const { withdrawal } = landed;
+const { withdrawal, stellarLeg } = landed;
+const status = withdrawalStatus(landed.legs, stellarLeg);
 console.log(`\nStellar withdraw  ${withdrawal.hash} (ledger ${withdrawal.ledger})`);
+if (stellarLeg !== undefined) {
+  console.log(`\n${STELLAR_TESTNET.name}: ${stellarLegStatus(stellarLeg)}`);
+  if (stellarLeg.stage === "failed") {
+    console.log(
+      `  asked for ${stellarLeg.amount}, held ${stellarLeg.failure.balance}; nothing moved (${stellarLeg.failure.reason})`,
+    );
+  }
+}
 for (const leg of landed.legs) {
   const chain = evmTestnet(leg.chain);
   console.log(`\n${chain.name}: ${legStatus(leg)}`);
@@ -154,7 +169,7 @@ for (const leg of landed.legs) {
 console.log(
   `\nOwner XLM         ${withdrawal.ownerXlmBefore} → ${withdrawal.ownerXlmAfter} stroops`,
 );
-console.log(`Withdrawal        ${withdrawalStatus(landed.legs)}`);
+console.log(`Withdrawal        ${status}`);
 console.log(`Saved             ${outFile}`);
 if (stuck.length > 0) {
   fail(
@@ -164,6 +179,6 @@ if (stuck.length > 0) {
 if (withdrawal.ownerXlmBefore !== withdrawal.ownerXlmAfter) {
   fail("The Owner's XLM balance changed, so the Owner paid a fee.");
 }
-if (withdrawalStatus(landed.legs) !== "Done") {
-  fail(`The Withdrawal is ${withdrawalStatus(landed.legs)}.`);
+if (status !== "Done") {
+  fail(`The Withdrawal is ${status}.`);
 }

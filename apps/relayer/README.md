@@ -2,13 +2,13 @@
 
 Ray's Relayer, a Cloudflare Worker. It quotes a Withdrawal, sponsors the Owner's signed Stellar transaction, and carries each Leg from `RayRouter` through Circle to USDC on Stellar. The Owner signs once, and Ray pays the Stellar fee and the gas on each chain ([ADR 0016](../../docs/adr/0016-the-relayer-is-a-worker-that-the-owners-browser-calls.md)).
 
-| Route                                           | What it does                                                                                                                                     |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET /health`                                   | `{ "status": "ok" }`                                                                                                                             |
-| `POST /quotes`                                  | `{ owner, index, recipient?, legs? }` gives the unsigned `RayRouter.withdraw` transaction with a 5-minute limit, each Leg's max fee and warnings |
-| `POST /withdrawals`                             | `{ transaction }` takes the Owner's signed transaction, fee-bumps and sends it, and answers 202 with the Withdrawal                              |
-| `GET /withdrawals/:id`                          | The Withdrawal: In progress, Done, Partly done or Failed, each Leg Sending, Arrived or Failed, and the transaction hashes with explorer links    |
-| `GET /owners/:owner/wallets/:index/withdrawals` | The 20 newest Withdrawals of a Unified Wallet                                                                                                    |
+| Route                                           | What it does                                                                                                                                                                 |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /health`                                   | `{ "status": "ok" }`                                                                                                                                                         |
+| `POST /quotes`                                  | `{ owner, index, recipient?, legs? }` gives the unsigned `RayRouter.withdraw` or `RayController.withdraw` transaction with a 5-minute limit, each Leg's max fee and warnings |
+| `POST /withdrawals`                             | `{ transaction }` takes the Owner's signed transaction, fee-bumps and sends it, and answers 202 with the Withdrawal                                                          |
+| `GET /withdrawals/:id`                          | The Withdrawal: In progress, Done, Partly done or Failed, each Leg Sending, Arrived or Failed, and the transaction hashes with explorer links                                |
+| `GET /owners/:owner/wallets/:index/withdrawals` | The 20 newest Withdrawals of a Unified Wallet                                                                                                                                |
 
 The routes need no login. A quote reads public data, and a submit carries the Owner's signature. Errors answer `{ "error": { "code", "message" } }`: 400 for a refused request, 410 for a lapsed quote, 429 for the 11th Withdrawal of a Unified Wallet in 24 hours, and 502 when Stellar, Circle or a chain didn't answer.
 
@@ -30,12 +30,14 @@ vp test                   # runs in workerd, with the migrations applied to a te
 
 A Withdrawal runs like this:
 
-1. `submit` checks that the transaction is one `RayRouter.withdraw` call signed by its Owner with a time limit of at most 5 minutes, simulates it, fee-bumps it, and saves it. It refuses a lapsed quote and the 11th Withdrawal of a Unified Wallet in 24 hours.
+1. `submit` checks that the transaction is one `RayRouter.withdraw` call, or one `RayController.withdraw` call with a Stellar Leg and no EVM Legs, signed by its Owner with a time limit of at most 5 minutes. It simulates it, fee-bumps it, and saves it. It refuses a lapsed quote and the 11th Withdrawal of a Unified Wallet in 24 hours.
 2. The Withdrawal's Durable Object sends the transaction, then polls Iris for one message per Leg.
 3. Each Leg runs on its own: `receiveMessage` on its chain, Iris for the burn, then `mint_and_forward` on Stellar.
 4. A Leg that stops on a gas, RPC or network error is tried again with a growing wait (2 seconds up to 60 seconds). After 20 runs with no progress Ray stops and writes why in the Withdrawal's note. A failure that would repeat is not tried again.
 
 A Leg ends Arrived or Failed. It fails when the Receiving address logs `LegFailed`, for example because the Leg asks for more than the balance. A failed Leg moves nothing, and its money stays in the Unified Wallet. The Relayer then checks that `MessageTransmitterV2` has marked the message's nonce as used, so that approval can never move money later.
+
+A Stellar Leg (`legs: [{ "chain": "stellar-testnet", "amount": "25000000" }]`, 7 decimals) moves the Unified Wallet's Stellar USDC with `RayController.withdraw` ([ADR 0017](../../docs/adr/0017-stellar-receiving-address-is-a-rayaccount-from-raycontroller.md)). It has an exact amount and no max fee, and the first one deploys the Unified Wallet's `RayAccount` in the same transaction. It needs no Circle step: the Withdrawal ends after that one transaction, Arrived on `stellar_leg_sent` or Failed on `stellar_leg_failed`. For now a Withdrawal has a Stellar Leg or EVM Legs, not both.
 
 ## Command line
 
@@ -71,6 +73,6 @@ The withdrawal service:
 
 A Leg ends Arrived or Failed. It fails when the Receiving address (`RayAccount`) logs `LegFailed`, for example because the Leg asks for more than the balance. A failed Leg moves nothing, and its money stays in the Unified Wallet. The script then checks that `MessageTransmitterV2` has marked the message's nonce as used and refuses the message a second time, so that approval can never move money later. The Withdrawal ends Done, Partly done or Failed, and the saved file records it as `status`, with each Leg's own `status`. The script exits with an error unless it is Done, or if the Owner's XLM balance changed.
 
-`--leg chain` or `--leg chain=amount` picks the Legs instead, one per chain: `base-sepolia`, `arbitrum-sepolia` or `arc-testnet`, with an amount in USDC subunits (6 decimals). With no amount, the Leg takes the chain's whole balance. An amount above the balance is allowed, and that Leg fails. `--index` and `--recipient` (G…, C… or M…) change the other defaults.
+`--leg chain` or `--leg chain=amount` picks the Legs instead, one per chain: `base-sepolia`, `arbitrum-sepolia` or `arc-testnet`, with an amount in USDC subunits (6 decimals), or `stellar-testnet` on its own (7 decimals). With no amount, the Leg takes the chain's whole balance. An amount above the balance is allowed, and that Leg fails. `--index` and `--recipient` (G…, C… or M…) change the other defaults.
 
 The script saves after every step to `results/withdrawal.json`, or the file named by `--out` (relative to this folder), and resumes from there when run again. It saves the fee-bumped transaction before sending it, so a rerun looks that transaction up instead of sending a second Withdrawal. If one Leg stops, for example on a gas or RPC error, the other Legs carry on, and a rerun picks up the stopped one. The files of live runs are committed as evidence: `results/base-sepolia.json` (#8), `results/three-chains.json` and `results/partly-done.json` (#9).
