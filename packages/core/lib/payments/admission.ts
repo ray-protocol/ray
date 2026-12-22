@@ -1,11 +1,7 @@
 import { RAY_CHAINS } from "../chains.ts";
 import type { RayChain } from "../chains.ts";
-import {
-  UNIFIED_WALLETS_PER_OWNER,
-  receivingAddress,
-  stellarReceivingAddress,
-  walletId,
-} from "../wallets.ts";
+import { UNIFIED_WALLETS_PER_OWNER, receivingAddressOn, walletId } from "../wallets.ts";
+import type { ReceivingAddress } from "../wallets.ts";
 import { isPaymentPayloadV2, isPaymentRequirementsV2 } from "@x402/core/schemas";
 import type { PaymentPayload, PaymentRequirements } from "@x402/core/types";
 import { Result, TaggedError } from "better-result";
@@ -79,10 +75,9 @@ export function admit(owner: string, body: unknown): Result<Payment, PaymentReje
   return Result.ok({ chain, paymentPayload, paymentRequirements });
 }
 
-function receivingAddresses(chain: RayChain, owner: string): ReadonlyArray<string> {
-  const addressOf = chain.kind === "evm" ? receivingAddress : stellarReceivingAddress;
+function receivingAddresses(chain: RayChain, owner: string): ReadonlyArray<ReceivingAddress> {
   return Array.from({ length: UNIFIED_WALLETS_PER_OWNER }, (_, index) =>
-    addressOf(walletId(owner, index)),
+    receivingAddressOn(chain.kind, walletId(owner, index)),
   );
 }
 
