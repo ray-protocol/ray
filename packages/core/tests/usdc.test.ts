@@ -12,18 +12,18 @@ describe("parseUsdc", () => {
     ["007.50", 7_500_000n],
     [" 12.34 ", 12_340_000n],
   ])("reads %j as %s USDC subunits", (text, units) => {
-    expect(parseUsdc(text)).toBe(units);
+    expect(parseUsdc(text, 6)).toBe(units);
   });
 
   it.each(["", "  ", "-1", "1.0000001", "1,5", "1e6", ".5", "5.", "abc", "1 000", "0x10"])(
     "refuses %j, because it isn't an exact amount of USDC",
     (text) => {
-      expect(parseUsdc(text)).toBeUndefined();
+      expect(parseUsdc(text, 6)).toBeUndefined();
     },
   );
 
   it("is the inverse of usdcDecimal", () => {
-    expect(parseUsdc(usdcDecimal(usdcOn("base-sepolia", "49123456")))).toBe(49_123_456n);
+    expect(parseUsdc(usdcDecimal(usdcOn("base-sepolia", "49123456")), 6)).toBe(49_123_456n);
   });
 
   it.each([

@@ -30,7 +30,7 @@ export function sumUsdc(amounts: ReadonlyArray<UsdcAmount>): UsdcAmount {
 
 const AMOUNT = /^(\d+)(?:\.(\d+))?$/;
 
-export function parseUsdc(text: string, decimals: number = USDC_DECIMALS): bigint | undefined {
+export function parseUsdc(text: string, decimals: number): bigint | undefined {
   const [, whole, fraction = ""] = AMOUNT.exec(text.trim()) ?? [];
   return whole === undefined || fraction.length > decimals
     ? undefined
