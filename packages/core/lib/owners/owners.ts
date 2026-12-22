@@ -4,7 +4,12 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import type { Address } from "viem";
 import { query } from "../database.ts";
 import type { Database, DatabaseError } from "../database.ts";
-import { UNIFIED_WALLETS_PER_OWNER, receivingAddress, walletId } from "../wallets.ts";
+import {
+  UNIFIED_WALLETS_PER_OWNER,
+  receivingAddress,
+  stellarReceivingAddress,
+  walletId,
+} from "../wallets.ts";
 import type { WalletId } from "../wallets.ts";
 import {
   API_KEY_SECRET_BYTES,
@@ -23,6 +28,7 @@ export type UnifiedWallet = {
   readonly name: string;
   readonly walletId: WalletId;
   readonly receivingAddress: Address;
+  readonly stellarReceivingAddress: string;
 };
 
 export type ApiKeyRecord = {
@@ -101,7 +107,13 @@ export type OwnerService = ReturnType<typeof createOwnerService>;
 
 function unifiedWallet(owner: string, index: number, name: string): UnifiedWallet {
   const id = walletId(owner, index);
-  return { index, name, walletId: id, receivingAddress: receivingAddress(id) };
+  return {
+    index,
+    name,
+    walletId: id,
+    receivingAddress: receivingAddress(id),
+    stellarReceivingAddress: stellarReceivingAddress(id),
+  };
 }
 
 export function createOwnerService({ db, now, randomBytes, newId }: OwnerServiceDeps) {

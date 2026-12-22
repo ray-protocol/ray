@@ -1,1 +1,8 @@
-export { parseUsdc, usdcDecimal, usdcTrimmed } from "./lib/usdc.ts";
+export {
+  parseUsdc,
+  sumUsdc,
+  usdcDecimal,
+  usdcDecimalsOn,
+  usdcTrimmed,
+  type UsdcAmount,
+} from "./lib/usdc.ts";

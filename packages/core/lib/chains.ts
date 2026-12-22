@@ -94,6 +94,10 @@ export type EvmTestnet = Extract<(typeof RAY_CHAINS.testnet)[number], EvmChain>;
 
 export type EvmChainName = EvmTestnet["slug"];
 
+export type RayTestnet = (typeof RAY_CHAINS.testnet)[number];
+
+export type RayChainName = RayTestnet["slug"];
+
 const isEvmChain = <Chain extends RayChain>(chain: Chain): chain is Extract<Chain, EvmChain> =>
   chain.kind === "evm";
 
@@ -137,10 +141,35 @@ export function isEvmChainName(name: string): name is EvmChainName {
   return Object.hasOwn(EVM_TESTNET_BY_NAME, name);
 }
 
+const RAY_TESTNET_BY_NAME: Readonly<Record<RayChainName, RayTestnet>> = {
+  ...EVM_TESTNET_BY_NAME,
+  "stellar-testnet": STELLAR_TESTNET,
+};
+
+export function rayChain(name: RayChainName): RayTestnet {
+  return RAY_TESTNET_BY_NAME[name];
+}
+
+export function isRayChainName(name: string): name is RayChainName {
+  return Object.hasOwn(RAY_TESTNET_BY_NAME, name);
+}
+
 export function explorerTransaction(chain: Pick<RayChain, "explorer">, hash: string): string {
   return `${chain.explorer}/tx/${hash}`;
 }
 
-export function explorerAddress(chain: Pick<RayChain, "explorer">, address: string): string {
-  return `${chain.explorer}/address/${address}`;
+const STELLAR_CONTRACT = /^C[A-Z2-7]{55}$/;
+
+const addressPage = (chain: Pick<RayChain, "kind">, address: string): string => {
+  if (chain.kind === "evm") {
+    return "address";
+  }
+  return STELLAR_CONTRACT.test(address) ? "contract" : "account";
+};
+
+export function explorerAddress(
+  chain: Pick<RayChain, "kind" | "explorer">,
+  address: string,
+): string {
+  return `${chain.explorer}/${addressPage(chain, address)}/${address}`;
 }
