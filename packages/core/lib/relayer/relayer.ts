@@ -111,23 +111,23 @@ function sendingLeg({
 function stellarLegOf(
   call: InspectedWithdrawal,
 ): Result<StellarLegProgress | undefined, NotAWithdrawalError> {
-  if (call.contract === "RayRouter") {
-    return Result.ok(undefined);
-  }
-  if (call.legs.length > 0) {
+  if (call.stellarAmount < 0n) {
     return Result.err(
       new NotAWithdrawalError({
-        reason: "a RayController.withdraw call with EVM Legs isn't taken yet",
+        reason: "a RayController.withdraw call can't move a Stellar amount under 0",
       }),
     );
   }
-  return call.stellarAmount > 0n
-    ? Result.ok({ stage: "sending", amount: call.stellarAmount.toString() })
-    : Result.err(
-        new NotAWithdrawalError({
-          reason: "a RayController.withdraw call must move a Stellar amount above 0",
-        }),
-      );
+  if (call.stellarAmount === 0n) {
+    return call.legs.length > 0
+      ? Result.ok(undefined)
+      : Result.err(
+          new NotAWithdrawalError({
+            reason: "a RayController.withdraw call must have a Stellar amount or an EVM Leg",
+          }),
+        );
+  }
+  return Result.ok({ stage: "sending", amount: call.stellarAmount.toString() });
 }
 
 const isEnded = (progress: SignedProgress | SubmittedProgress): boolean =>

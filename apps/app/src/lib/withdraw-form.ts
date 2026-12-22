@@ -1,4 +1,4 @@
-import { RAY_CHAINS, STELLAR_TESTNET } from "@rayprotocol/core/chains";
+import { RAY_CHAINS } from "@rayprotocol/core/chains";
 import type { RayChainName } from "@rayprotocol/core/chains";
 import { isWithdrawalRecipient } from "@rayprotocol/core/relayer";
 import { parseUsdc, usdcDecimalsOn, usdcOn } from "@rayprotocol/core/usdc";
@@ -65,12 +65,8 @@ export function legRequests(
     RAY_CHAINS.testnet.map(({ slug }) => legFor(slug, amounts[slug], balances[slug])),
   ).andThen((legs) => {
     const flat = legs.flat();
-    if (flat.length === 0) {
-      return fail("legs", "Enter an amount for at least one chain.");
-    }
-    const stellar = flat.some(({ chain }) => chain === STELLAR_TESTNET.slug);
-    return stellar && flat.length > 1
-      ? fail("legs", "Withdraw Stellar USDC on its own. Clear the other chains or Stellar.")
+    return flat.length === 0
+      ? fail("legs", "Enter an amount for at least one chain.")
       : Result.ok(flat);
   });
 }

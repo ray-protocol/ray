@@ -1,4 +1,4 @@
-import { EVM_TESTNETS, RAY_CHAINS, STELLAR_TESTNET, rayChain } from "@rayprotocol/core/chains";
+import { RAY_CHAINS, rayChain } from "@rayprotocol/core/chains";
 import type { ChainBalance } from "@rayprotocol/core/activity";
 import type { RayChainName } from "@rayprotocol/core/chains";
 import { withdrawalTotal } from "@rayprotocol/core/relayer";
@@ -73,11 +73,10 @@ const wholeBalancesOn = (
       : [];
   });
 
-const wholeBalances = (balances: Balances): Amounts => {
-  const evm = wholeBalancesOn(EVM_TESTNETS, balances);
-  const filled = evm.length > 0 ? evm : wholeBalancesOn([STELLAR_TESTNET], balances);
-  return { ...EMPTY_AMOUNTS, ...Object.fromEntries(filled) };
-};
+const wholeBalances = (balances: Balances): Amounts => ({
+  ...EMPTY_AMOUNTS,
+  ...Object.fromEntries(wholeBalancesOn(RAY_CHAINS.testnet, balances)),
+});
 
 const countdown = (ms: number): string => {
   const seconds = Math.max(0, Math.ceil(ms / 1000));
@@ -357,7 +356,11 @@ function ReviewStep({
         <p className="text-sm text-pretty text-muted-foreground" role="timer" aria-live="off">
           {lapsed ? "This quote lapsed." : `The quote lapses in ${countdown(remaining)}.`} Ray pays
           the Stellar fee.
-          {quote.legs.length > 0 ? " Circle takes its fee from each amount." : null}
+          {quote.legs.length === 0
+            ? null
+            : quote.stellarLeg === undefined
+              ? " Circle takes its fee from each amount."
+              : " Circle takes its fee from each amount except the Stellar one."}
         </p>
       </div>
       <div className="flex flex-col gap-2">

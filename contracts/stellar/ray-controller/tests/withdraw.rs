@@ -400,13 +400,18 @@ fn a_failing_stellar_leg_emits_its_failure_and_the_evm_legs_still_run() {
             &0,
             &recipient,
             &amount,
-            &vec![&s.env, evm_leg(BASE_SEPOLIA)],
+            &vec![&s.env, evm_leg(BASE_SEPOLIA), evm_leg(ARC_TESTNET)],
         );
         let events = s
             .env
             .events()
             .all()
             .filter_by_contract(&s.controller.address);
+        let router_events = s
+            .env
+            .events()
+            .all()
+            .filter_by_contract(&Address::from_str(&s.env, RAY_ROUTER));
 
         assert_eq!(s.usdc.balance(&account), balance, "{reason:?}");
         assert_eq!(
@@ -425,8 +430,23 @@ fn a_failing_stellar_leg_emits_its_failure_and_the_evm_legs_still_run() {
             "{reason:?}"
         );
         assert_eq!(
+            router_events,
+            [BASE_SEPOLIA, ARC_TESTNET]
+                .map(|domain| LegSent {
+                    owner: owner.clone(),
+                    index: 0,
+                    domain,
+                    amount: 1_000_000,
+                    max_fee: 0,
+                    recipient: recipient.clone(),
+                }
+                .to_xdr(&s.env, &Address::from_str(&s.env, RAY_ROUTER)))
+                .to_vec(),
+            "{reason:?}"
+        );
+        assert_eq!(
             s.transmitter.sent(),
-            vec![&s.env, BASE_SEPOLIA],
+            vec![&s.env, BASE_SEPOLIA, ARC_TESTNET],
             "{reason:?}"
         );
     }

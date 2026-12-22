@@ -101,7 +101,7 @@ export function testWorld() {
 
   const eventsOf = (innerXdr: string): ReadonlyArray<ContractEvent> => {
     const call = inspectWithdrawal(innerXdr).unwrap();
-    if (call.contract !== "RayController") {
+    if (call.stellarAmount === 0n) {
       return [];
     }
     const topics = [call.owner, call.index];

@@ -18,7 +18,6 @@ import type {
   TransactionSigner,
   WithdrawCall,
   StellarRpcError,
-  WithdrawContract,
 } from "@rayprotocol/core/withdrawals";
 import type { FeeBumpTransaction, Transaction } from "@stellar/stellar-sdk";
 import {
@@ -73,13 +72,9 @@ const POLL_ATTEMPTS = 60;
 const RESEND_ATTEMPTS = 5;
 const RESEND_AFTER_MS = 2000;
 
-const CONTRACT_ID: Readonly<Record<WithdrawContract, string>> = {
-  RayRouter: STELLAR_TESTNET.rayRouter,
-  RayController: STELLAR_TESTNET.rayController,
-};
+const WITHDRAW_ARGUMENTS = 5;
 
 function withdrawArgs({
-  contract,
   owner,
   index,
   recipient,
@@ -90,7 +85,7 @@ function withdrawArgs({
     Address.fromString(owner).toScVal(),
     nativeToScVal(index, { type: "u32" }),
     nativeToScVal(recipient, { type: "string" }),
-    ...(contract === "RayController" ? [nativeToScVal(stellarAmount, { type: "i128" })] : []),
+    nativeToScVal(stellarAmount, { type: "i128" }),
     xdr.ScVal.scvVec(legs.map(legScVal)),
   ];
 }
@@ -98,24 +93,15 @@ function withdrawArgs({
 export function withdrawOperation(
   withdrawal: WithdrawCall,
 ): Result<xdr.Operation, WithdrawalArgumentError> {
-  const { contract, owner, index, stellarAmount } = withdrawal;
-  if (contract === "RayRouter" && stellarAmount !== 0n) {
-    return Result.err(
-      new WithdrawalArgumentError({
-        owner,
-        index,
-        message: `RayRouter.withdraw has no Stellar Leg, so the Withdrawal for ${owner} #${index} can't move ${stellarAmount} on Stellar through it`,
-        cause: undefined,
-      }),
-    );
-  }
+  const { owner, index } = withdrawal;
   return Result.try({
-    try: () => new Contract(CONTRACT_ID[contract]).call("withdraw", ...withdrawArgs(withdrawal)),
+    try: () =>
+      new Contract(STELLAR_TESTNET.rayController).call("withdraw", ...withdrawArgs(withdrawal)),
     catch: (cause) =>
       new WithdrawalArgumentError({
         owner,
         index,
-        message: `The Withdrawal for ${owner} #${index} can't be encoded for ${contract}: ${cause instanceof Error ? cause.message : String(cause)}`,
+        message: `The Withdrawal for ${owner} #${index} can't be encoded for RayController: ${cause instanceof Error ? cause.message : String(cause)}`,
         cause,
       }),
   });
@@ -179,13 +165,6 @@ function parseSigned(
   );
 }
 
-const contractOf = (id: string): WithdrawContract | undefined =>
-  id === STELLAR_TESTNET.rayRouter
-    ? "RayRouter"
-    : id === STELLAR_TESTNET.rayController
-      ? "RayController"
-      : undefined;
-
 function withdrawArguments(transaction: Transaction): Result<WithdrawCall, NotAWithdrawalError> {
   const [operation, ...others] = transaction.operations;
   if (operation === undefined || others.length > 0) {
@@ -198,25 +177,26 @@ function withdrawArguments(transaction: Transaction): Result<WithdrawCall, NotAW
   if (func.type !== "hostFunctionTypeInvokeContract") {
     return refused("this one isn't a contract call");
   }
-  const contract = contractOf(Address.fromScAddress(func.value.contractAddress).toString());
-  if (contract === undefined || func.value.functionName.toString() !== "withdraw") {
-    return refused("this one doesn't call RayRouter.withdraw or RayController.withdraw");
+  if (
+    Address.fromScAddress(func.value.contractAddress).toString() !==
+      STELLAR_TESTNET.rayController ||
+    func.value.functionName.toString() !== "withdraw"
+  ) {
+    return refused("this one doesn't call RayController.withdraw");
   }
-  return withdrawCallFrom(contract, func.value.args);
+  return withdrawCallFrom(func.value.args);
 }
 
 function withdrawCallFrom(
-  contract: WithdrawContract,
   args: ReadonlyArray<xdr.ScVal>,
 ): Result<WithdrawCall, NotAWithdrawalError> {
-  const count = contract === "RayController" ? 5 : 4;
-  if (args.length !== count) {
-    return refused(`it doesn't have the ${count} arguments ${contract}.withdraw takes`);
+  if (args.length !== WITHDRAW_ARGUMENTS) {
+    return refused(
+      `it doesn't have the ${WITHDRAW_ARGUMENTS} arguments RayController.withdraw takes`,
+    );
   }
   const values: ReadonlyArray<unknown> = args.map(scValToNative);
-  const [owner, index, recipient] = values;
-  const stellarAmount = contract === "RayController" ? values[3] : 0n;
-  const legs = values.at(-1);
+  const [owner, index, recipient, stellarAmount, legs] = values;
   if (
     typeof owner !== "string" ||
     typeof index !== "number" ||
@@ -225,10 +205,9 @@ function withdrawCallFrom(
     !Array.isArray(legs) ||
     !legs.every(isLeg)
   ) {
-    return refused(`its arguments aren't the ones ${contract}.withdraw takes`);
+    return refused("its arguments aren't the ones RayController.withdraw takes");
   }
   return Result.ok({
-    contract,
     owner,
     index,
     recipient,

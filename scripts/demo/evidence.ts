@@ -87,7 +87,7 @@ export function evidenceRows({ payments, withdrawal }: Evidence): ReadonlyArray<
       chain: evmTestnet(chain).name,
       url: explorer,
     })),
-    { step: "RayRouter.withdraw", chain: "Stellar testnet", url: withdrawal.withdraw.url },
+    { step: "RayController.withdraw", chain: "Stellar testnet", url: withdrawal.withdraw.url },
     ...withdrawal.legs.flatMap((leg) => [
       ...(leg.receiveMessage === undefined
         ? []

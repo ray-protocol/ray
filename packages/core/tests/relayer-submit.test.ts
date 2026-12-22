@@ -93,7 +93,7 @@ describe("submitting a signed quote", () => {
     expect(submitted.isErr() && submitted.error._tag).toBe("UnknownLegDomainError");
   });
 
-  it("refuses a transaction that RayRouter would refuse, before Ray pays for it", async () => {
+  it("refuses a transaction that RayController or RayRouter would refuse, before Ray pays for it", async () => {
     const { relayer, quotedAndSigned, script, sent } = relayerWorld();
     const signed = await quotedAndSigned();
     script.simulationFailure = true;
@@ -157,11 +157,27 @@ describe("submitting a signed quote with a Stellar Leg", () => {
     });
   });
 
-  it("refuses a RayController.withdraw with an EVM Leg, and saves nothing", async () => {
-    const { relayer, quotedAndSigned, sent } = relayerWorld();
-    const signed = await quotedAndSigned(quoteRequest({ legs: STELLAR_LEG }), {
-      legs: [{ domain: 6, amount: "1000000", maxFee: "156" }],
+  it("accepts one RayController.withdraw with a Stellar Leg and an EVM Leg, and starts both Sending", async () => {
+    const { relayer, quotedAndSigned } = relayerWorld();
+
+    const view = (
+      await relayer.submit(
+        await quotedAndSigned(
+          quoteRequest({ legs: [...STELLAR_LEG, { chain: "base-sepolia", amount: 25_000_000n }] }),
+        ),
+      )
+    ).unwrap();
+
+    expect(view).toMatchObject({
+      status: "In progress",
+      legs: [{ chain: "base-sepolia", amount: "25000000", status: "Sending" }],
+      stellarLeg: { chain: "stellar-testnet", amount: "25000000", status: "Sending" },
     });
+  });
+
+  it("refuses a RayController.withdraw that moves a Stellar amount under 0", async () => {
+    const { relayer, quotedAndSigned, sent } = relayerWorld();
+    const signed = await quotedAndSigned(quoteRequest(), { stellarAmount: "-1" });
 
     const submitted = await relayer.submit(signed);
 
@@ -170,7 +186,7 @@ describe("submitting a signed quote with a Stellar Leg", () => {
     expect(sent()).toEqual([]);
   });
 
-  it("refuses a RayController.withdraw that moves nothing on Stellar", async () => {
+  it("refuses a RayController.withdraw that moves nothing on Stellar and has no EVM Leg", async () => {
     const { relayer, quotedAndSigned } = relayerWorld();
     const signed = await quotedAndSigned(quoteRequest({ legs: STELLAR_LEG }), {
       stellarAmount: "0",

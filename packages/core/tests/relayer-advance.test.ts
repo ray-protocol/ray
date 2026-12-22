@@ -341,3 +341,50 @@ describe("a Withdrawal of Stellar USDC", () => {
     });
   });
 });
+
+const submitBoth = async (stellarLeg: StellarLegResult) => {
+  const world = relayerWorld();
+  world.script.stellarLeg = stellarLeg;
+  const signed = await world.quotedAndSigned(
+    quoteRequest({
+      legs: [
+        { chain: "base-sepolia", amount: undefined },
+        { chain: "stellar-testnet", amount: 25_000_000n },
+      ],
+    }),
+  );
+  const { id } = (await world.relayer.submit(signed)).unwrap();
+  return { world, id };
+};
+
+describe("a Withdrawal of Stellar and EVM USDC", () => {
+  it("ends Done once its Stellar Leg is sent and its EVM Leg is minted, all from one Owner transaction", async () => {
+    const { world, id } = await submitBoth("sent");
+
+    const advanced = (await world.relayer.advance(id)).unwrap();
+
+    expect(advanced.view).toMatchObject({
+      status: "Done",
+      withdraw: { hash: "bumped-1" },
+      legs: [{ chain: "base-sepolia", status: "Arrived" }],
+      stellarLeg: { chain: "stellar-testnet", status: "Arrived" },
+    });
+    expect(world.sent().map(({ what }) => what)).toEqual([
+      "submit",
+      "receiveMessage",
+      "mint_and_forward",
+    ]);
+  });
+
+  it("reads Partly done when the Stellar Leg fails and the EVM Leg still arrives", async () => {
+    const { world, id } = await submitBoth("aboveBalance");
+
+    const advanced = (await world.relayer.advance(id)).unwrap();
+
+    expect(advanced.view).toMatchObject({
+      status: "Partly done",
+      legs: [{ chain: "base-sepolia", status: "Arrived" }],
+      stellarLeg: { status: "Failed" },
+    });
+  });
+});

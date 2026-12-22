@@ -2,7 +2,6 @@ export {
   LegAmountError,
   MIN_LEG_AMOUNT,
   MIN_STELLAR_LEG_AMOUNT,
-  MixedWithdrawalError,
   NothingToWithdrawError,
   allLegs,
   legStatus,
@@ -16,6 +15,7 @@ export {
   type Balances,
   type Delivery,
   type EvmLegRequest,
+  type EvmLegsToPlan,
   type LegFailure,
   type LegProgress,
   type LegQuote,
@@ -70,7 +70,6 @@ export {
   type StellarLeg,
   type TransactionSigner,
   type WithdrawCall,
-  type WithdrawContract,
 } from "./lib/withdrawals/ports.ts";
 export {
   LegStoppedError,
@@ -80,7 +79,6 @@ export {
   WITHDRAWAL_STAGES,
   createWithdrawalService,
   isSameWithdrawal,
-  withdrawContractOf,
   type LandedWithdrawal,
   type QuotedProgress,
   type Relayed,

@@ -7,6 +7,7 @@ import {
   NotAWithdrawalError,
   createWithdrawalService,
   isSameWithdrawal,
+  splitRequests,
   minLegAmountOn,
   withdrawalStatus,
 } from "../withdrawals.ts";
@@ -90,7 +91,7 @@ function fakeStellar(): StellarClient {
         Result.ok({
           hash: "withdraw-hash",
           ledger: 7,
-          events: built?.contract === "RayController" ? STELLAR_LEG_SENT : [],
+          events: (built?.stellarAmount ?? 0n) > 0n ? STELLAR_LEG_SENT : [],
         }),
       ),
     mintAndForward: () => {
@@ -332,5 +333,60 @@ describe("withdrawalTotal", () => {
         stellarLeg: undefined,
       }),
     ).toEqual({ units: "3500000", decimals: 6 });
+  });
+});
+
+describe("a Withdrawal of Stellar and EVM USDC", () => {
+  it("sends its Stellar Leg in the one RayController.withdraw, then carries its EVM Leg through Circle", async () => {
+    const service = withdrawals({ balance: 49_000_000n });
+    const quoted = (
+      await service.quote({
+        owner: OWNER,
+        index: 0,
+        recipient: OWNER,
+        legs: [
+          { chain: "base-sepolia", amount: undefined },
+          { chain: "stellar-testnet", amount: 25_000_000n },
+        ],
+      })
+    ).unwrap();
+
+    const relayed = (
+      await service.run(quoted, {
+        sign: (xdr) => Result.ok(`${xdr}+signed`),
+        save: () => undefined,
+      })
+    ).unwrap();
+
+    expect(relayed.stuck).toEqual([]);
+    expect(relayed.progress.stellarLeg?.stage).toBe("sent");
+    expect(relayed.progress.legs.map(({ chain, stage }) => [chain, stage])).toEqual([
+      ["base-sepolia", "minted"],
+    ]);
+    expect(withdrawalStatus(relayed.progress.legs, relayed.progress.stellarLeg)).toBe("Done");
+  });
+});
+
+describe("splitRequests", () => {
+  it.for([
+    ["no chain", [], { kind: "every" }, undefined],
+    [
+      "EVM chains only",
+      [{ chain: "base-sepolia", amount: 2n }],
+      { kind: "these", legs: [{ chain: "base-sepolia", amount: 2n }] },
+      undefined,
+    ],
+    ["Stellar only", [{ chain: "stellar-testnet", amount: 3n }], { kind: "none" }, { amount: 3n }],
+    [
+      "Stellar and an EVM chain",
+      [
+        { chain: "stellar-testnet", amount: undefined },
+        { chain: "arc-testnet", amount: undefined },
+      ],
+      { kind: "these", legs: [{ chain: "arc-testnet", amount: undefined }] },
+      { amount: undefined },
+    ],
+  ] as const)("names the EVM Legs to plan for %s", ([, requests, evm, stellar]) => {
+    expect(splitRequests(requests)).toEqual({ evm, stellar });
   });
 });

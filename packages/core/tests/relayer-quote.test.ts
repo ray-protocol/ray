@@ -123,7 +123,6 @@ describe("a quote with a Stellar Leg", () => {
     const quote = (await relayer.quote(stellarLeg(25_000_000n))).unwrap();
 
     expect(JSON.parse(quote.transaction)).toMatchObject({
-      contract: "RayController",
       owner: OWNER,
       index: 0,
       recipient: OWNER,
@@ -169,18 +168,59 @@ describe("a quote with a Stellar Leg", () => {
     });
   });
 
-  it("refuses Stellar and an EVM chain in one Withdrawal", async () => {
+  it("quotes Stellar and an EVM chain in one RayController.withdraw", async () => {
+    const { relayer } = relayerWorld();
+
+    const quote = (
+      await relayer.quote(
+        quoteRequest({
+          legs: [
+            { chain: "base-sepolia", amount: 25_000_000n },
+            { chain: "stellar-testnet", amount: 20_000_000n },
+          ],
+        }),
+      )
+    ).unwrap();
+
+    expect(JSON.parse(quote.transaction)).toMatchObject({
+      stellarAmount: "20000000",
+      legs: [{ domain: 6, amount: "25000000", maxFee: "3900" }],
+    });
+    expect(quote.stellarLeg).toEqual({
+      chain: "stellar-testnet",
+      name: "Stellar testnet",
+      amount: "20000000",
+      balance: "30000000",
+    });
+    expect(quote.legs.map(({ chain, amount }) => [chain, amount])).toEqual([
+      ["base-sepolia", "25000000"],
+    ]);
+  });
+
+  it("takes no EVM chain when only Stellar is named", async () => {
+    const { relayer, script } = relayerWorld();
+    script.balances["arc-testnet"] = 3_000_000n;
+
+    const quote = (await relayer.quote(stellarLeg())).unwrap();
+
+    expect(quote.legs).toEqual([]);
+  });
+
+  it("refuses the Withdrawal when its EVM Leg is under 1 USDC, though its Stellar Leg is fine", async () => {
     const { relayer } = relayerWorld();
 
     const quote = await relayer.quote(
       quoteRequest({
         legs: [
-          { chain: "stellar-testnet", amount: 25_000_000n },
-          { chain: "base-sepolia", amount: 25_000_000n },
+          { chain: "stellar-testnet", amount: 20_000_000n },
+          { chain: "base-sepolia", amount: 999_999n },
         ],
       }),
     );
 
-    expect(quote.isErr() && quote.error._tag).toBe("MixedWithdrawalError");
+    expect(quote.isErr() && quote.error).toMatchObject({
+      _tag: "LegAmountError",
+      chain: "base-sepolia",
+    });
   });
 });
