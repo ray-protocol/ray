@@ -16,6 +16,7 @@
     "@rayprotocol/core": "workspace:*",
     "@rayprotocol/evm": "workspace:*",
     "@rayprotocol/relayer-client": "workspace:*",
+    "@rayprotocol/stellar": "workspace:*",
     "@stellar/stellar-sdk": "catalog:",
     "@tanstack/react-router": "catalog:",
     "@tanstack/react-start": "catalog:",

@@ -64,17 +64,14 @@ function WalletBalances({
         <CardDescription>USDC in the Receiving address, on each chain.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <ChainBalances
-          balances={chains}
-          explorerFor={wallet.receivingAddress}
-          className="text-sm"
-        />
+        <ChainBalances balances={chains} explorerFor={wallet} className="text-sm" />
         {notice === undefined ? null : (
           <p role="status" className="text-xs text-muted-foreground">
             {notice}
           </p>
         )}
-        <Copyable label="Receiving address" value={wallet.receivingAddress} />
+        <Copyable label="EVM Receiving address" value={wallet.receivingAddress} />
+        <Copyable label="Stellar Receiving address" value={wallet.stellarReceivingAddress} />
       </CardContent>
     </Card>
   );

@@ -63,9 +63,15 @@ function WalletCard({
           <code className="font-mono text-[13px] [overflow-wrap:anywhere]">{wallet.walletId}</code>
         </div>
         <div className="flex min-w-0 flex-col gap-1">
-          <span className="text-xs text-muted-foreground">Receiving address</span>
+          <span className="text-xs text-muted-foreground">EVM Receiving address</span>
           <code className="truncate font-mono text-[13px]" title={wallet.receivingAddress}>
             {middle(wallet.receivingAddress)}
+          </code>
+        </div>
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className="text-xs text-muted-foreground">Stellar Receiving address</span>
+          <code className="truncate font-mono text-[13px]" title={wallet.stellarReceivingAddress}>
+            {middle(wallet.stellarReceivingAddress)}
           </code>
         </div>
         <div className="flex min-w-0 flex-col gap-1">
@@ -190,7 +196,7 @@ export function Wallets({ data, balances, refresh, onWalletCreated }: WalletsPro
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Unified Wallets"
-        description="Each Unified Wallet has its own Receiving address, the same on Base Sepolia, Arbitrum Sepolia and Arc testnet."
+        description="Each Unified Wallet has its own Receiving addresses: one for Base Sepolia, Arbitrum Sepolia and Arc testnet, and one for Stellar testnet."
         actions={wallets.items.length > 0 ? actions : undefined}
       />
       <WalletList wallets={wallets} balances={balances} refresh={refresh} create={create} />

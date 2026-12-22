@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CreateWalletButton } from "@/components/wallet-name-dialog";
-import { EVM_TESTNETS } from "@rayprotocol/core/chains";
+import { RAY_CHAINS } from "@rayprotocol/core/chains";
 import { ChainName } from "@/components/brand/marks";
 import { shortAddress } from "@/lib/snippet";
 import type { OwnerData } from "@/lib/use-owner-data";
@@ -117,7 +117,7 @@ export function Overview({ owner, data, onWalletCreated }: OverviewProps) {
     <div className="flex flex-col gap-8">
       <PageHeader
         title="Overview"
-        description="Buyers pay USDC on Base Sepolia, Arbitrum Sepolia or Arc testnet into one Receiving address that only your Stellar wallet controls."
+        description="Buyers pay USDC on Base Sepolia, Arbitrum Sepolia, Arc testnet or Stellar testnet into a Unified Wallet that only your Stellar wallet controls."
       />
       <div className="grid gap-4 sm:grid-cols-2">
         <Stat
@@ -153,14 +153,14 @@ export function Overview({ owner, data, onWalletCreated }: OverviewProps) {
           </CardHeader>
           <CardContent>
             <ul className="flex flex-col divide-y">
-              {EVM_TESTNETS.map((chain) => (
+              {RAY_CHAINS.testnet.map((chain) => (
                 <li
-                  key={chain.chainId}
+                  key={chain.slug}
                   className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
                 >
                   <ChainName chain={chain.slug} className="text-sm" />
                   <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                    {chain.chainId}
+                    {chain.network}
                   </span>
                 </li>
               ))}

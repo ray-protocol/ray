@@ -1,5 +1,5 @@
-import { EVM_TESTNETS } from "@rayprotocol/core/chains";
-import type { EvmChainName } from "@rayprotocol/core/chains";
+import { RAY_CHAINS } from "@rayprotocol/core/chains";
+import type { RayChainName } from "@rayprotocol/core/chains";
 import type { UnifiedWallet } from "@rayprotocol/core/owners";
 import { ChainName } from "@/components/brand/marks";
 import {
@@ -50,7 +50,7 @@ export function WalletFilter({
 }
 
 function ChainOption({ value }: { readonly value: string }) {
-  const chain = EVM_TESTNETS.find((candidate) => candidate.slug === value);
+  const chain = RAY_CHAINS.testnet.find((candidate) => candidate.slug === value);
   return chain === undefined ? "All chains" : <ChainName chain={chain.slug} />;
 }
 
@@ -58,18 +58,20 @@ export function ChainFilter({
   value,
   onChange,
 }: {
-  readonly value: EvmChainName | undefined;
-  readonly onChange: (chain: EvmChainName | undefined) => void;
+  readonly value: RayChainName | undefined;
+  readonly onChange: (chain: RayChainName | undefined) => void;
 }) {
   const items = [
     { value: ALL, label: "All chains" },
-    ...EVM_TESTNETS.map((chain) => ({ value: chain.slug, label: chain.name })),
+    ...RAY_CHAINS.testnet.map((chain) => ({ value: chain.slug, label: chain.name })),
   ];
   return (
     <Select
       items={items}
       value={value ?? ALL}
-      onValueChange={(next) => onChange(EVM_TESTNETS.find((chain) => chain.slug === next)?.slug)}
+      onValueChange={(next) =>
+        onChange(RAY_CHAINS.testnet.find((chain) => chain.slug === next)?.slug)
+      }
     >
       <SelectTrigger aria-label="Chain" className="w-full min-w-44 sm:w-auto">
         <SelectValue>{(selected: string) => <ChainOption value={selected} />}</SelectValue>

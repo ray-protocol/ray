@@ -1,5 +1,6 @@
 import type { PaymentWithWallet } from "@rayprotocol/core/activity";
-import { evmTestnet } from "@rayprotocol/core/chains";
+import { rayChain } from "@rayprotocol/core/chains";
+import { usdcDecimalsOn } from "@rayprotocol/core/usdc";
 import type { UnifiedWallet } from "@rayprotocol/core/owners";
 import { ChainName, UsdcIcon } from "@/components/brand/marks";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -27,7 +28,7 @@ function TransactionLink({ payment }: { readonly payment: PaymentWithWallet }) {
       className="inline-flex min-h-8 items-center font-mono text-[13px] underline decoration-muted-foreground/50 underline-offset-4 transition-colors duration-150 hover:decoration-foreground"
     >
       {short(payment.transactionHash)}
-      <span className="sr-only">, opens the {evmTestnet(payment.chain).name} block explorer</span>
+      <span className="sr-only">, opens the {rayChain(payment.chain).name} block explorer</span>
     </a>
   );
 }
@@ -93,7 +94,7 @@ function PaymentRow({
       <TableCell className="hidden sm:table-cell">{sender}</TableCell>
       <TableCell className="pr-4 text-right whitespace-normal sm:pr-2 sm:whitespace-nowrap">
         <span className="block font-mono text-[13px] tabular-nums [overflow-wrap:anywhere]">
-          {formatUsdc(payment.amount)}
+          {formatUsdc(payment.amount, usdcDecimalsOn(payment.chain))}
         </span>
         <span className="flex justify-end sm:hidden">
           <TransactionLink payment={payment} />
