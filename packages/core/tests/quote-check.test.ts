@@ -37,33 +37,16 @@ type Changes = {
   readonly owner?: string;
   readonly index?: number;
   readonly recipient?: string;
+  readonly stellarAmount?: bigint;
   readonly legs?: ReadonlyArray<xdr.ScVal>;
   readonly expiresAt?: number;
   readonly contract?: string;
   readonly functionName?: string;
 };
 
-const transaction = (changes: Changes = {}) =>
-  new TransactionBuilder(new Account(changes.source ?? OWNER, "41"), {
-    fee: "100",
-    networkPassphrase: STELLAR_TESTNET.networkPassphrase,
-  })
-    .addOperation(
-      new Contract(changes.contract ?? STELLAR_TESTNET.rayRouter).call(
-        changes.functionName ?? "withdraw",
-        Address.fromString(changes.owner ?? OWNER).toScVal(),
-        nativeToScVal(changes.index ?? 1, { type: "u32" }),
-        nativeToScVal(changes.recipient ?? OWNER, { type: "string" }),
-        xdr.ScVal.scvVec([
-          ...(changes.legs ?? [leg(6, 25_000_000n, 3900n), leg(26, 3_000_000n, 468n)]),
-        ]),
-      ),
-    )
-    .setTimebounds(0, changes.expiresAt ?? EXPIRES_AT)
-    .build()
-    .toXDR();
+const EVM_LEGS = [leg(6, 25_000_000n, 3900n), leg(26, 3_000_000n, 468n)];
 
-const controllerTransaction = (changes: Changes & { readonly stellarAmount?: bigint } = {}) =>
+const transaction = (changes: Changes = {}) =>
   new TransactionBuilder(new Account(changes.source ?? OWNER, "41"), {
     fee: "100",
     networkPassphrase: STELLAR_TESTNET.networkPassphrase,
@@ -74,13 +57,34 @@ const controllerTransaction = (changes: Changes & { readonly stellarAmount?: big
         Address.fromString(changes.owner ?? OWNER).toScVal(),
         nativeToScVal(changes.index ?? 1, { type: "u32" }),
         nativeToScVal(changes.recipient ?? OWNER, { type: "string" }),
-        nativeToScVal(changes.stellarAmount ?? 25_000_000n, { type: "i128" }),
-        xdr.ScVal.scvVec([...(changes.legs ?? [])]),
+        nativeToScVal(changes.stellarAmount ?? 0n, { type: "i128" }),
+        xdr.ScVal.scvVec([...(changes.legs ?? EVM_LEGS)]),
       ),
     )
     .setTimebounds(0, changes.expiresAt ?? EXPIRES_AT)
     .build()
     .toXDR();
+
+const routerTransaction = () =>
+  new TransactionBuilder(new Account(OWNER, "41"), {
+    fee: "100",
+    networkPassphrase: STELLAR_TESTNET.networkPassphrase,
+  })
+    .addOperation(
+      new Contract(STELLAR_TESTNET.rayRouter).call(
+        "withdraw",
+        Address.fromString(OWNER).toScVal(),
+        nativeToScVal(1, { type: "u32" }),
+        nativeToScVal(OWNER, { type: "string" }),
+        xdr.ScVal.scvVec(EVM_LEGS),
+      ),
+    )
+    .setTimebounds(0, EXPIRES_AT)
+    .build()
+    .toXDR();
+
+const controllerTransaction = (changes: Changes = {}) =>
+  transaction({ stellarAmount: 25_000_000n, legs: [], ...changes });
 
 const quote = (changes: Partial<QuoteView> = {}): QuoteView => ({
   owner: OWNER,
@@ -164,7 +168,11 @@ describe("checking a quote before the Owner signs it", () => {
     ["another contract", { transaction: transaction({ contract: STELLAR_TESTNET.usdc }) }],
     ["another function", { transaction: transaction({ functionName: "other" }) }],
     ["text that isn't XDR", { transaction: "not xdr" }],
-    ["a RayController.withdraw call", { transaction: controllerTransaction() }],
+    [
+      "a Stellar amount the quote doesn't show",
+      { transaction: controllerTransaction({ legs: EVM_LEGS }) },
+    ],
+    ["a direct RayRouter.withdraw call", { transaction: routerTransaction() }],
   ])("refuses a transaction with %s", (_, changes) => {
     const checked = checkQuote(quote(changes));
 
@@ -193,8 +201,35 @@ describe("checking a quote with a Stellar Leg before the Owner signs it", () => 
     expect(checked.isErr() && checked.error._tag).toBe("QuoteMismatchError");
   });
 
-  it("refuses a RayRouter.withdraw call", () => {
-    const checked = checkQuote(stellarQuote({ transaction: transaction() }));
+  it("refuses a direct RayRouter.withdraw call", () => {
+    const checked = checkQuote(stellarQuote({ transaction: routerTransaction() }));
+
+    expect(checked.isErr() && checked.error._tag).toBe("QuoteMismatchError");
+  });
+});
+
+describe("checking a quote with Stellar and EVM Legs before the Owner signs it", () => {
+  const bothQuote = (changes: Partial<QuoteView> = {}): QuoteView =>
+    stellarQuote({
+      legs: quote().legs,
+      transaction: controllerTransaction({ legs: EVM_LEGS }),
+      ...changes,
+    });
+
+  it("accepts one RayController.withdraw with the Stellar Leg and every EVM Leg the quote shows", () => {
+    expect(checkQuote(bothQuote()).isOk()).toBe(true);
+  });
+
+  it.each([
+    ["no Stellar amount", { stellarAmount: 0n, legs: EVM_LEGS }],
+    ["another Stellar amount", { stellarAmount: 25_000_001n, legs: EVM_LEGS }],
+    ["a missing EVM Leg", { legs: [leg(6, 25_000_000n, 3900n)] }],
+    [
+      "a higher max fee on an EVM Leg",
+      { legs: [leg(6, 25_000_000n, 9999n), leg(26, 3_000_000n, 468n)] },
+    ],
+  ])("refuses a RayController.withdraw with %s", (_, changes) => {
+    const checked = checkQuote(bothQuote({ transaction: controllerTransaction(changes) }));
 
     expect(checked.isErr() && checked.error._tag).toBe("QuoteMismatchError");
   });

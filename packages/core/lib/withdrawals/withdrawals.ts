@@ -19,7 +19,6 @@ import type {
   EvmChainClient,
   StellarClient,
   TransactionSigner,
-  WithdrawContract,
 } from "./ports.ts";
 import { stellarLegOutcome } from "./stellar-leg.ts";
 
@@ -197,10 +196,6 @@ function stopsLeg(leg: LegProgress) {
     LegStoppedError.is(error) ? error : stopped(leg, error.message, leg, error);
 }
 
-export const withdrawContractOf = (
-  progress: Pick<WithdrawalProgress, "stellarLeg">,
-): WithdrawContract => (progress.stellarLeg === undefined ? "RayRouter" : "RayController");
-
 export type WithdrawalService = ReturnType<typeof createWithdrawalService>;
 
 export function createWithdrawalService({
@@ -278,13 +273,13 @@ export function createWithdrawalService({
     Result.gen(async function* () {
       const id = walletId(owner, index);
       const receiving = receivingAddress(id);
-      const split = yield* splitRequests(requests);
+      const split = splitRequests(requests);
       const legs =
-        split.kind === "evm" ? yield* Result.await(planEvmLegs(receiving, split.legs)) : [];
+        split.evm === undefined ? [] : yield* Result.await(planEvmLegs(receiving, split.evm));
       const stellarLeg =
-        split.kind === "stellar"
-          ? yield* Result.await(planStellar(stellarReceivingAddress(id), split.leg))
-          : undefined;
+        split.stellar === undefined
+          ? undefined
+          : yield* Result.await(planStellar(stellarReceivingAddress(id), split.stellar));
       const noTrustline = yield* Result.await(lacksTrustline(recipient));
       const progress: QuotedProgress = {
         stage: "quoted",
@@ -311,7 +306,6 @@ export function createWithdrawalService({
     return stellar
       .buildWithdrawal(
         {
-          contract: withdrawContractOf(progress),
           stellarAmount: BigInt(progress.stellarLeg?.amount ?? "0"),
           owner: progress.owner,
           index: progress.index,
@@ -329,7 +323,7 @@ export function createWithdrawalService({
 
   const signQuote = (progress: QuotedProgress, sign: TransactionSigner) =>
     Result.gen(async function* () {
-      log(`1. Build the unsigned ${withdrawContractOf(progress)}.withdraw transaction`);
+      log("1. Build the unsigned RayController.withdraw transaction");
       const { xdr: unsignedXdr } = yield* Result.await(buildUnsigned(progress));
       log(`   ${unsignedXdr}`);
       log(`2. The Owner ${progress.owner} signs it`);

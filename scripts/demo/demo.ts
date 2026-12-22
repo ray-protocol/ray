@@ -173,7 +173,7 @@ for (const leg of quote.legs) {
   console.log(`${leg.name.padEnd(17)} ${leg.amount} USDC subunits, max fee ${leg.maxFee}`);
 }
 const submitted = unwrap(await relayer.submit(unwrap(await owner.sign(quote.transaction))));
-console.log(`RayRouter.withdraw ${submitted.withdraw.url}`);
+console.log(`RayController.withdraw ${submitted.withdraw.url}`);
 
 const describe = (view: WithdrawalView) =>
   `${view.status}: ${view.legs.map((leg) => `${leg.name} ${leg.status}`).join(", ")}`;

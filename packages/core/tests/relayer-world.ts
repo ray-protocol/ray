@@ -18,7 +18,6 @@ import type {
   LegOutcome,
   StellarClient,
   WithdrawCall,
-  WithdrawContract,
 } from "../withdrawals.ts";
 import { stellarReceivingAddress, walletId } from "../wallets.ts";
 import { attestedIn } from "./attested.ts";
@@ -32,7 +31,6 @@ const RELAYER = "0x0000000000000000000000000000000000000009";
 
 type Wire = {
   readonly nonce: number;
-  readonly contract: WithdrawContract;
   readonly stellarAmount: string;
   readonly owner: string;
   readonly index: number;
@@ -152,7 +150,7 @@ export function relayerWorld() {
   const eventsOf = (bumpedXdr: string) => {
     const signed = wire(bumpedXdr.replace("+bumped", ""));
     const amount = BigInt(signed.stellarAmount);
-    if (signed.contract !== "RayController" || script.stellarLeg === "noEvent") {
+    if (amount === 0n || script.stellarLeg === "noEvent") {
       return [];
     }
     const topics = (name: string) => [name, signed.owner, signed.index];
@@ -189,7 +187,6 @@ export function relayerWorld() {
       quotes += 1;
       const unsigned: Wire = {
         nonce: quotes,
-        contract: call.contract,
         stellarAmount: call.stellarAmount.toString(),
         owner: call.owner,
         index: call.index,
@@ -212,7 +209,6 @@ export function relayerWorld() {
       return parsed.andThen((signed) =>
         signed.signed
           ? Result.ok({
-              contract: signed.contract,
               stellarAmount: BigInt(signed.stellarAmount),
               owner: signed.owner,
               index: signed.index,
@@ -234,7 +230,7 @@ export function relayerWorld() {
           ? Result.err(
               new WithdrawalSimulationError({
                 owner: wire(signedXdr).owner,
-                message: "RayRouter would refuse this withdrawal",
+                message: "RayController would refuse this withdrawal",
               }),
             )
           : Result.ok(undefined),

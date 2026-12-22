@@ -90,19 +90,6 @@ export class NothingToWithdrawError extends TaggedError("NothingToWithdrawError"
   message: string;
 }> {}
 
-export class MixedWithdrawalError extends TaggedError("MixedWithdrawalError")<{
-  chains: ReadonlyArray<RayChainName>;
-  message: string;
-}> {
-  constructor(args: Readonly<{ chains: ReadonlyArray<RayChainName> }>) {
-    super({
-      ...args,
-      message:
-        "A Withdrawal takes Stellar or the EVM chains, not both. Withdraw the Stellar USDC on its own.",
-    });
-  }
-}
-
 export const MIN_LEG_AMOUNT = 1_000_000n;
 
 export const MIN_STELLAR_LEG_AMOUNT = 10_000_000n;
@@ -120,24 +107,21 @@ export const allLegs = <Leg, StellarLeg>(
   stellarLeg: StellarLeg | undefined,
 ): ReadonlyArray<Leg | StellarLeg> => (stellarLeg === undefined ? legs : [...legs, stellarLeg]);
 
-export type SplitRequests =
-  | { readonly kind: "evm"; readonly legs: ReadonlyArray<EvmLegRequest> }
-  | { readonly kind: "stellar"; readonly leg: StellarLegRequest };
+export type SplitRequests = {
+  readonly evm: ReadonlyArray<EvmLegRequest> | undefined;
+  readonly stellar: StellarLegRequest | undefined;
+};
 
 const isEvmRequest = (request: LegRequest): request is EvmLegRequest =>
   isEvmChainName(request.chain);
 
-export function splitRequests(
-  requests: ReadonlyArray<LegRequest>,
-): Result<SplitRequests, MixedWithdrawalError> {
+export function splitRequests(requests: ReadonlyArray<LegRequest>): SplitRequests {
   const evm = requests.filter(isEvmRequest);
   const stellar = requests.find((request) => request.chain === STELLAR_TESTNET.slug);
   if (stellar === undefined) {
-    return Result.ok({ kind: "evm", legs: evm });
+    return { evm, stellar: undefined };
   }
-  return evm.length === 0
-    ? Result.ok({ kind: "stellar", leg: { amount: stellar.amount } })
-    : Result.err(new MixedWithdrawalError({ chains: requests.map(({ chain }) => chain) }));
+  return { evm: evm.length > 0 ? evm : undefined, stellar: { amount: stellar.amount } };
 }
 
 export function planStellarLeg(

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
-import { Account, Contract, Keypair, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import {
+  Account,
+  Address,
+  Contract,
+  Keypair,
+  TransactionBuilder,
+  nativeToScVal,
+  xdr,
+} from "@stellar/stellar-sdk";
 import { STELLAR_TESTNET } from "@rayprotocol/core/chains";
 import { feeBump, inspectWithdrawal, signTransaction, withdrawOperation } from "../transactions.ts";
 
@@ -11,7 +19,7 @@ const LEGS = [
 ];
 const relayer = Keypair.fromRawEd25519Seed(Buffer.alloc(32, 2));
 
-const STELLAR_CLI_ARGS = [
+const STELLAR_CLI_ROUTER_ARGS = [
   "AAAAEgAAAAAAAAAAI+DT5Jq8nlChWXieslO3Yt+OmADwoBH53UDCrsLhEcA=",
   "AAAAAwAAAAc=",
   "AAAADgAAAEVNQVI2QlU3RVRLNko0VUZCTEY0SjVNU1RXNVJON0RVWUFEWUtBRVBaM1ZBTUZMV0M0RUk0QUFBQUFBQUFBQUFBQTdGVUUAAAA=",
@@ -26,6 +34,13 @@ const STELLAR_CLI_CONTROLLER_ARGS = [
   "AAAAEAAAAAEAAAAA",
 ];
 
+const STELLAR_CLI_BOTH_ARGS = [
+  ...STELLAR_CLI_CONTROLLER_ARGS.slice(0, 4),
+  "AAAAEAAAAAEAAAACAAAAEQAAAAEAAAADAAAADwAAAAZhbW91bnQAAAAAAAoAAAAAAAAAAAAAAAABfXhAAAAADwAAAAZkb21haW4AAAAAAAMAAAAGAAAADwAAAAdtYXhfZmVlAAAAAAoAAAAAAAAAAAAAAAAAAAyyAAAAEQAAAAEAAAADAAAADwAAAAZhbW91bnQAAAAAAAp/////////////////////AAAADwAAAAZkb21haW4AAAAAAAMAAAAaAAAADwAAAAdtYXhfZmVlAAAAAAoAAAAAAAAAAAAAAAAAAAAA",
+];
+
+const scVals = (args: ReadonlyArray<string>) => args.map((arg) => xdr.ScVal.fromXDR(arg, "base64"));
+
 const ownersTransaction = () =>
   new TransactionBuilder(new Account(owner.publicKey(), "41"), {
     fee: "100",
@@ -33,7 +48,6 @@ const ownersTransaction = () =>
   })
     .addOperation(
       withdrawOperation({
-        contract: "RayRouter",
         stellarAmount: 0n,
         owner: owner.publicKey(),
         index: 0,
@@ -46,10 +60,9 @@ const ownersTransaction = () =>
     .toXDR();
 
 describe("withdrawOperation", () => {
-  it("encodes the arguments exactly as the Stellar CLI does from RayRouter's own spec", () => {
+  it("encodes a Stellar Leg and EVM Legs for RayController exactly as the Stellar CLI does from RayController's own spec", () => {
     const operation = withdrawOperation({
-      contract: "RayRouter",
-      stellarAmount: 0n,
+      stellarAmount: 25_000_000n,
       owner: "GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP",
       index: 7,
       recipient: "MAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4AAAAAAAAAAAAA7FUE",
@@ -59,16 +72,15 @@ describe("withdrawOperation", () => {
       ],
     });
 
-    const cliOperation = new Contract(STELLAR_TESTNET.rayRouter).call(
+    const cliOperation = new Contract(STELLAR_TESTNET.rayController).call(
       "withdraw",
-      ...STELLAR_CLI_ARGS.map((arg) => xdr.ScVal.fromXDR(arg, "base64")),
+      ...scVals(STELLAR_CLI_BOTH_ARGS),
     );
     expect(operation.isOk() && operation.value.toXDR("base64")).toBe(cliOperation.toXDR("base64"));
   });
 
   it("encodes a Stellar Leg for RayController exactly as the Stellar CLI does from RayController's own spec", () => {
     const operation = withdrawOperation({
-      contract: "RayController",
       stellarAmount: 25_000_000n,
       owner: "GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP",
       index: 7,
@@ -78,7 +90,7 @@ describe("withdrawOperation", () => {
 
     const cliOperation = new Contract(STELLAR_TESTNET.rayController).call(
       "withdraw",
-      ...STELLAR_CLI_CONTROLLER_ARGS.map((arg) => xdr.ScVal.fromXDR(arg, "base64")),
+      ...scVals(STELLAR_CLI_CONTROLLER_ARGS),
     );
     expect(operation.isOk() && operation.value.toXDR("base64")).toBe(cliOperation.toXDR("base64"));
   });
@@ -87,25 +99,11 @@ describe("withdrawOperation", () => {
 describe("withdrawOperation", () => {
   it("refuses an Owner that isn't a Stellar address", () => {
     const result = withdrawOperation({
-      contract: "RayRouter",
       stellarAmount: 0n,
       owner: "0xe807138d58d3fdD0fF9Fab6bcf0751bB291878FB",
       index: 0,
       recipient: owner.publicKey(),
       legs: [],
-    });
-
-    expect(result.isErr() && result.error._tag).toBe("WithdrawalArgumentError");
-  });
-
-  it("refuses a Stellar amount for RayRouter, which has no Stellar Leg", () => {
-    const result = withdrawOperation({
-      contract: "RayRouter",
-      stellarAmount: 1n,
-      owner: owner.publicKey(),
-      index: 0,
-      recipient: owner.publicKey(),
-      legs: LEGS,
     });
 
     expect(result.isErr() && result.error._tag).toBe("WithdrawalArgumentError");
@@ -157,7 +155,6 @@ const transactionWith = (
 
 const withdrawal = (recipient = owner.publicKey()) =>
   withdrawOperation({
-    contract: "RayRouter",
     stellarAmount: 0n,
     owner: owner.publicKey(),
     index: 2,
@@ -167,7 +164,6 @@ const withdrawal = (recipient = owner.publicKey()) =>
 
 const stellarWithdrawal = () =>
   withdrawOperation({
-    contract: "RayController",
     stellarAmount: 25_000_000n,
     owner: owner.publicKey(),
     index: 1,
@@ -176,14 +172,13 @@ const stellarWithdrawal = () =>
   }).unwrap();
 
 describe("inspectWithdrawal", () => {
-  it("reads the call, the time limit and the hash of the Owner's signed RayRouter.withdraw", () => {
+  it("reads the call, the time limit and the hash of the Owner's signed RayController.withdraw with EVM Legs", () => {
     const transaction = transactionWith([withdrawal(OTHER.publicKey())]);
     transaction.sign(owner);
 
     const inspected = inspectWithdrawal(transaction.toXDR());
 
     expect(inspected.isOk() && inspected.value).toEqual({
-      contract: "RayRouter",
       owner: owner.publicKey(),
       index: 2,
       recipient: OTHER.publicKey(),
@@ -194,14 +189,13 @@ describe("inspectWithdrawal", () => {
     });
   });
 
-  it("reads the call, the time limit and the hash of the Owner's signed RayController.withdraw", () => {
+  it("reads the call, the time limit and the hash of the Owner's signed RayController.withdraw with a Stellar Leg", () => {
     const transaction = transactionWith([stellarWithdrawal()]);
     transaction.sign(owner);
 
     const inspected = inspectWithdrawal(transaction.toXDR());
 
     expect(inspected.isOk() && inspected.value).toEqual({
-      contract: "RayController",
       owner: owner.publicKey(),
       index: 1,
       recipient: OTHER.publicKey(),
@@ -209,6 +203,26 @@ describe("inspectWithdrawal", () => {
       legs: [],
       expiresAt: Number(transaction.timeBounds?.maxTime),
       hash: Buffer.from(transaction.hash()).toString("hex"),
+    });
+  });
+
+  it("refuses the Owner's signed direct RayRouter.withdraw, because every Withdrawal goes through RayController", () => {
+    const transaction = transactionWith([
+      new Contract(STELLAR_TESTNET.rayRouter).call(
+        "withdraw",
+        new Address(owner.publicKey()).toScVal(),
+        nativeToScVal(2, { type: "u32" }),
+        nativeToScVal(owner.publicKey(), { type: "string" }),
+        ...scVals(STELLAR_CLI_ROUTER_ARGS.slice(3)),
+      ),
+    ]);
+    transaction.sign(owner);
+
+    const inspected = inspectWithdrawal(transaction.toXDR());
+
+    expect(inspected.isErr() && inspected.error).toMatchObject({
+      _tag: "NotAWithdrawalError",
+      reason: "this one doesn't call RayController.withdraw",
     });
   });
 
@@ -248,7 +262,9 @@ describe("inspectWithdrawal", () => {
   });
 
   it("refuses a call to another contract function", () => {
-    const transaction = transactionWith([new Contract(STELLAR_TESTNET.rayRouter).call("other")]);
+    const transaction = transactionWith([
+      new Contract(STELLAR_TESTNET.rayController).call("other"),
+    ]);
     transaction.sign(owner);
 
     const inspected = inspectWithdrawal(transaction.toXDR());

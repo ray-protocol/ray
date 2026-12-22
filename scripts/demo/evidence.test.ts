@@ -131,7 +131,7 @@ describe("evidenceRows", () => {
         url: "https://sepolia.arbiscan.io/tx/0xa1",
       },
       { step: "x402 payment", chain: "Arc testnet", url: "https://testnet.arcscan.app/tx/0xc1" },
-      { step: "RayRouter.withdraw", chain: "Stellar testnet", url: stellar("s1").url },
+      { step: "RayController.withdraw", chain: "Stellar testnet", url: stellar("s1").url },
       {
         step: "receiveMessage and burn",
         chain: "Base Sepolia",

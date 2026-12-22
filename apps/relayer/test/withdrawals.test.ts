@@ -1,7 +1,14 @@
 import { checkQuote } from "@rayprotocol/core/relayer";
 import type { QuoteView } from "@rayprotocol/core/relayer";
-import { withdrawOperation } from "@rayprotocol/stellar/transactions";
-import { Account, TransactionBuilder } from "@stellar/stellar-sdk";
+import { STELLAR_TESTNET } from "@rayprotocol/core/chains";
+import {
+  Account,
+  Address,
+  Contract,
+  TransactionBuilder,
+  nativeToScVal,
+  xdr,
+} from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vite-plus/test";
 import { START, testWorld } from "./world.ts";
 
@@ -43,6 +50,9 @@ describe("POST /quotes", () => {
 });
 
 type View = { readonly id: string };
+
+const entry = (key: string, val: xdr.ScVal) =>
+  new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(key), val });
 
 describe("POST /withdrawals", () => {
   it("fee-bumps the Owner's signed transaction from Ray's fee account, sends it, and hands the Withdrawal to the Durable Object", async () => {
@@ -204,19 +214,6 @@ describe("a Withdrawal of Stellar USDC", () => {
     expect(checkQuote(quote).isOk()).toBe(true);
   });
 
-  it("refuses Stellar and an EVM chain in one Withdrawal", async () => {
-    const world = testWorld();
-
-    const response = await world.post("/quotes", {
-      owner: world.owner,
-      index: 0,
-      legs: [...STELLAR_LEG, { chain: "base-sepolia" }],
-    });
-
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({ error: { code: "MixedWithdrawalError" } });
-  });
-
   it("fee-bumps and sends the one transaction, and ends Done from RayController's event with no Circle step", async () => {
     const world = testWorld();
     const signed = await world.quoted(0, STELLAR_LEG);
@@ -253,21 +250,25 @@ describe("a Withdrawal of Stellar USDC", () => {
     });
   });
 
-  it("refuses a RayController.withdraw with an EVM Leg, and sends nothing", async () => {
+  it("refuses the Owner's signed direct RayRouter.withdraw, and sends nothing", async () => {
     const world = testWorld();
+    const leg = xdr.ScVal.scvMap([
+      entry("amount", nativeToScVal(1_000_000n, { type: "i128" })),
+      entry("domain", nativeToScVal(6, { type: "u32" })),
+      entry("max_fee", nativeToScVal(156n, { type: "i128" })),
+    ]);
     const unsigned = new TransactionBuilder(new Account(world.owner, "41"), {
       fee: "100",
       networkPassphrase: "Test SDF Network ; September 2015",
     })
       .addOperation(
-        withdrawOperation({
-          contract: "RayController",
-          owner: world.owner,
-          index: 0,
-          recipient: world.owner,
-          stellarAmount: 25_000_000n,
-          legs: [{ domain: 6, amount: 1_000_000n, maxFee: 156n }],
-        }).unwrap(),
+        new Contract(STELLAR_TESTNET.rayRouter).call(
+          "withdraw",
+          new Address(world.owner).toScVal(),
+          nativeToScVal(0, { type: "u32" }),
+          nativeToScVal(world.owner, { type: "string" }),
+          xdr.ScVal.scvVec([leg]),
+        ),
       )
       .setTimebounds(0, (world.now() + 60_000) / 1000)
       .build()
@@ -278,5 +279,42 @@ describe("a Withdrawal of Stellar USDC", () => {
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ error: { code: "NotAWithdrawalError" } });
     expect(world.submitted()).toEqual([]);
+  });
+});
+
+const BOTH_LEGS = [...STELLAR_LEG, { chain: "base-sepolia", amount: "25000000" }];
+
+describe("a Withdrawal of Stellar and EVM USDC", () => {
+  it("quotes one RayController.withdraw with the Stellar Leg and the EVM Leg, which the app's check accepts", async () => {
+    const world = testWorld();
+
+    const response = await world.post("/quotes", { owner: world.owner, index: 0, legs: BOTH_LEGS });
+
+    expect(response.status).toBe(200);
+    const quote = await response.json<QuoteView>();
+    expect(quote).toMatchObject({
+      legs: [{ chain: "base-sepolia", amount: "25000000", maxFee: "3900" }],
+      stellarLeg: { chain: "stellar-testnet", amount: "25000000" },
+    });
+    expect(checkQuote(quote).isOk()).toBe(true);
+  });
+
+  it("sends the one transaction, sends the Stellar Leg in it, and carries the EVM Leg to Done", async () => {
+    const world = testWorld();
+    const signed = await world.quoted(0, BOTH_LEGS);
+
+    const submitted = await (
+      await world.post("/withdrawals", { transaction: signed })
+    ).json<View>();
+    await world.runDelivery(submitted.id);
+    const shown = await (await world.request(`/withdrawals/${submitted.id}`)).json();
+
+    expect(shown).toMatchObject({
+      status: "Done",
+      withdraw: { hash: submitted.id },
+      legs: [{ chain: "base-sepolia", status: "Arrived", mintAndForward: { hash: "mint-hash" } }],
+      stellarLeg: { chain: "stellar-testnet", amount: "25000000", status: "Arrived" },
+    });
+    expect(world.submitted()).toHaveLength(1);
   });
 });

@@ -51,10 +51,7 @@ export type StellarLeg = {
   readonly maxFee: bigint;
 };
 
-export type WithdrawContract = "RayRouter" | "RayController";
-
 export type WithdrawCall = {
-  readonly contract: WithdrawContract;
   readonly owner: string;
   readonly index: number;
   readonly recipient: string;
@@ -121,7 +118,7 @@ export class NotAWithdrawalError extends TaggedError("NotAWithdrawalError")<{
   constructor(args: Readonly<{ reason: string }>) {
     super({
       ...args,
-      message: `Ray only sends an Owner's signed RayRouter.withdraw or RayController.withdraw call, and ${args.reason}.`,
+      message: `Ray only sends an Owner's signed RayController.withdraw call, and ${args.reason}.`,
     });
   }
 }
