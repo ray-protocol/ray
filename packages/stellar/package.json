@@ -2,15 +2,17 @@
   "name": "@rayprotocol/stellar",
   "version": "0.0.0",
   "private": true,
-  "description": "Ray's Stellar adapter: builds, fee-bumps and sends the relayer's transactions through Stellar RPC",
+  "description": "Ray's Stellar adapter: settles x402 payments and builds, fee-bumps and sends the relayer's transactions through Stellar RPC",
   "type": "module",
   "exports": {
     "./client": "./client.ts",
-    "./transactions": "./transactions.ts"
+    "./transactions": "./transactions.ts",
+    "./settlement": "./settlement.ts"
   },
   "dependencies": {
     "@rayprotocol/core": "workspace:*",
     "@stellar/stellar-sdk": "catalog:",
+    "@x402/stellar": "catalog:",
     "better-result": "catalog:",
     "viem": "catalog:"
   },

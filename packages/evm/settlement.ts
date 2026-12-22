@@ -1,7 +1,7 @@
 export {
-  createEvmSettlement,
-  settlementWith,
-  type EvmSettlementOptions,
+  createEvmSchemes,
+  evmSchemesWith,
+  type EvmSchemesOptions,
   type RpcUrls,
   type SettlementChain,
 } from "./lib/settlement.ts";

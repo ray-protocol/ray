@@ -4,7 +4,6 @@ import {
   AlreadyFeeBumpedError,
   FeeBumpError,
   NotAWithdrawalError,
-  StellarRpcError,
   StellarTransactionError,
   TransactionXdrError,
   WithdrawalArgumentError,
@@ -17,11 +16,11 @@ import type {
   StellarLeg,
   TransactionSigner,
   WithdrawCall,
+  StellarRpcError,
 } from "@rayprotocol/core/withdrawals";
 import type { FeeBumpTransaction, Transaction } from "@stellar/stellar-sdk";
 import {
   Address,
-  Asset,
   BASE_FEE,
   Contract,
   Keypair,
@@ -35,6 +34,7 @@ import {
 } from "@stellar/stellar-sdk";
 import { Result, TaggedError } from "better-result";
 import { hexToBytes } from "viem";
+import { USDC, call } from "./rpc.ts";
 
 export type StellarRpc = Pick<
   rpc.Server,
@@ -70,7 +70,6 @@ const QUOTE_SECONDS = 300;
 const POLL_ATTEMPTS = 60;
 const RESEND_ATTEMPTS = 5;
 const RESEND_AFTER_MS = 2000;
-const USDC = new Asset("USDC", STELLAR_TESTNET.usdcIssuer);
 
 export function withdrawOperation(
   withdrawal: WithdrawCall,
@@ -453,18 +452,6 @@ function failedOnChain(hash: string, status: string): StellarTransactionError {
     hash,
     status,
     message: `Stellar transaction ${hash} ended ${status}. Look it up on an explorer before sending it again`,
-  });
-}
-
-function call<T>(operation: string, run: () => Promise<T>): Promise<Result<T, StellarRpcError>> {
-  return Result.tryPromise({
-    try: run,
-    catch: (cause) =>
-      new StellarRpcError({
-        operation,
-        message: `Stellar RPC ${operation} failed: ${cause instanceof Error ? cause.message : String(cause)}. A simulation failure means nothing was sent; a network failure is safe to retry`,
-        cause,
-      }),
   });
 }
 

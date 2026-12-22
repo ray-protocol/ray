@@ -37,13 +37,13 @@ The Buyer checks that the Receiving address has no code before it pays, and that
 
 ## Pay on Stellar through x402.org's facilitator
 
-Ray's Facilitator doesn't settle Stellar payments yet, so the paid API can use x402.org's facilitator instead, with no API key. Put the Buyer's Stellar secret key in `buyer/.env` as `BUYER_STELLAR_SECRET`. That account needs a USDC trustline and USDC, but no XLM for fees. Then:
+Ray's Facilitator settles Stellar payments too, and the paid API can also use x402.org's facilitator, with no API key. Put the Buyer's Stellar secret key in `buyer/.env` as `BUYER_STELLAR_SECRET`. That account needs a USDC trustline and USDC, but no XLM for fees. Then:
 
 ```sh
 cd examples/paid-api && FACILITATOR=x402.org vp run start
 cd examples/buyer && vp run buy --chain stellar-testnet --out results/stellar-x402-org.json
 ```
 
-The first USDC sent to a Stellar Receiving address creates its USDC balance entry, which costs about 2.2 XLM in fees. x402.org's facilitator refuses that payment with `invalid_exact_stellar_payload_fee_exceeds_maximum`. Send any USDC amount to the address once from a funded account first (see [`docs/recorded-runs.md`](../docs/recorded-runs.md)).
+The first USDC sent to a Stellar Receiving address creates its USDC balance entry, which cost 3.6 XLM in fees on Dec 22, 2026 ([ADR 0018](../docs/adr/0018-stellar-payments-are-written-by-rays-facilitator.md)). Ray's Facilitator pays it. x402.org's facilitator refuses that payment with `invalid_exact_stellar_payload_fee_exceeds_maximum`. Send any USDC amount to the address once from a funded account first (see [`docs/recorded-runs.md`](../docs/recorded-runs.md)).
 
 To run these with a Withdrawal after them, in one command, see [`docs/demo.md`](../docs/demo.md).

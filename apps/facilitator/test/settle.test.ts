@@ -7,9 +7,9 @@ import type { Address, Hex, Log } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { describe, expect, it } from "vite-plus/test";
 import { issueApiKey } from "./api-keys.ts";
-import { settlementWith } from "@rayprotocol/evm/settlement";
+import { evmSchemesWith } from "@rayprotocol/evm/settlement";
 import type { SettlementChain } from "@rayprotocol/evm/settlement";
-import { composeRay, rpcUrlsOf } from "../src/ray.ts";
+import { composeRay, rpcUrlsOf, settlementsWith } from "../src/ray.ts";
 import { createApp } from "../src/routes.ts";
 
 const SPIKE_OWNER = "GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP";
@@ -96,7 +96,9 @@ describe("a Buyer's payment to the Owner's Receiving address on Arc testnet", ()
   it("verifies, then settles with one transferWithAuthorization sent by the Facilitator", async () => {
     const chains = fakeChains();
     const app = createApp(
-      composeRay((bindings) => settlementWith(chains.signerFor, rpcUrlsOf(bindings))),
+      composeRay(
+        settlementsWith((bindings) => evmSchemesWith(chains.signerFor, rpcUrlsOf(bindings))),
+      ),
     );
     const apiKey = await issueApiKey(SPIKE_OWNER);
     const { payload } = await new ExactEvmScheme(BUYER).createPaymentPayload(2, arcRequirements);
