@@ -1,16 +1,27 @@
 import type { EvmChainName } from "@rayprotocol/core/chains";
 import { createOwnerService } from "@rayprotocol/core/owners";
 import type { OwnerService } from "@rayprotocol/core/owners";
-import { createPaymentService } from "@rayprotocol/core/payments";
-import type { PaymentService, Settlement } from "@rayprotocol/core/payments";
-import { createEvmSettlement } from "@rayprotocol/evm/settlement";
+import { createPaymentService, settlementOf } from "@rayprotocol/core/payments";
+import type {
+  PaymentService,
+  Settlement,
+  SettlementScheme,
+  StellarLedger,
+} from "@rayprotocol/core/payments";
+import { createEvmSchemes } from "@rayprotocol/evm/settlement";
 import type { RpcUrls } from "@rayprotocol/evm/settlement";
+import { createStellarSettlement } from "@rayprotocol/stellar/settlement";
+import type { StellarSettlement } from "@rayprotocol/stellar/settlement";
 import { panic } from "better-result";
 import { drizzle } from "drizzle-orm/d1";
 
 export type Ray = { readonly owners: OwnerService; readonly payments: PaymentService };
 
-export type SettlementFor = (env: Env) => Settlement;
+export type Settlements = { readonly settlement: Settlement; readonly stellar: StellarLedger };
+
+export type SettlementsFor = (env: Env) => Settlements;
+
+export type SchemesFor = (env: Env) => ReadonlyArray<SettlementScheme>;
 
 export function rpcUrlsOf(env: Env): RpcUrls {
   return {
@@ -20,30 +31,58 @@ export function rpcUrlsOf(env: Env): RpcUrls {
   } satisfies Record<EvmChainName, string>;
 }
 
-export const evmSettlement: SettlementFor = (env) =>
-  createEvmSettlement({ privateKey: env.FACILITATOR_PRIVATE_KEY, rpcUrls: rpcUrlsOf(env) }).match({
-    ok: (settlement) => settlement,
+export const evmSchemes: SchemesFor = (env) =>
+  createEvmSchemes({ privateKey: env.FACILITATOR_PRIVATE_KEY, rpcUrls: rpcUrlsOf(env) }).match({
+    ok: (schemes) => schemes,
     err: (error) => panic(error.message),
   });
 
-export function composeRay(settlementFor: SettlementFor): (env: Env) => Ray {
-  const settlements = new WeakMap<Env, Settlement>();
-  const settlementOf = (env: Env): Settlement => {
-    const known = settlements.get(env);
-    if (known !== undefined) {
-      return known;
-    }
-    const settlement = settlementFor(env);
-    settlements.set(env, settlement);
-    return settlement;
-  };
-  return (env) => ({
-    owners: createOwnerService({
-      db: drizzle(env.DB),
-      now: () => Date.now(),
-      randomBytes: (length) => crypto.getRandomValues(new Uint8Array(length)),
-      newId: () => crypto.randomUUID(),
-    }),
-    payments: createPaymentService({ settlement: settlementOf(env) }),
+export function stellarSettlementOf(env: Env): StellarSettlement {
+  return createStellarSettlement({
+    feeSourceSecret: env.FACILITATOR_STELLAR_SECRET,
+    rpcUrl: env.STELLAR_TESTNET_RPC_URL,
+  }).match({
+    ok: (settlement) => settlement,
+    err: (error) => panic(error.message),
   });
+}
+
+export function settlementsWith(
+  evmSchemesFor: SchemesFor,
+  stellarFor: (env: Env) => StellarSettlement = stellarSettlementOf,
+): SettlementsFor {
+  return (env) => {
+    const stellar = stellarFor(env);
+    return {
+      settlement: settlementOf([...evmSchemesFor(env), stellar.scheme]),
+      stellar: stellar.ledger,
+    };
+  };
+}
+
+export const raySettlements: SettlementsFor = settlementsWith(evmSchemes);
+
+export function composeRay(settlementsFor: SettlementsFor): (env: Env) => Ray {
+  const known = new WeakMap<Env, Settlements>();
+  const settlementsOf = (env: Env): Settlements => {
+    const cached = known.get(env);
+    if (cached !== undefined) {
+      return cached;
+    }
+    const settlements = settlementsFor(env);
+    known.set(env, settlements);
+    return settlements;
+  };
+  return (env) => {
+    const db = drizzle(env.DB);
+    return {
+      owners: createOwnerService({
+        db,
+        now: () => Date.now(),
+        randomBytes: (length) => crypto.getRandomValues(new Uint8Array(length)),
+        newId: () => crypto.randomUUID(),
+      }),
+      payments: createPaymentService({ ...settlementsOf(env), db }),
+    };
+  };
 }

@@ -56,13 +56,13 @@ export default {
     },
     {
       name: "network-sdks-in-adapters",
-      comment: "Only an adapter talks to Stellar RPC or settles x402 on EVM chains.",
+      comment: "Only an adapter talks to Stellar RPC or settles x402 on a chain.",
       severity: "error",
       from: {
         path: "^(apps|packages|examples|scripts)/",
         pathNot: "^(packages/(evm|stellar|circle)/|apps/[^/]+/test/|examples/)",
       },
-      to: { path: "node_modules/.*(@stellar/stellar-sdk|@x402/evm)/" },
+      to: { path: "node_modules/.*(@stellar/stellar-sdk|@x402/evm|@x402/stellar)/" },
     },
     {
       name: "entry-points-only-from-outside",

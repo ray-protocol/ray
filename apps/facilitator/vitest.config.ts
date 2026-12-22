@@ -17,6 +17,8 @@ export default defineConfig(async () => ({
           BASE_SEPOLIA_RPC_URL: UNREACHABLE_RPC,
           ARBITRUM_SEPOLIA_RPC_URL: UNREACHABLE_RPC,
           ARC_TESTNET_RPC_URL: UNREACHABLE_RPC,
+          FACILITATOR_STELLAR_SECRET: "SDM44P5OKK57YSNBCL6RUBQOD2NN6LGQLJCEUU6YVGH653ELPW4A7R55",
+          STELLAR_TESTNET_RPC_URL: "https://stellar-rpc.invalid",
           TEST_MIGRATIONS: await readD1Migrations(migrationsDir),
         },
       },

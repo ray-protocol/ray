@@ -2,7 +2,7 @@
   "name": "@rayprotocol/facilitator",
   "version": "0.0.0",
   "private": true,
-  "description": "Ray's x402 Facilitator: settles USDC payments to an Owner's Receiving addresses and pays the gas",
+  "description": "Ray's x402 Facilitator: settles USDC payments to an Owner's Receiving addresses and pays the gas and the Stellar fees",
   "type": "module",
   "scripts": {
     "build": "cf build",
@@ -12,6 +12,7 @@
   "dependencies": {
     "@rayprotocol/core": "workspace:*",
     "@rayprotocol/evm": "workspace:*",
+    "@rayprotocol/stellar": "workspace:*",
     "better-result": "catalog:",
     "drizzle-orm": "catalog:",
     "hono": "catalog:"
@@ -21,9 +22,11 @@
     "@cloudflare/vitest-plugin": "catalog:",
     "@rayprotocol/db": "workspace:*",
     "@stellar/stellar-base": "catalog:",
+    "@stellar/stellar-sdk": "catalog:",
     "@types/node": "catalog:",
     "@x402/core": "catalog:",
     "@x402/evm": "catalog:",
+    "@x402/stellar": "catalog:",
     "cf": "catalog:",
     "typescript": "catalog:",
     "viem": "catalog:",

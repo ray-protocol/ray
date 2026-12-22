@@ -489,6 +489,9 @@ importers:
       '@rayprotocol/evm':
         specifier: workspace:*
         version: link:../../packages/evm
+      '@rayprotocol/stellar':
+        specifier: workspace:*
+        version: link:../../packages/stellar
       better-result:
         specifier: 'catalog:'
         version: 3.0.1
@@ -511,6 +514,9 @@ importers:
       '@stellar/stellar-base':
         specifier: 'catalog:'
         version: 15.0.0
+      '@stellar/stellar-sdk':
+        specifier: 'catalog:'
+        version: 17.5.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -520,6 +526,9 @@ importers:
       '@x402/evm':
         specifier: 'catalog:'
         version: 2.34.0(bufferutil@4.2.0)(typescript@7.1.2)(utf-8-validate@6.1.0)
+      '@x402/stellar':
+        specifier: 'catalog:'
+        version: 2.34.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       cf:
         specifier: 'catalog:'
         version: 1.2.0(@types/node@26.6.12)(bufferutil@4.2.0)(utf-8-validate@6.1.0)
@@ -757,6 +766,9 @@ importers:
       '@stellar/stellar-sdk':
         specifier: 'catalog:'
         version: 17.5.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+      '@x402/stellar':
+        specifier: 'catalog:'
+        version: 2.34.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       better-result:
         specifier: 'catalog:'
         version: 3.0.1
