@@ -1,6 +1,6 @@
 # Glossary
 
-Ray lets API sellers on Stellar get paid by x402 buyers on EVM chains into one address, the same on every chain, that only their Stellar account controls. The sellers then bring the USDC home to Stellar.
+Ray lets API sellers on Stellar get paid by x402 buyers on EVM chains and on Stellar into one Unified Wallet that only their Stellar account controls. The sellers then bring the USDC home to Stellar.
 
 ## Language
 
@@ -24,12 +24,16 @@ _Avoid_: Signer, admin, passkey
 One receiving identity of a **Seller**, with its own **Receiving address**. Buyers on every supported chain pay into it, and only its **Owner** can move what it holds. It has no key of its own. Each Owner numbers its Unified Wallets 0, 1, 2, …, and that number fixes the **Wallet ID**. Code calls the number `index`.
 _Avoid_: Agent, account, vault
 
+**Wallet name**:
+The label that an **Owner** gives to a **Unified Wallet** so that it can find the wallet in the app. Only the Owner sees it, and the Owner can change it at any time. Two Unified Wallets can have the same Wallet name. It never changes the **Wallet ID** or the **Receiving address**.
+_Avoid_: Label, alias, title
+
 **Wallet ID**:
 The public ID of a **Unified Wallet**, for example `ray_5kq3…`, safe to ship in code. It fixes the **Receiving address** and the **Owner**, and it never changes.
 _Avoid_: agentId, name, handle
 
 **Receiving address**:
-The EVM address of one **Unified Wallet**. It is the same on every supported chain and can receive USDC before anything is deployed there.
+The address where **Buyers** pay one **Unified Wallet** on one chain. It is the same on every EVM chain, and each other kind of chain has its own. It can receive USDC before anything is deployed there.
 _Avoid_: Deposit address, payTo, smart account
 
 **Withdrawal**:
