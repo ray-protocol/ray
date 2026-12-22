@@ -1,5 +1,24 @@
 # Recorded runs
 
+## Dec 22, 2026: one approval withdraws from Stellar and Base Sepolia
+
+The Relayer carried a Withdrawal with a Stellar Leg and a Base Sepolia Leg on Dec 22, 2026 at 11:27 UTC, for [issue #40](https://github.com/ray-protocol/ray/issues/40). It ran from branch `feat/withdraw-stellar-evm` (commit `3cbb6db`), with the Relayer Worker in `vp run dev` on `localhost:8788` and a script that did what the Withdraw screen does: `POST /quotes` through `@rayprotocol/relayer-client`, `checkQuote`, the Owner's one signature, `POST /withdrawals`, then `GET /withdrawals/:id` until the Withdrawal ended. It took 30 seconds.
+
+| Step                                 | Chain           | Transaction                                                                                                                    |
+| ------------------------------------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| USDC `transfer`, 2 USDC              | Base Sepolia    | [`0xc05540c4…fb50`](https://sepolia.basescan.org/tx/0xc05540c4d06d712443955b1a5e1ece17788e4e433e13d411b80d700d5269fb50)        |
+| USDC `transfer`, 2 USDC              | Stellar testnet | [`26f0c4ba…7a84`](https://stellar.expert/explorer/testnet/tx/26f0c4badca63d4e95023fb46b616e39cac6d68929b61d323a27898aed907a84) |
+| `RayController.withdraw`, fee-bumped | Stellar testnet | [`573ff50b…16a9`](https://stellar.expert/explorer/testnet/tx/573ff50bbb284714489851dfb2ae9024008a3cd88807d9467c6d3086539d16a9) |
+| `receiveMessage` and burn, 2 USDC    | Base Sepolia    | [`0x3d12ed59…bc03`](https://sepolia.basescan.org/tx/0x3d12ed59b19bf6d3daacb60563b25c0a28eef0a9bfb76fa60c99683e85f8bc03)        |
+| `mint_and_forward` from Base Sepolia | Stellar testnet | [`dac4eaa0…5ec7`](https://stellar.expert/explorer/testnet/tx/dac4eaa0a324571e16a3965d656eefae09fe2f5ecfe124cb3855f446e83d5ec7) |
+
+- The Owner is `GCKMTHJQTXYBOFF36LW7QZCFFQFSQLSWQZA4B4IE2CVDICNJYV2KTUDT`. It is also the recipient.
+- The Unified Wallet is number 0, `ray_3wmqxv5u7vu44uucfyvls43uda3i24xs`. Its EVM Receiving address is `0xb30DEC240E82aE0A9764cDf7B09F4503CeF1a683` and its Stellar Receiving address is [`CCUGMDWP72NNV4YQFLVBBJ66EFWJCTILGD2R3GHK6QL3D6MEFHQCID6W`](https://stellar.expert/explorer/testnet/contract/CCUGMDWP72NNV4YQFLVBBJ66EFWJCTILGD2R3GHK6QL3D6MEFHQCID6W). A test Buyer paid 2 USDC to the first and the Owner paid 2 USDC to the second before the run.
+- The quote held one EVM Leg, `{ chain: "base-sepolia", amount: "2000000", maxFee: "312" }`, and one Stellar Leg, `{ amount: "20000000", balance: "20000000" }`. `checkQuote` accepted the transaction, one `RayController.withdraw(owner, 0, recipient, 20000000, [{ domain: 6, amount: 2000000, max_fee: 312 }])`.
+- The Relayer's fee account `GDSZTNUL7OB56SKPZJEDVBZ4RTLF7OPMDS5CBNN4S4JVKD574QAIF2UO` fee-bumped the Owner's transaction (ledger 6,383,040) and paid 11,826 stroops. The Owner signed once and paid no fee.
+
+In that one transaction, the Stellar Receiving address sent 20,000,000 to the recipient, `RayController` emitted `stellar_leg_sent` with topics `[stellar_leg_sent, owner, 0]`, and `RayController` called `RayRouter.withdraw`, which emitted `leg_sent` for domain 6 and sent one Circle message. The Relayer ended the Stellar Leg Arrived from the event, delivered the message on Base Sepolia, and called `mint_and_forward` on Stellar (ledger 6,383,044). The Withdrawal ended Done, with both Legs Arrived. After the run, both Receiving addresses hold 0. The deployed `RayController` and `RayRouter` code is the code in this commit: `stellar contract fetch` gives the Wasm hashes `793e227c…422a` and `6c3d7f97…1d30`, the same as `stellar contract build`.
+
 ## Dec 22, 2026: a Withdrawal of a Unified Wallet's Stellar USDC, through the Relayer
 
 The Relayer carried a Withdrawal with one Stellar Leg on Dec 22, 2026 at 11:10 UTC, for [issue #39](https://github.com/ray-protocol/ray/issues/39). It ran from branch `feat/withdraw-stellar` (commit `a0f80fb`), with the Relayer Worker in `vp run dev` on `localhost:8788` and a script that did what the Withdraw screen does: `POST /quotes` through `@rayprotocol/relayer-client`, `checkQuote`, the Owner's signature, `POST /withdrawals`, then `GET /withdrawals/:id` until the Withdrawal ended.
