@@ -1,20 +1,20 @@
-import { EVM_TESTNETS } from "@rayprotocol/core/chains";
-import type { EvmChainName } from "@rayprotocol/core/chains";
+import { RAY_CHAINS, STELLAR_TESTNET } from "@rayprotocol/core/chains";
+import type { RayChainName } from "@rayprotocol/core/chains";
 import { isWithdrawalRecipient } from "@rayprotocol/core/relayer";
-import { parseUsdc, usdcOn } from "@rayprotocol/core/usdc";
-import { MIN_LEG_AMOUNT } from "@rayprotocol/core/withdrawals";
+import { parseUsdc, usdcDecimalsOn, usdcOn } from "@rayprotocol/core/usdc";
+import { MIN_LEG_AMOUNT, MIN_STELLAR_LEG_AMOUNT } from "@rayprotocol/core/withdrawals";
 import type { LegRequest } from "@rayprotocol/core/withdrawals";
 import { Result, TaggedError } from "better-result";
 import { formatUsdc } from "./usdc.ts";
 
-export type Amounts = Readonly<Record<EvmChainName, string>>;
+export type Amounts = Readonly<Record<RayChainName, string>>;
 
 export type RecipientChoice =
   | { readonly kind: "owner" }
   | { readonly kind: "other"; readonly address: string };
 
 export class WithdrawFormError extends TaggedError("WithdrawFormError")<{
-  field: EvmChainName | "recipient" | "legs";
+  field: RayChainName | "recipient" | "legs";
   message: string;
 }> {}
 
@@ -22,27 +22,33 @@ export const EMPTY_AMOUNTS: Amounts = {
   "base-sepolia": "",
   "arbitrum-sepolia": "",
   "arc-testnet": "",
+  "stellar-testnet": "",
 };
+
+export const minimumOn = (chain: RayChainName): bigint =>
+  chain === STELLAR_TESTNET.slug ? MIN_STELLAR_LEG_AMOUNT : MIN_LEG_AMOUNT;
 
 const fail = (field: WithdrawFormError["field"], message: string) =>
   Result.err(new WithdrawFormError({ field, message }));
 
 function legFor(
-  chain: EvmChainName,
+  chain: RayChainName,
   text: string,
   balance: bigint | undefined,
 ): Result<ReadonlyArray<LegRequest>, WithdrawFormError> {
   if (text.trim() === "") {
     return Result.ok([]);
   }
-  const amount = parseUsdc(text);
+  const decimals = usdcDecimalsOn(chain);
+  const amount = parseUsdc(text, decimals);
   if (amount === undefined) {
-    return fail(chain, "Enter an amount with up to 6 decimals, like 25 or 12.5.");
+    return fail(chain, `Enter an amount with up to ${decimals} decimals, like 25 or 12.5.`);
   }
-  if (amount < MIN_LEG_AMOUNT) {
+  const minimum = minimumOn(chain);
+  if (amount < minimum) {
     return fail(
       chain,
-      `Enter at least ${formatUsdc(usdcOn(chain, MIN_LEG_AMOUNT))} USDC, or leave this chain empty.`,
+      `Enter at least ${formatUsdc(usdcOn(chain, minimum))} USDC, or leave this chain empty.`,
     );
   }
   if (balance !== undefined && amount > balance) {
@@ -56,15 +62,19 @@ function legFor(
 
 export function legRequests(
   amounts: Amounts,
-  balances: Readonly<Partial<Record<EvmChainName, bigint>>>,
+  balances: Readonly<Partial<Record<RayChainName, bigint>>>,
 ): Result<ReadonlyArray<LegRequest>, WithdrawFormError> {
   return Result.all(
-    EVM_TESTNETS.map(({ slug }) => legFor(slug, amounts[slug], balances[slug])),
+    RAY_CHAINS.testnet.map(({ slug }) => legFor(slug, amounts[slug], balances[slug])),
   ).andThen((legs) => {
     const flat = legs.flat();
-    return flat.length > 0
-      ? Result.ok(flat)
-      : fail("legs", "Enter an amount for at least one chain.");
+    if (flat.length === 0) {
+      return fail("legs", "Enter an amount for at least one chain.");
+    }
+    const stellar = flat.some(({ chain }) => chain === STELLAR_TESTNET.slug);
+    return stellar && flat.length > 1
+      ? fail("legs", "Withdraw Stellar USDC on its own. Clear the other chains or Stellar.")
+      : Result.ok(flat);
   });
 }
 

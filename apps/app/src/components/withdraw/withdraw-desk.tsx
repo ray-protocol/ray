@@ -1,8 +1,7 @@
-import { EVM_TESTNETS, evmTestnet } from "@rayprotocol/core/chains";
+import { EVM_TESTNETS, RAY_CHAINS, STELLAR_TESTNET, rayChain } from "@rayprotocol/core/chains";
 import type { ChainBalance } from "@rayprotocol/core/activity";
-import type { EvmChainName } from "@rayprotocol/core/chains";
+import type { RayChainName } from "@rayprotocol/core/chains";
 import type { QuoteView } from "@rayprotocol/core/relayer";
-import { MIN_LEG_AMOUNT } from "@rayprotocol/core/withdrawals";
 import { sumUsdc, usdcDecimal, usdcOn } from "@rayprotocol/core/usdc";
 import { useState } from "react";
 import { ChainName, StellarIcon, UsdcIcon } from "@/components/brand/marks";
@@ -35,10 +34,11 @@ import { usePolled } from "@/lib/use-polled";
 import { useWithdrawFlow } from "@/lib/use-withdraw-flow";
 import type { WithdrawRequest } from "@/lib/use-withdraw-flow";
 import { formatUsdc } from "@/lib/usdc";
-import { EMPTY_AMOUNTS, legRequests, recipientOf } from "@/lib/withdraw-form";
+import { EMPTY_AMOUNTS, legRequests, minimumOn, recipientOf } from "@/lib/withdraw-form";
+import { withdrawalTotal } from "@/lib/withdrawal-total";
 import type { Amounts, RecipientChoice, WithdrawFormError } from "@/lib/withdraw-form";
 
-type Balances = Readonly<Partial<Record<EvmChainName, bigint>>>;
+type Balances = Readonly<Partial<Record<RayChainName, bigint>>>;
 
 type WithdrawDeskProps = {
   readonly owner: string;
@@ -58,20 +58,25 @@ const WARNING_TITLE: Readonly<Record<QuoteView["warnings"][number]["kind"], stri
   noUsdcTrustline: "The recipient has no USDC trustline",
 };
 
-const plainDecimal = (chain: EvmChainName, units: bigint): string =>
+const plainDecimal = (units: bigint, chain: RayChainName): string =>
   usdcDecimal(usdcOn(chain, units)).replace(/\.?0+$/, "");
 
-const wholeBalances = (balances: Balances): Amounts => ({
-  ...EMPTY_AMOUNTS,
-  ...Object.fromEntries(
-    EVM_TESTNETS.flatMap(({ slug }) => {
-      const balance = balances[slug];
-      return balance !== undefined && balance >= MIN_LEG_AMOUNT
-        ? [[slug, plainDecimal(slug, balance)] as const]
-        : [];
-    }),
-  ),
-});
+const wholeBalancesOn = (
+  chains: ReadonlyArray<{ readonly slug: RayChainName }>,
+  balances: Balances,
+): ReadonlyArray<readonly [RayChainName, string]> =>
+  chains.flatMap(({ slug }) => {
+    const balance = balances[slug];
+    return balance !== undefined && balance >= minimumOn(slug)
+      ? [[slug, plainDecimal(balance, slug)] as const]
+      : [];
+  });
+
+const wholeBalances = (balances: Balances): Amounts => {
+  const evm = wholeBalancesOn(EVM_TESTNETS, balances);
+  const filled = evm.length > 0 ? evm : wholeBalancesOn([STELLAR_TESTNET], balances);
+  return { ...EMPTY_AMOUNTS, ...Object.fromEntries(filled) };
+};
 
 const countdown = (ms: number): string => {
   const seconds = Math.max(0, Math.ceil(ms / 1000));
@@ -85,14 +90,15 @@ function ChainField({
   problem,
   onChange,
 }: {
-  readonly chain: EvmChainName;
+  readonly chain: RayChainName;
   readonly balance: bigint | undefined;
   readonly text: string;
   readonly problem: string | undefined;
   readonly onChange: (text: string) => void;
 }) {
-  const name = evmTestnet(chain).name;
-  const tooLow = balance !== undefined && balance < MIN_LEG_AMOUNT;
+  const { name } = rayChain(chain);
+  const minimum = minimumOn(chain);
+  const tooLow = balance !== undefined && balance < minimum;
   return (
     <Field
       data-invalid={problem === undefined ? undefined : true}
@@ -120,7 +126,7 @@ function ChainField({
           </InputGroupText>
           <InputGroupButton
             disabled={balance === undefined || tooLow}
-            onClick={() => balance !== undefined && onChange(plainDecimal(chain, balance))}
+            onClick={() => balance !== undefined && onChange(plainDecimal(balance, chain))}
           >
             All
           </InputGroupButton>
@@ -131,7 +137,7 @@ function ChainField({
           {balance === undefined
             ? "Ray couldn’t read this balance."
             : tooLow
-              ? `Holds ${formatUsdc(usdcOn(chain, balance))} USDC, less than the ${formatUsdc(usdcOn(chain, MIN_LEG_AMOUNT))} USDC minimum.`
+              ? `Holds ${formatUsdc(usdcOn(chain, balance))} USDC, less than the ${formatUsdc(usdcOn(chain, minimum))} USDC minimum.`
               : `Holds ${formatUsdc(usdcOn(chain, balance))} USDC.`}
         </FieldDescription>
       ) : (
@@ -185,7 +191,7 @@ function FormStep({
         <FieldGroup>
           <FieldSet>
             <FieldLegend>Amount per chain</FieldLegend>
-            {EVM_TESTNETS.map(({ slug }) => (
+            {RAY_CHAINS.testnet.map(({ slug }) => (
               <ChainField
                 key={slug}
                 chain={slug}
@@ -249,8 +255,18 @@ function FormStep({
   );
 }
 
-const sumOn = (legs: ReadonlyArray<{ readonly chain: EvmChainName; readonly units: string }>) =>
-  sumUsdc(legs.map(({ chain, units }) => usdcOn(chain, units)));
+type ReviewRow = {
+  readonly chain: RayChainName;
+  readonly amount: string;
+  readonly maxFee: string;
+};
+
+const reviewRows = (quote: QuoteView): ReadonlyArray<ReviewRow> => [
+  ...quote.legs,
+  ...(quote.stellarLeg === undefined
+    ? []
+    : [{ chain: quote.stellarLeg.chain, amount: quote.stellarLeg.amount, maxFee: "0" }]),
+];
 
 function ReviewStep({
   quote,
@@ -270,7 +286,8 @@ function ReviewStep({
   const now = useNowMs(true);
   const remaining = quote.expiresAt - now;
   const lapsed = remaining <= 0;
-  const total = sumOn(quote.legs.map((leg) => ({ chain: leg.chain, units: leg.amount })));
+  const total = formatUsdc(withdrawalTotal(quote));
+  const rows = reviewRows(quote);
   return (
     <>
       <div className="flex flex-col gap-6">
@@ -309,16 +326,16 @@ function ReviewStep({
             </tr>
           </thead>
           <tbody className="divide-y">
-            {quote.legs.map((leg) => (
-              <tr key={leg.chain}>
+            {rows.map((row) => (
+              <tr key={row.chain}>
                 <th scope="row" className="min-h-9 py-2 font-normal">
-                  <ChainName chain={leg.chain} />
+                  <ChainName chain={row.chain} />
                 </th>
                 <td className="py-2 text-right font-mono tabular-nums">
-                  {formatUsdc(usdcOn(leg.chain, leg.amount))}
+                  {formatUsdc(usdcOn(row.chain, row.amount))}
                 </td>
                 <td className="py-2 text-right font-mono tabular-nums">
-                  {formatUsdc(usdcOn(leg.chain, leg.maxFee))}
+                  {formatUsdc(usdcOn(row.chain, row.maxFee))}
                 </td>
               </tr>
             ))}
@@ -328,18 +345,17 @@ function ReviewStep({
               <th scope="row" className="py-2 font-normal">
                 Total
               </th>
-              <td className="py-2 text-right font-mono tabular-nums">{formatUsdc(total)}</td>
+              <td className="py-2 text-right font-mono tabular-nums">{total}</td>
               <td className="py-2 text-right font-mono tabular-nums">
-                {formatUsdc(
-                  sumOn(quote.legs.map((leg) => ({ chain: leg.chain, units: leg.maxFee }))),
-                )}
+                {formatUsdc(sumUsdc(quote.legs.map((leg) => usdcOn(leg.chain, leg.maxFee))))}
               </td>
             </tr>
           </tfoot>
         </table>
         <p className="text-sm text-pretty text-muted-foreground" role="timer" aria-live="off">
           {lapsed ? "This quote lapsed." : `The quote lapses in ${countdown(remaining)}.`} Ray pays
-          the Stellar fee. Circle takes its fee from each amount.
+          the Stellar fee.
+          {quote.legs.length > 0 ? " Circle takes its fee from each amount." : null}
         </p>
       </div>
       <div className="flex flex-col gap-2">
@@ -348,7 +364,7 @@ function ReviewStep({
         ) : (
           <Button disabled={signing} onClick={onSign}>
             {signing ? <Spinner data-icon="inline-start" /> : null}
-            {signing ? "Waiting for your wallet…" : `Sign and withdraw ${formatUsdc(total)} USDC`}
+            {signing ? "Waiting for your wallet…" : `Sign and withdraw ${total} USDC`}
           </Button>
         )}
         <Button variant="outline" disabled={signing} onClick={onBack}>
