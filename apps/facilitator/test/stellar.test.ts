@@ -5,7 +5,9 @@ import { Keypair } from "@stellar/stellar-sdk";
 import type { PaymentRequirements } from "@x402/core/types";
 import { createEd25519Signer } from "@x402/stellar";
 import { ExactStellarScheme } from "@x402/stellar/exact/client";
-import { Result } from "better-result";
+import type { StellarLedger } from "@rayprotocol/core/payments";
+import type { StellarSettlement } from "@rayprotocol/stellar/settlement";
+import { Result, panic } from "better-result";
 import { env } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { issueApiKey } from "./api-keys.ts";
@@ -22,20 +24,22 @@ import { createApp } from "../src/routes.ts";
 
 const OWNER = "GCKMTHJQTXYBOFF36LW7QZCFFQFSQLSWQZA4B4IE2CVDICNJYV2KTUDT";
 const WALLET_1 = "CB2Q5YGE3MXXWHIFQQIDRXB4NNAWHAQSFPDXDVMMGHN6OQV4VONZ3SM7";
+const WALLET_0 = stellarReceivingAddress(walletId(OWNER, 0));
+const WALLET_2 = stellarReceivingAddress(walletId(OWNER, 2));
 const BUYER = Keypair.fromRawEd25519Seed(Buffer.alloc(32, 7));
 const FIRST_DEPOSIT_RESOURCE_FEE_STROOPS = 41_785_625;
 const SETTLED_LEDGER = 6_382_100;
 const SETTLED_AT = 1_797_934_827;
 
-const requirements: PaymentRequirements = {
+const requirementsTo = (payTo: string): PaymentRequirements => ({
   scheme: "exact",
   network: "stellar:testnet",
   asset: STELLAR_TESTNET.usdc,
   amount: "10000",
-  payTo: WALLET_1,
+  payTo,
   maxTimeoutSeconds: 300,
   extra: { areFeesSponsored: true },
-};
+});
 
 type PaymentRow = {
   readonly chain: string;
@@ -55,11 +59,18 @@ async function paymentsTo(receivingAddress: string): Promise<ReadonlyArray<Payme
   return results;
 }
 
+function withStellar(bindings: Env): StellarSettlement {
+  const stellar = stellarSettlementOf(bindings);
+  expect(stellar).toBeDefined();
+  return stellar ?? panic("FACILITATOR_STELLAR_SECRET is set in vitest.config.ts");
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function payOnStellar(settlements: SettlementsFor) {
+async function payOnStellar(settlements: SettlementsFor, payTo: string = WALLET_1) {
+  const requirements = requirementsTo(payTo);
   const rpc = fakeStellarRpc({
     url: env.STELLAR_TESTNET_RPC_URL,
     usdc: STELLAR_TESTNET.usdc,
@@ -130,10 +141,32 @@ describe("a Buyer's first payment to the Owner's Stellar Receiving address", () 
     ]);
   });
 
-  it("still answers that the payment settled when Ray can't read its ledger", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
+  it("adds the payment when the first read of its ledger fails", async () => {
+    const reads = vi
+      .fn<StellarLedger["landed"]>()
+      .mockResolvedValueOnce(
+        Result.err(
+          new StellarRpcError({ operation: "getTransaction", message: "down", cause: 503 }),
+        ),
+      )
+      .mockResolvedValue(Result.ok({ ledger: SETTLED_LEDGER, paidAt: SETTLED_AT * 1000 }));
+    const flakyLedger = settlementsWith(evmSchemes, (bindings) => ({
+      ...withStellar(bindings),
+      ledger: { landed: reads },
+    }));
+    const { post, sent } = await payOnStellar(flakyLedger, WALLET_0);
+
+    await post("/settle");
+
+    expect(await paymentsTo(WALLET_0)).toEqual([
+      expect.objectContaining({ transaction_hash: sent()[0], block_number: SETTLED_LEDGER }),
+    ]);
+  });
+
+  it("still answers that the payment settled when Ray can't read its ledger, and logs the payment to add", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const unreadLedger = settlementsWith(evmSchemes, (bindings) => ({
-      ...stellarSettlementOf(bindings),
+      ...withStellar(bindings),
       ledger: {
         landed: () =>
           Promise.resolve(
@@ -143,15 +176,52 @@ describe("a Buyer's first payment to the Owner's Stellar Receiving address", () 
           ),
       },
     }));
-    const { post, sent } = await payOnStellar(unreadLedger);
+    const { post, sent } = await payOnStellar(unreadLedger, WALLET_2);
 
     const settled = await post("/settle");
 
+    const [transaction] = sent();
     expect(settled).toEqual({
       success: true,
-      transaction: sent()[0],
+      transaction,
       network: "stellar:testnet",
       payer: BUYER.publicKey(),
+    });
+    expect(await paymentsTo(WALLET_2)).toEqual([]);
+    expect(logged).toHaveBeenCalledWith(
+      JSON.stringify({
+        event: "payment_not_recorded",
+        chain: "stellar-testnet",
+        transactionHash: transaction,
+        receivingAddress: WALLET_2,
+        sender: BUYER.publicKey(),
+        amount: "10000",
+        reason: "down",
+      }),
+    );
+  });
+});
+
+describe("a Facilitator deployed without FACILITATOR_STELLAR_SECRET", () => {
+  it("keeps settling on the EVM chains and leaves Stellar testnet out of /supported", async () => {
+    const app = createApp(composeRay(raySettlements));
+    const apiKey = await issueApiKey(OWNER);
+
+    const response = await app.request(
+      "/supported",
+      { headers: { Authorization: `Bearer ${apiKey}` } },
+      { ...env, FACILITATOR_STELLAR_SECRET: "" },
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      kinds: [
+        { x402Version: 2, scheme: "exact", network: "eip155:84532" },
+        { x402Version: 2, scheme: "exact", network: "eip155:421614" },
+        { x402Version: 2, scheme: "exact", network: "eip155:5042002" },
+      ],
+      extensions: [],
+      signers: { "eip155:*": ["0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"] },
     });
   });
 });

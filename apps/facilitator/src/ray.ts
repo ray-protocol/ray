@@ -12,7 +12,8 @@ import { createEvmSchemes } from "@rayprotocol/evm/settlement";
 import type { RpcUrls } from "@rayprotocol/evm/settlement";
 import { createStellarSettlement } from "@rayprotocol/stellar/settlement";
 import type { StellarSettlement } from "@rayprotocol/stellar/settlement";
-import { panic } from "better-result";
+import { StellarRpcError } from "@rayprotocol/core/withdrawals";
+import { Result, panic } from "better-result";
 import { drizzle } from "drizzle-orm/d1";
 
 export type Ray = { readonly owners: OwnerService; readonly payments: PaymentService };
@@ -37,7 +38,10 @@ export const evmSchemes: SchemesFor = (env) =>
     err: (error) => panic(error.message),
   });
 
-export function stellarSettlementOf(env: Env): StellarSettlement {
+export function stellarSettlementOf(env: Env): StellarSettlement | undefined {
+  if (!env.FACILITATOR_STELLAR_SECRET) {
+    return undefined;
+  }
   return createStellarSettlement({
     feeSourceSecret: env.FACILITATOR_STELLAR_SECRET,
     rpcUrl: env.STELLAR_TESTNET_RPC_URL,
@@ -47,16 +51,31 @@ export function stellarSettlementOf(env: Env): StellarSettlement {
   });
 }
 
+const NO_STELLAR_LEDGER: StellarLedger = {
+  landed: (hash) =>
+    Promise.resolve(
+      Result.err(
+        new StellarRpcError({
+          operation: "getTransaction",
+          message: `The Facilitator has no Stellar account, so it can't read ${hash}`,
+          cause: undefined,
+        }),
+      ),
+    ),
+};
+
 export function settlementsWith(
   evmSchemesFor: SchemesFor,
-  stellarFor: (env: Env) => StellarSettlement = stellarSettlementOf,
+  stellarFor: (env: Env) => StellarSettlement | undefined = stellarSettlementOf,
 ): SettlementsFor {
   return (env) => {
     const stellar = stellarFor(env);
-    return {
-      settlement: settlementOf([...evmSchemesFor(env), stellar.scheme]),
-      stellar: stellar.ledger,
-    };
+    return stellar === undefined
+      ? { settlement: settlementOf(evmSchemesFor(env)), stellar: NO_STELLAR_LEDGER }
+      : {
+          settlement: settlementOf([...evmSchemesFor(env), stellar.scheme]),
+          stellar: stellar.ledger,
+        };
   };
 }
 

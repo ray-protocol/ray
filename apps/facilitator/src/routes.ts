@@ -79,7 +79,13 @@ export function createApp(rayFor: (env: Env) => Ray): Hono<AppEnv> {
       }
       const { error } = settled;
       if (error._tag === "PaymentNotRecordedError") {
-        console.error(error);
+        console.error(
+          JSON.stringify({
+            event: "payment_not_recorded",
+            ...error.payment,
+            reason: error.cause?.message ?? "The settle answer has no payer",
+          }),
+        );
         return c.json(error.response);
       }
       if (error._tag === "SettlementFailedError") {

@@ -42,14 +42,24 @@ export class SettlementFailedError extends TaggedError("SettlementFailedError")<
   }
 }
 
+export type UnrecordedPayment = {
+  readonly chain: string;
+  readonly transactionHash: string;
+  readonly receivingAddress: string;
+  readonly sender: string | undefined;
+  readonly amount: string;
+};
+
 export class PaymentNotRecordedError extends TaggedError("PaymentNotRecordedError")<{
   response: SettleResponse;
+  payment: UnrecordedPayment;
   message: string;
   cause: StellarRpcError | DatabaseError | undefined;
 }> {
   constructor(
     args: Readonly<{
       response: SettleResponse;
+      payment: UnrecordedPayment;
       cause: StellarRpcError | DatabaseError | undefined;
     }>,
   ) {
@@ -65,6 +75,16 @@ export type PaymentError = PaymentRejectedError | SettlementFailedError | Paymen
 export type PaymentService = ReturnType<typeof createPaymentService>;
 
 const ONE_TRANSFER_PER_PAYMENT = 0;
+const LEDGER_READS = 3;
+
+async function landedWithin(
+  stellar: StellarLedger,
+  hash: string,
+  reads: number,
+): Promise<Result<LandedTransaction, StellarRpcError>> {
+  const landed = await stellar.landed(hash);
+  return landed.isOk() || reads <= 1 ? landed : landedWithin(stellar, hash, reads - 1);
+}
 
 export function settlementOf(schemes: ReadonlyArray<SettlementScheme>): Settlement {
   return schemes.reduce(
@@ -82,11 +102,22 @@ function record(
   if (!response.success || chain.kind !== "stellar") {
     return Promise.resolve(Result.ok(response));
   }
+  const payment: UnrecordedPayment = {
+    chain: chain.slug,
+    transactionHash: transaction,
+    receivingAddress: paymentRequirements.payTo,
+    sender: payer,
+    amount: paymentRequirements.amount,
+  };
   if (payer === undefined) {
-    return Promise.resolve(Result.err(new PaymentNotRecordedError({ response, cause: undefined })));
+    return Promise.resolve(
+      Result.err(new PaymentNotRecordedError({ response, payment, cause: undefined })),
+    );
   }
   return Result.gen(async function* () {
-    const { ledger, paidAt } = yield* Result.await(stellar.landed(transaction));
+    const { ledger, paidAt } = yield* Result.await(
+      landedWithin(stellar, transaction, LEDGER_READS),
+    );
     yield* Result.await(
       query("save the payment", () =>
         db
@@ -106,7 +137,7 @@ function record(
     );
     return Result.ok(response);
   }).then((recorded) =>
-    recorded.mapError((cause) => new PaymentNotRecordedError({ response, cause })),
+    recorded.mapError((cause) => new PaymentNotRecordedError({ response, payment, cause })),
   );
 }
 

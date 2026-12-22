@@ -11,4 +11,5 @@ export {
   type Settlement,
   type SettlementScheme,
   type StellarLedger,
+  type UnrecordedPayment,
 } from "./lib/payments/payments.ts";
