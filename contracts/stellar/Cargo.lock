@@ -1395,6 +1395,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "ray-account"
+version = "0.0.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
+name = "ray-controller"
+version = "0.0.0"
+dependencies = [
+ "ray-account",
+ "ray-router",
+ "serde_json",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "ray-router"
 version = "0.0.0"
 dependencies = [
