@@ -2,7 +2,7 @@ import { Result, TaggedError } from "better-result";
 import type { FacilitatorClient } from "@x402/core/server";
 import type { DeepReadonly, Money, Network, SupportedResponse } from "@x402/core/types";
 import type { Address } from "viem";
-import { RAY_CHAINS, isRayEnv } from "@rayprotocol/core/chains";
+import { RAY_CHAINS, evmChains, isRayEnv } from "@rayprotocol/core/chains";
 import type { RayEnv } from "@rayprotocol/core/chains";
 import { receivingAddress } from "@rayprotocol/core/wallets";
 
@@ -75,16 +75,16 @@ async function tryAccepts({
   const facilitators = Array.isArray(facilitator) ? facilitator : [facilitator];
   const supported = Result.all(await Promise.all(facilitators.map(supportedOnce)));
   return supported.andThen((answers) => {
-    const offered = RAY_CHAINS[env]
+    const offered = evmChains(env)
       .filter(({ network }) => answers.some((answer) => supportsExact(answer, network)))
       .map(({ network }) => ({ scheme: SCHEME, network, price, payTo }) as const);
     if (offered.length === 0) {
       return Result.err(
         new NoRayChainError({
           env,
-          message: `None of the facilitators supports the exact scheme on a Ray ${env} chain (${RAY_CHAINS[
-            env
-          ]
+          message: `None of the facilitators supports the exact scheme on a Ray ${env} chain (${evmChains(
+            env,
+          )
             .map(({ name }) => name)
             .join(", ")}), so there is no way to pay`,
         }),

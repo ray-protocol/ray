@@ -1,4 +1,4 @@
-import { RAY_CHAINS } from "../chains.ts";
+import { EVM_TESTNETS } from "../chains.ts";
 import { UNIFIED_WALLETS_PER_OWNER, receivingAddress, walletId } from "../wallets.ts";
 import { isPaymentPayloadV2, isPaymentRequirementsV2 } from "@x402/core/schemas";
 import type { PaymentPayload, PaymentRequirements } from "@x402/core/types";
@@ -43,12 +43,12 @@ export function admit(owner: string, body: unknown): Result<Payment, PaymentReje
   if (scheme !== SCHEME) {
     return reject("unsupported_scheme", network, `Ray's Facilitator settles the exact scheme only`);
   }
-  const chain = RAY_CHAINS.testnet.find((candidate) => candidate.network === network);
+  const chain = EVM_TESTNETS.find((candidate) => candidate.network === network);
   if (chain === undefined) {
     return reject(
       "invalid_network",
       network,
-      `Ray's Facilitator settles on ${RAY_CHAINS.testnet.map((ray) => ray.name).join(", ")} only`,
+      `Ray's Facilitator settles on ${EVM_TESTNETS.map((ray) => ray.name).join(", ")} only`,
     );
   }
   if (!isSameAddress(asset, chain.usdc)) {
