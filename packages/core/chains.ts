@@ -4,14 +4,17 @@ export {
   RAY_CHAINS,
   RAY_ROUTER_DEPLOYMENT,
   STELLAR_TESTNET,
+  evmChains,
   evmTestnet,
   explorerAddress,
   explorerTransaction,
   isEvmChainName,
   isRayEnv,
+  type EvmChain,
   type EvmChainName,
   type EvmTestnet,
   type RayChain,
   type RayEnv,
+  type StellarChain,
 } from "./lib/chains.ts";
 export { ContractDeploymentError, contractId, type ContractDeployment } from "./lib/contract-id.ts";
