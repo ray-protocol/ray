@@ -1,6 +1,7 @@
 import { combinePayments } from "@rayprotocol/core/activity";
 import { evmTestnet } from "@rayprotocol/core/chains";
 import type { EvmChainName } from "@rayprotocol/core/chains";
+import type { UnifiedWallet } from "@rayprotocol/core/owners";
 import { Link, useRouter } from "@tanstack/react-router";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
@@ -44,11 +45,11 @@ type PaymentsViewProps = {
 const PAGE_DESCRIPTION =
   "USDC that reached your Receiving addresses, from any facilitator or wallet.";
 
-const noMatch = (wallet: number | undefined, chain: EvmChainName | undefined): string => {
+const noMatch = (wallet: UnifiedWallet | undefined, chain: EvmChainName | undefined): string => {
   const where = chain === undefined ? "" : ` on ${evmTestnet(chain).name}`;
   return wallet === undefined
     ? `No Unified Wallet has payments${where}.`
-    : `Unified Wallet ${wallet} has no payments${where}.`;
+    : `“${wallet.name}” has no payments${where}.`;
 };
 
 function Refreshing({
@@ -85,11 +86,13 @@ function Summary({ total, count }: { readonly total: string; readonly count: num
 }
 
 function Results({
+  wallets: named,
   shown,
   wallet,
   chain,
   onClear,
 }: {
+  readonly wallets: ReadonlyArray<UnifiedWallet>;
   readonly shown: Shown;
   readonly wallet: number | undefined;
   readonly chain: EvmChainName | undefined;
@@ -126,7 +129,10 @@ function Results({
             <EmptyTitle>{filtered ? "No payments match" : "No payments yet"}</EmptyTitle>
             <EmptyDescription>
               {filtered
-                ? noMatch(wallet, chain)
+                ? noMatch(
+                    named.find((each) => each.index === wallet),
+                    chain,
+                  )
                 : "Put a Wallet ID in your x402 server, or send USDC to a Receiving address on any of the 3 chains."}
             </EmptyDescription>
           </EmptyHeader>
@@ -141,7 +147,10 @@ function Results({
       ) : (
         <>
           <Summary total={combined.total} count={combined.count} />
-          <PaymentsTable payments={combined.payments} showWallet={wallet === undefined} />
+          <PaymentsTable
+            payments={combined.payments}
+            wallets={wallet === undefined ? named : undefined}
+          />
         </>
       )}
       {notices.length === 0 ? null : (
@@ -188,6 +197,7 @@ export function Payments({ data, wallet, chain, onFilter, activity, refresh }: P
           <Refreshing activity={activity} refresh={refresh}>
             {(shown) => (
               <Results
+                wallets={wallets}
                 shown={shown}
                 wallet={wallet}
                 chain={chain}

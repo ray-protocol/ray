@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import { RenameWalletButton } from "@/components/wallet-name-dialog";
 import { integrationSnippet } from "@/lib/snippet";
 import { useRefreshed } from "@/lib/use-refreshed";
 import type { Refreshed } from "@/lib/use-refreshed";
@@ -125,10 +126,7 @@ function Payments({ shown, walletIndex }: { readonly shown: Shown; readonly wall
           </EmptyHeader>
         </Empty>
       ) : (
-        <PaymentsTable
-          payments={payments.map((payment) => ({ ...payment, walletIndex }))}
-          showWallet={false}
-        />
+        <PaymentsTable payments={payments.map((payment) => ({ ...payment, walletIndex }))} />
       )}
       {notices.length === 0 ? null : (
         <p role="status" className="text-xs text-muted-foreground">
@@ -140,24 +138,29 @@ function Payments({ shown, walletIndex }: { readonly shown: Shown; readonly wall
 }
 
 function ActivityLayout({
+  data,
   wallet,
   shown,
 }: {
+  readonly data: OwnerData;
   readonly wallet: UnifiedWallet;
   readonly shown: Shown;
 }) {
   return (
     <>
       <PageHeader
-        title={`Unified Wallet ${wallet.index}`}
+        title={wallet.name}
         description="Share the Receiving address with Buyers, and put the Wallet ID in your server. Only your Stellar wallet can withdraw what arrives."
         actions={
-          <Button
-            render={<Link to="/withdraw" search={{ wallet: wallet.index }} />}
-            disabled={shown === undefined}
-          >
-            Withdraw
-          </Button>
+          <div className="flex gap-2">
+            <RenameWalletButton data={data} wallet={wallet} />
+            <Button
+              render={<Link to="/withdraw" search={{ wallet: wallet.index }} />}
+              disabled={shown === undefined}
+            >
+              Withdraw
+            </Button>
+          </div>
         }
       />
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
@@ -200,11 +203,13 @@ function ActivityLayout({
 }
 
 function Detail({
+  data,
   wallet,
   hasApiKey,
   activity,
   refresh,
 }: {
+  readonly data: OwnerData;
   readonly wallet: UnifiedWallet;
   readonly hasApiKey: boolean;
   readonly activity: Promise<Wire<WalletActivity>>;
@@ -212,9 +217,9 @@ function Detail({
 }) {
   return (
     <div className="flex flex-col gap-8">
-      <Suspense fallback={<ActivityLayout wallet={wallet} shown={undefined} />}>
+      <Suspense fallback={<ActivityLayout data={data} wallet={wallet} shown={undefined} />}>
         <RefreshedActivity activity={activity} refresh={refresh}>
-          {(shown) => <ActivityLayout wallet={wallet} shown={shown} />}
+          {(shown) => <ActivityLayout data={data} wallet={wallet} shown={shown} />}
         </RefreshedActivity>
       </Suspense>
       <section aria-labelledby="code-title" className="flex flex-col gap-4">
@@ -260,8 +265,8 @@ export function WalletDetail({ index, data, activity, refresh }: WalletDetailPro
   if (wallet === undefined) {
     return (
       <PageHeader
-        title={`No Unified Wallet ${index}`}
-        description="You haven’t created it yet."
+        title="No such Unified Wallet"
+        description={`You have no Unified Wallet with the number ${index}.`}
         actions={
           <Button variant="outline" render={<Link to="/wallets" />}>
             See your Unified Wallets
@@ -273,6 +278,7 @@ export function WalletDetail({ index, data, activity, refresh }: WalletDetailPro
   return (
     <Detail
       key={wallet.index}
+      data={data}
       wallet={wallet}
       hasApiKey={apiKeys.items.length > 0}
       activity={activity}

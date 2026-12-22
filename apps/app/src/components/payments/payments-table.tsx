@@ -1,5 +1,6 @@
 import type { PaymentWithWallet } from "@rayprotocol/core/activity";
 import { evmTestnet } from "@rayprotocol/core/chains";
+import type { UnifiedWallet } from "@rayprotocol/core/owners";
 import { ChainName, UsdcIcon } from "@/components/brand/marks";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -53,10 +54,10 @@ function PaymentHeader({ showWallet }: { readonly showWallet: boolean }) {
 
 function PaymentRow({
   payment,
-  showWallet,
+  walletName,
 }: {
   readonly payment: PaymentWithWallet;
-  readonly showWallet: boolean;
+  readonly walletName: string | undefined;
 }) {
   const sender = (
     <code className="font-mono text-[13px]" title={payment.sender}>
@@ -73,17 +74,19 @@ function PaymentRow({
         >
           {PAID.format(payment.paidAt)}
         </time>
-        {showWallet ? (
-          <span className="block text-muted-foreground sm:hidden">
-            Wallet {payment.walletIndex}
+        {walletName === undefined ? null : (
+          <span className="block text-muted-foreground [overflow-wrap:anywhere] sm:hidden">
+            {walletName}
           </span>
-        ) : null}
+        )}
         <ChainName chain={payment.chain} className="flex sm:hidden" />
         <span className="block sm:hidden">{sender}</span>
       </TableCell>
-      {showWallet ? (
-        <TableCell className="hidden tabular-nums sm:table-cell">{payment.walletIndex}</TableCell>
-      ) : null}
+      {walletName === undefined ? null : (
+        <TableCell className="hidden max-w-48 truncate sm:table-cell" title={walletName}>
+          {walletName}
+        </TableCell>
+      )}
       <TableCell className="hidden sm:table-cell">
         <ChainName chain={payment.chain} />
       </TableCell>
@@ -105,21 +108,25 @@ function PaymentRow({
 
 export function PaymentsTable({
   payments,
-  showWallet,
+  wallets,
 }: {
   readonly payments: ReadonlyArray<PaymentWithWallet>;
-  readonly showWallet: boolean;
+  readonly wallets?: ReadonlyArray<UnifiedWallet>;
 }) {
+  const nameOf = (index: number) =>
+    wallets === undefined
+      ? undefined
+      : (wallets.find((wallet) => wallet.index === index)?.name ?? "");
   return (
     <div className="border">
       <Table>
-        <PaymentHeader showWallet={showWallet} />
+        <PaymentHeader showWallet={wallets !== undefined} />
         <TableBody>
           {payments.map((payment) => (
             <PaymentRow
               key={`${payment.chain}-${payment.transactionHash}-${payment.logIndex}`}
               payment={payment}
-              showWallet={showWallet}
+              walletName={nameOf(payment.walletIndex)}
             />
           ))}
         </TableBody>
@@ -141,7 +148,7 @@ export function PaymentsLoading({ showWallet }: { readonly showWallet: boolean }
               </TableCell>
               {showWallet ? (
                 <TableCell className="hidden sm:table-cell">
-                  <Skeleton className="h-4 w-4" />
+                  <Skeleton className="h-4 w-20" />
                 </TableCell>
               ) : null}
               <TableCell className="hidden sm:table-cell">

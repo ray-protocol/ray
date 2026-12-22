@@ -3,8 +3,15 @@ import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
-import { createApiKey, createUnifiedWallet, revokeApiKey } from "@/server/owner";
+import type { Result } from "better-result";
+import {
+  createApiKey,
+  createUnifiedWallet,
+  renameUnifiedWallet,
+  revokeApiKey,
+} from "@/server/owner";
 import { callServer } from "./wire.ts";
+import type { ServerError } from "./wire.ts";
 
 export type OwnerData = {
   readonly wallets: Limited<UnifiedWallet>;
@@ -13,7 +20,11 @@ export type OwnerData = {
   readonly creatingWallet: boolean;
   readonly creatingKey: boolean;
   readonly revoking: string | undefined;
-  readonly addWallet: () => Promise<UnifiedWallet | undefined>;
+  readonly addWallet: (name: string) => Promise<Result<UnifiedWallet, ServerError>>;
+  readonly renameWallet: (
+    index: number,
+    name: string,
+  ) => Promise<Result<UnifiedWallet, ServerError>>;
   readonly addKey: () => void;
   readonly revoke: (id: string) => void;
   readonly forgetIssuedKey: () => void;
@@ -27,6 +38,7 @@ type Loaded = {
 export function useOwnerData(loaded: Loaded): OwnerData {
   const router = useRouter();
   const newWallet = useServerFn(createUnifiedWallet);
+  const renamedWallet = useServerFn(renameUnifiedWallet);
   const newKey = useServerFn(createApiKey);
   const dropKey = useServerFn(revokeApiKey);
   const [issuedKey, setIssuedKey] = useState<IssuedApiKey>();
@@ -34,17 +46,27 @@ export function useOwnerData(loaded: Loaded): OwnerData {
   const [creatingKey, setCreatingKey] = useState(false);
   const [revoking, setRevoking] = useState<string>();
 
-  const addWallet = async (): Promise<UnifiedWallet | undefined> => {
+  const addWallet = async (name: string): Promise<Result<UnifiedWallet, ServerError>> => {
     setCreatingWallet(true);
-    const created = await callServer(() => newWallet());
+    const created = await callServer(() => newWallet({ data: { name } }));
     await router.invalidate();
     setCreatingWallet(false);
-    if (created.isErr()) {
-      toast.error(created.error.message);
-      return undefined;
+    if (created.isOk()) {
+      toast.success(`“${created.value.name}” created`);
     }
-    toast.success(`Unified Wallet ${created.value.index} created`);
-    return created.value;
+    return created;
+  };
+
+  const renameWallet = async (
+    index: number,
+    name: string,
+  ): Promise<Result<UnifiedWallet, ServerError>> => {
+    const renamed = await callServer(() => renamedWallet({ data: { index, name } }));
+    await router.invalidate();
+    if (renamed.isOk()) {
+      toast.success(`Unified Wallet renamed to “${renamed.value.name}”`);
+    }
+    return renamed;
   };
 
   const addKey = async () => {
@@ -80,6 +102,7 @@ export function useOwnerData(loaded: Loaded): OwnerData {
     creatingKey,
     revoking,
     addWallet,
+    renameWallet,
     addKey: () => void addKey(),
     revoke: (id) => void revoke(id),
     forgetIssuedKey: () => setIssuedKey(undefined),

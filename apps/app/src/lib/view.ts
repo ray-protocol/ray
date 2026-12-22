@@ -12,7 +12,7 @@ export function useView(): View {
   const matchRoute = useMatchRoute();
   const wallet = matchRoute({ to: "/wallets/$walletIndex" });
   if (wallet !== false) {
-    return { view: "wallet", index: wallet.walletIndex };
+    return { view: "wallet", index: Number(wallet.walletIndex) };
   }
   if (matchRoute({ to: "/wallets" }) !== false) {
     return { view: "wallets" };
