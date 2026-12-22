@@ -7,11 +7,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { IDLE_MS } from "@/lib/use-withdrawals";
 import type { Withdrawals as WithdrawalsState } from "@/lib/use-withdrawals";
 import { formatUsdc } from "@/lib/usdc";
+import { sumUsdc, usdcOn } from "@rayprotocol/core/usdc";
+import type { UsdcAmount } from "@rayprotocol/core/usdc";
 
 const STARTED = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
-const total = (withdrawal: WithdrawalView): string =>
-  withdrawal.legs.reduce((sum, leg) => sum + BigInt(leg.amount), 0n).toString();
+const total = (withdrawal: WithdrawalView): UsdcAmount =>
+  sumUsdc(withdrawal.legs.map((leg) => usdcOn(leg.chain, leg.amount)));
 
 export function Withdrawals({ withdrawals }: { readonly withdrawals: WithdrawalsState }) {
   if (!withdrawals.loaded) {

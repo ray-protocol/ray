@@ -1,5 +1,5 @@
 import type { WalletActivity } from "@rayprotocol/core/activity";
-import { evmTestnet } from "@rayprotocol/core/chains";
+import { rayChain } from "@rayprotocol/core/chains";
 import type { UnifiedWallet } from "@rayprotocol/core/owners";
 import { Link, useRouter } from "@tanstack/react-router";
 import { Suspense } from "react";
@@ -67,7 +67,7 @@ function Balance({ wallet, shown }: { readonly wallet: UnifiedWallet; readonly s
           <UsdcIcon />
           <span className="truncate">
             {read.length > 0 && unread.length > 0
-              ? `USDC balance without ${NAMES.format(unread.map((balance) => evmTestnet(balance.chain).name))}`
+              ? `USDC balance without ${NAMES.format(unread.map((balance) => rayChain(balance.chain).name))}`
               : "USDC balance"}
           </span>
         </CardDescription>
@@ -84,7 +84,7 @@ function Balance({ wallet, shown }: { readonly wallet: UnifiedWallet; readonly s
       <CardContent className="flex flex-col gap-3">
         <ChainBalances
           balances={shown === undefined ? undefined : (balances ?? [])}
-          explorerFor={wallet.receivingAddress}
+          explorerFor={wallet}
           className="text-sm"
         />
         {notice === undefined ? null : (
@@ -120,8 +120,8 @@ function Payments({ shown, walletIndex }: { readonly shown: Shown; readonly wall
           <EmptyHeader>
             <EmptyTitle>No payments yet</EmptyTitle>
             <EmptyDescription>
-              Put this Wallet ID in your x402 server, or send USDC to the Receiving address on any
-              of the 3 chains.
+              Put this Wallet ID in your x402 server, or send USDC to one of its Receiving
+              addresses.
             </EmptyDescription>
           </EmptyHeader>
         </Empty>
@@ -150,7 +150,7 @@ function ActivityLayout({
     <>
       <PageHeader
         title={wallet.name}
-        description="Share the Receiving address with Buyers, and put the Wallet ID in your server. Only your Stellar wallet can withdraw what arrives."
+        description="Share the Receiving addresses with Buyers, and put the Wallet ID in your server. Only your Stellar wallet can withdraw what arrives."
         actions={
           <div className="flex gap-2">
             <RenameWalletButton data={data} wallet={wallet} />
@@ -166,14 +166,15 @@ function ActivityLayout({
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Card>
           <CardHeader>
-            <CardTitle>Wallet ID and Receiving address</CardTitle>
+            <CardTitle>Wallet ID and Receiving addresses</CardTitle>
             <CardDescription>
-              Both come from your G… address and the number {wallet.index}. They never change.
+              They come from your G… address and the number {wallet.index}, and never change.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <Copyable label="Wallet ID" value={wallet.walletId} />
-            <Copyable label="Receiving address" value={wallet.receivingAddress} />
+            <Copyable label="EVM Receiving address" value={wallet.receivingAddress} />
+            <Copyable label="Stellar Receiving address" value={wallet.stellarReceivingAddress} />
           </CardContent>
         </Card>
         <Balance wallet={wallet} shown={shown} />
@@ -185,7 +186,8 @@ function ActivityLayout({
               Payments
             </h2>
             <p className="max-w-2xl text-sm text-muted-foreground">
-              USDC transfers into the Receiving address, from any facilitator or wallet.
+              USDC transfers into the EVM Receiving address from any facilitator or wallet, and the
+              Stellar payments that Ray’s Facilitator settled.
             </p>
           </div>
           <Button

@@ -30,7 +30,7 @@ vp run deploy
 
 `HOME_DOMAIN` (the SEP-10 home domain, `localhost`) and `WEB_AUTH_DOMAIN` (the app's host, `localhost:5173`) are set in `cloudflare.config.ts`. Set both to the real domains before you deploy.
 
-`BASE_SEPOLIA_RPC_URL`, `ARBITRUM_SEPOLIA_RPC_URL` and `ARC_TESTNET_RPC_URL` in `cloudflare.config.ts` are the RPCs that the app reads balances and `Transfer` logs from. Each must serve `eth_getLogs` over the block range set for its chain in `src/server/ray.ts`: 50,000 blocks on Base Sepolia, 2,000,000 on Arbitrum Sepolia and 10,000 on Arc testnet. `sepolia.base.org` allows only 200, so Base Sepolia uses publicnode.
+`BASE_SEPOLIA_RPC_URL`, `ARBITRUM_SEPOLIA_RPC_URL` and `ARC_TESTNET_RPC_URL` in `cloudflare.config.ts` are the RPCs that the app reads balances and `Transfer` logs from. Each must serve `eth_getLogs` over the block range set for its chain in `src/server/ray.ts`: 50,000 blocks on Base Sepolia, 2,000,000 on Arbitrum Sepolia and 10,000 on Arc testnet. `sepolia.base.org` allows only 200, so Base Sepolia uses publicnode. `STELLAR_TESTNET_RPC_URL` is the Stellar RPC that the app reads the Stellar USDC balance from. Stellar payments are not read from the chain: they are the rows that Ray's Facilitator writes when it settles ([ADR 0018](../../docs/adr/0018-stellar-payments-are-written-by-rays-facilitator.md)).
 
 | Build variable         | What it is                                                                                                          |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------- |

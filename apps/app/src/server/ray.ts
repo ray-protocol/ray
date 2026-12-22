@@ -2,6 +2,7 @@ import { createActivityService } from "@rayprotocol/core/activity";
 import { createOwnerService } from "@rayprotocol/core/owners";
 import { createSignInService } from "@rayprotocol/core/sign-in";
 import { createUsdcReader } from "@rayprotocol/evm/usdc";
+import { createStellarUsdcReader } from "@rayprotocol/stellar/usdc";
 import { createServerOnlyFn } from "@tanstack/react-start";
 import { env } from "cloudflare:workers";
 import { drizzle } from "drizzle-orm/d1";
@@ -47,6 +48,7 @@ export const ray = createServerOnlyFn(() => {
           maxRangesPerRead: 3,
         }),
       },
+      stellar: createStellarUsdcReader({ rpcUrl: env.STELLAR_TESTNET_RPC_URL }),
     }),
   };
 });

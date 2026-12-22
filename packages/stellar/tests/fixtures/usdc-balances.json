@@ -1,0 +1,26 @@
+{
+  "recorded": "Stellar testnet RPC https://soroban-testnet.stellar.org, getLedgerEntries for USDC balances, Dec 22, 2026, ledger 6382426",
+  "answers": {
+    "AAAABgAAAAFQRc1ewHKado/VrQJQWFLfTwKNzoMOWsUiCbpISDsvAQAAABAAAAABAAAAAgAAAA8AAAAHQmFsYW5jZQAAAAASAAAAAXUO4MTbL3sdBYQQONw8a0FjghIrx3HVjDHb50K8q5udAAAAAQ==": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "entries": [
+          {
+            "key": "AAAABgAAAAFQRc1ewHKado/VrQJQWFLfTwKNzoMOWsUiCbpISDsvAQAAABAAAAABAAAAAgAAAA8AAAAHQmFsYW5jZQAAAAASAAAAAXUO4MTbL3sdBYQQONw8a0FjghIrx3HVjDHb50K8q5udAAAAAQ==",
+            "xdr": "AAAABgAAAAAAAAABUEXNXsBymnaP1a0CUFhS308Cjc6DDlrFIgm6SEg7LwEAAAAQAAAAAQAAAAIAAAAPAAAAB0JhbGFuY2UAAAAAEgAAAAF1DuDE2y97HQWEEDjcPGtBY4ISK8dx1Ywx2+dCvKubnQAAAAEAAAARAAAAAQAAAAMAAAAPAAAABmFtb3VudAAAAAAACgAAAAAAAAAAAAAAAAABhqEAAAAPAAAACmF1dGhvcml6ZWQAAAAAAAAAAAABAAAADwAAAAhjbGF3YmFjawAAAAAAAAAA",
+            "lastModifiedLedgerSeq": 6382114,
+            "liveUntilLedgerSeq": 6900510,
+            "extXdr": "AAAAAA=="
+          }
+        ],
+        "latestLedger": 6382426
+      }
+    },
+    "AAAABgAAAAFQRc1ewHKado/VrQJQWFLfTwKNzoMOWsUiCbpISDsvAQAAABAAAAABAAAAAgAAAA8AAAAHQmFsYW5jZQAAAAASAAAAAfk9BhyYWGdY+Oj9U8Uv1V2e5xgLz5edEuFx3qI5jh09AAAAAQ==": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": { "entries": [], "latestLedger": 6382426 }
+    }
+  }
+}

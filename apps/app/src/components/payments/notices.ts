@@ -1,5 +1,5 @@
 import type { ChainActivity, WalletActivity } from "@rayprotocol/core/activity";
-import { evmTestnet } from "@rayprotocol/core/chains";
+import { rayChain } from "@rayprotocol/core/chains";
 import { REFRESH_SECONDS } from "@/components/chain-balances";
 
 export const CATCH_UP_MS = 2000;
@@ -9,9 +9,7 @@ const NAMES = new Intl.ListFormat("en-US", { type: "conjunction" });
 const namesWhere = (chains: ReadonlyArray<ChainActivity>, scan: ChainActivity["scan"]): string =>
   NAMES.format([
     ...new Set(
-      chains.flatMap((chain) =>
-        chain.scan === scan ? [evmTestnet(chain.balance.chain).name] : [],
-      ),
+      chains.flatMap((chain) => (chain.scan === scan ? [rayChain(chain.balance.chain).name] : [])),
     ),
   ]);
 

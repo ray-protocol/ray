@@ -1,6 +1,7 @@
 import { combinePayments } from "@rayprotocol/core/activity";
-import { evmTestnet } from "@rayprotocol/core/chains";
-import type { EvmChainName } from "@rayprotocol/core/chains";
+import { rayChain } from "@rayprotocol/core/chains";
+import type { RayChainName } from "@rayprotocol/core/chains";
+import type { UsdcAmount } from "@rayprotocol/core/usdc";
 import type { UnifiedWallet } from "@rayprotocol/core/owners";
 import { Link, useRouter } from "@tanstack/react-router";
 import { Suspense } from "react";
@@ -33,20 +34,20 @@ type Shown = Refreshed<Wire<OwnerActivity>> | undefined;
 type PaymentsViewProps = {
   readonly data: OwnerData;
   readonly wallet: number | undefined;
-  readonly chain: EvmChainName | undefined;
+  readonly chain: RayChainName | undefined;
   readonly onFilter: (filter: {
     readonly wallet: number | undefined;
-    readonly chain: EvmChainName | undefined;
+    readonly chain: RayChainName | undefined;
   }) => void;
   readonly activity: Promise<Wire<OwnerActivity>>;
   readonly refresh: () => Promise<Wire<OwnerActivity> | undefined>;
 };
 
 const PAGE_DESCRIPTION =
-  "USDC that reached your Receiving addresses, from any facilitator or wallet.";
+  "USDC that reached your Receiving addresses. On Stellar, only the payments that Ray’s Facilitator settled.";
 
-const noMatch = (wallet: UnifiedWallet | undefined, chain: EvmChainName | undefined): string => {
-  const where = chain === undefined ? "" : ` on ${evmTestnet(chain).name}`;
+const noMatch = (wallet: UnifiedWallet | undefined, chain: RayChainName | undefined): string => {
+  const where = chain === undefined ? "" : ` on ${rayChain(chain).name}`;
   return wallet === undefined
     ? `No Unified Wallet has payments${where}.`
     : `“${wallet.name}” has no payments${where}.`;
@@ -70,7 +71,7 @@ function Refreshing({
   );
 }
 
-function Summary({ total, count }: { readonly total: string; readonly count: number }) {
+function Summary({ total, count }: { readonly total: UsdcAmount; readonly count: number }) {
   return (
     <p
       className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"
@@ -95,7 +96,7 @@ function Results({
   readonly wallets: ReadonlyArray<UnifiedWallet>;
   readonly shown: Shown;
   readonly wallet: number | undefined;
-  readonly chain: EvmChainName | undefined;
+  readonly chain: RayChainName | undefined;
   readonly onClear: () => void;
 }) {
   const router = useRouter();
@@ -133,7 +134,7 @@ function Results({
                     named.find((each) => each.index === wallet),
                     chain,
                   )
-                : "Put a Wallet ID in your x402 server, or send USDC to a Receiving address on any of the 3 chains."}
+                : "Put a Wallet ID in your x402 server, or send USDC to a Receiving address on any of the 4 chains."}
             </EmptyDescription>
           </EmptyHeader>
           {filtered ? (

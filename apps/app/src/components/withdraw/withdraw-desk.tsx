@@ -3,7 +3,7 @@ import type { ChainBalance } from "@rayprotocol/core/activity";
 import type { EvmChainName } from "@rayprotocol/core/chains";
 import type { QuoteView } from "@rayprotocol/core/relayer";
 import { MIN_LEG_AMOUNT } from "@rayprotocol/core/withdrawals";
-import { usdcDecimal } from "@rayprotocol/core/usdc";
+import { sumUsdc, usdcDecimal, usdcOn } from "@rayprotocol/core/usdc";
 import { useState } from "react";
 import { ChainName, StellarIcon, UsdcIcon } from "@/components/brand/marks";
 import { WithdrawalDetails } from "@/components/withdraw/status";
@@ -58,7 +58,8 @@ const WARNING_TITLE: Readonly<Record<QuoteView["warnings"][number]["kind"], stri
   noUsdcTrustline: "The recipient has no USDC trustline",
 };
 
-const plainDecimal = (units: bigint): string => usdcDecimal(units.toString()).replace(/\.?0+$/, "");
+const plainDecimal = (chain: EvmChainName, units: bigint): string =>
+  usdcDecimal(usdcOn(chain, units)).replace(/\.?0+$/, "");
 
 const wholeBalances = (balances: Balances): Amounts => ({
   ...EMPTY_AMOUNTS,
@@ -66,7 +67,7 @@ const wholeBalances = (balances: Balances): Amounts => ({
     EVM_TESTNETS.flatMap(({ slug }) => {
       const balance = balances[slug];
       return balance !== undefined && balance >= MIN_LEG_AMOUNT
-        ? [[slug, plainDecimal(balance)] as const]
+        ? [[slug, plainDecimal(slug, balance)] as const]
         : [];
     }),
   ),
@@ -119,7 +120,7 @@ function ChainField({
           </InputGroupText>
           <InputGroupButton
             disabled={balance === undefined || tooLow}
-            onClick={() => balance !== undefined && onChange(plainDecimal(balance))}
+            onClick={() => balance !== undefined && onChange(plainDecimal(chain, balance))}
           >
             All
           </InputGroupButton>
@@ -130,8 +131,8 @@ function ChainField({
           {balance === undefined
             ? "Ray couldn’t read this balance."
             : tooLow
-              ? `Holds ${formatUsdc(balance.toString())} USDC, less than the ${formatUsdc(MIN_LEG_AMOUNT.toString())} USDC minimum.`
-              : `Holds ${formatUsdc(balance.toString())} USDC.`}
+              ? `Holds ${formatUsdc(usdcOn(chain, balance))} USDC, less than the ${formatUsdc(usdcOn(chain, MIN_LEG_AMOUNT))} USDC minimum.`
+              : `Holds ${formatUsdc(usdcOn(chain, balance))} USDC.`}
         </FieldDescription>
       ) : (
         <FieldError>{problem}</FieldError>
@@ -248,8 +249,8 @@ function FormStep({
   );
 }
 
-const sum = (values: ReadonlyArray<string>): string =>
-  values.reduce((total, value) => total + BigInt(value), 0n).toString();
+const sumOn = (legs: ReadonlyArray<{ readonly chain: EvmChainName; readonly units: string }>) =>
+  sumUsdc(legs.map(({ chain, units }) => usdcOn(chain, units)));
 
 function ReviewStep({
   quote,
@@ -269,7 +270,7 @@ function ReviewStep({
   const now = useNowMs(true);
   const remaining = quote.expiresAt - now;
   const lapsed = remaining <= 0;
-  const total = sum(quote.legs.map((leg) => leg.amount));
+  const total = sumOn(quote.legs.map((leg) => ({ chain: leg.chain, units: leg.amount })));
   return (
     <>
       <div className="flex flex-col gap-6">
@@ -313,8 +314,12 @@ function ReviewStep({
                 <th scope="row" className="min-h-9 py-2 font-normal">
                   <ChainName chain={leg.chain} />
                 </th>
-                <td className="py-2 text-right font-mono tabular-nums">{formatUsdc(leg.amount)}</td>
-                <td className="py-2 text-right font-mono tabular-nums">{formatUsdc(leg.maxFee)}</td>
+                <td className="py-2 text-right font-mono tabular-nums">
+                  {formatUsdc(usdcOn(leg.chain, leg.amount))}
+                </td>
+                <td className="py-2 text-right font-mono tabular-nums">
+                  {formatUsdc(usdcOn(leg.chain, leg.maxFee))}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -325,7 +330,9 @@ function ReviewStep({
               </th>
               <td className="py-2 text-right font-mono tabular-nums">{formatUsdc(total)}</td>
               <td className="py-2 text-right font-mono tabular-nums">
-                {formatUsdc(sum(quote.legs.map((leg) => leg.maxFee)))}
+                {formatUsdc(
+                  sumOn(quote.legs.map((leg) => ({ chain: leg.chain, units: leg.maxFee }))),
+                )}
               </td>
             </tr>
           </tfoot>

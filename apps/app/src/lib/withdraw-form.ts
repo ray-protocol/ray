@@ -1,7 +1,7 @@
 import { EVM_TESTNETS } from "@rayprotocol/core/chains";
 import type { EvmChainName } from "@rayprotocol/core/chains";
 import { isWithdrawalRecipient } from "@rayprotocol/core/relayer";
-import { parseUsdc } from "@rayprotocol/core/usdc";
+import { parseUsdc, usdcOn } from "@rayprotocol/core/usdc";
 import { MIN_LEG_AMOUNT } from "@rayprotocol/core/withdrawals";
 import type { LegRequest } from "@rayprotocol/core/withdrawals";
 import { Result, TaggedError } from "better-result";
@@ -42,13 +42,13 @@ function legFor(
   if (amount < MIN_LEG_AMOUNT) {
     return fail(
       chain,
-      `Enter at least ${formatUsdc(MIN_LEG_AMOUNT.toString())} USDC, or leave this chain empty.`,
+      `Enter at least ${formatUsdc(usdcOn(chain, MIN_LEG_AMOUNT))} USDC, or leave this chain empty.`,
     );
   }
   if (balance !== undefined && amount > balance) {
     return fail(
       chain,
-      `Enter at most ${formatUsdc(balance.toString())} USDC, the balance on this chain.`,
+      `Enter at most ${formatUsdc(usdcOn(chain, balance))} USDC, the balance on this chain.`,
     );
   }
   return Result.ok([{ chain, amount }]);

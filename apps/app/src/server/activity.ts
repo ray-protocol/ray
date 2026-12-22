@@ -37,7 +37,7 @@ export const getBalances = createServerFn({ method: "GET" }).handler(
           wallets: await Promise.all(
             items.map(async (wallet) => ({
               index: wallet.index,
-              chains: await activity.balances(wallet.receivingAddress),
+              chains: await activity.balances(wallet),
             })),
           ),
         }),
@@ -67,7 +67,7 @@ export const getWalletActivity = createServerFn({ method: "GET" })
                   }),
                 ),
               )
-            : activity.activity(wallet.receivingAddress);
+            : activity.activity(wallet);
         },
       ),
     );
@@ -83,9 +83,10 @@ export const getOwnerActivity = createServerFn({ method: "GET" }).handler(
         Result.all(
           await Promise.all(
             items.map(async (wallet) =>
-              (await activity.activity(wallet.receivingAddress)).map(
-                (read): WalletWithActivity => ({ index: wallet.index, activity: read }),
-              ),
+              (await activity.activity(wallet)).map((read): WalletWithActivity => ({
+                index: wallet.index,
+                activity: read,
+              })),
             ),
           ),
         ).map((read): OwnerActivity => ({ wallets: read })),

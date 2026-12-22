@@ -1,4 +1,6 @@
-import type { EvmChainName } from "../chains.ts";
+import type { RayChainName } from "../chains.ts";
+import { sumUsdc, usdcOn } from "../usdc.ts";
+import type { UsdcAmount } from "../usdc.ts";
 import type { ReceivedPayment } from "./activity.ts";
 
 export type WalletPayments = {
@@ -8,7 +10,7 @@ export type WalletPayments = {
 
 export type PaymentFilter = {
   readonly wallet?: number | undefined;
-  readonly chain?: EvmChainName | undefined;
+  readonly chain?: RayChainName | undefined;
 };
 
 export type PaymentWithWallet = ReceivedPayment & { readonly walletIndex: number };
@@ -16,7 +18,7 @@ export type PaymentWithWallet = ReceivedPayment & { readonly walletIndex: number
 export type CombinedPayments = {
   readonly payments: ReadonlyArray<PaymentWithWallet>;
   readonly count: number;
-  readonly total: string;
+  readonly total: UsdcAmount;
 };
 
 export function combinePayments(
@@ -31,6 +33,6 @@ export function combinePayments(
   return {
     payments,
     count: payments.length,
-    total: payments.reduce((sum, payment) => sum + BigInt(payment.amount), 0n).toString(),
+    total: sumUsdc(payments.map((payment) => usdcOn(payment.chain, payment.amount))),
   };
 }

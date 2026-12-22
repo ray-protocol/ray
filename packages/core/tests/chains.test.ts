@@ -10,6 +10,10 @@ import {
   STELLAR_TESTNET,
   contractId,
   evmChains,
+  evmTestnet,
+  explorerAddress,
+  isRayChainName,
+  rayChain,
 } from "../chains.ts";
 
 const read = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
@@ -112,5 +116,37 @@ describe("Ray's testnet chains", () => {
       "eip155:5042002",
     ]);
     expect(evmChains("testnet")).toEqual(EVM_TESTNETS);
+  });
+});
+
+describe("explorerAddress", () => {
+  it("links an EVM address to its address page and a Stellar contract to its contract page", () => {
+    expect(
+      explorerAddress(evmTestnet("base-sepolia"), "0x62961eDcB906CF3c112F97EBb91113A7D00583DD"),
+    ).toBe("https://sepolia.basescan.org/address/0x62961eDcB906CF3c112F97EBb91113A7D00583DD");
+    expect(
+      explorerAddress(STELLAR_TESTNET, "CB2Q5YGE3MXXWHIFQQIDRXB4NNAWHAQSFPDXDVMMGHN6OQV4VONZ3SM7"),
+    ).toBe(
+      "https://stellar.expert/explorer/testnet/contract/CB2Q5YGE3MXXWHIFQQIDRXB4NNAWHAQSFPDXDVMMGHN6OQV4VONZ3SM7",
+    );
+    expect(
+      explorerAddress(STELLAR_TESTNET, "GCKMTHJQTXYBOFF36LW7QZCFFQFSQLSWQZA4B4IE2CVDICNJYV2KTUDT"),
+    ).toBe(
+      "https://stellar.expert/explorer/testnet/account/GCKMTHJQTXYBOFF36LW7QZCFFQFSQLSWQZA4B4IE2CVDICNJYV2KTUDT",
+    );
+  });
+});
+
+describe("rayChain", () => {
+  it("finds each Ray chain by its slug, and knows no other", () => {
+    expect(RAY_CHAINS.testnet.map(({ slug }) => rayChain(slug).name)).toEqual([
+      "Base Sepolia",
+      "Arbitrum Sepolia",
+      "Arc testnet",
+      "Stellar testnet",
+    ]);
+    expect(
+      ["stellar-testnet", "base-sepolia", "stellar:testnet", "solana"].map(isRayChainName),
+    ).toEqual([true, true, false, false]);
   });
 });

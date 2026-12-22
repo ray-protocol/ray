@@ -1,7 +1,7 @@
 import { Keypair } from "@stellar/stellar-base";
 import { describe, expect, it } from "vite-plus/test";
 import { createOwnerService } from "../owners.ts";
-import { receivingAddress, walletId } from "../wallets.ts";
+import { receivingAddress, stellarReceivingAddress, walletId } from "../wallets.ts";
 import { testDatabase } from "./database.ts";
 
 const SPIKE_OWNER = "GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP";
@@ -26,7 +26,7 @@ describe("Unified Wallets", () => {
     expect(wallets.isOk() && wallets.value).toEqual({ items: [], limit: 3 });
   });
 
-  it("numbers them 0, 1 and 2 with the SDK's Wallet ID and Receiving address", async () => {
+  it("numbers them 0, 1 and 2 with the SDK's Wallet ID and Receiving addresses", async () => {
     const service = owners();
 
     const created = [
@@ -41,9 +41,17 @@ describe("Unified Wallets", () => {
       { index: 2, name: "Maps API" },
     ].map((wallet) => {
       const id = walletId(SPIKE_OWNER, wallet.index);
-      return { ...wallet, walletId: id, receivingAddress: receivingAddress(id) };
+      return {
+        ...wallet,
+        walletId: id,
+        receivingAddress: receivingAddress(id),
+        stellarReceivingAddress: stellarReceivingAddress(id),
+      };
     });
     expect(created).toEqual(expected);
+    expect(created[0]?.stellarReceivingAddress).toBe(
+      "CD4T2BQ4TBMGOWHY5D6VHRJP2VOZ5ZYYBPHZPHIS4FY55IRZRYOT23OL",
+    );
     expect((await service.unifiedWallets(SPIKE_OWNER)).unwrap().items).toEqual(expected);
   });
 

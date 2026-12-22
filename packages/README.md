@@ -8,21 +8,21 @@ db  ←  core  ←  evm · stellar · circle · relayer-client  ←  apps
         x402
 ```
 
-| Package                       | Entry points                                                                                                                      | What it holds                                                                       |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `@rayprotocol/db`             | `schema`, `migrations`                                                                                                            | The D1 tables, and the migrations drizzle-kit writes for them. No logic             |
-| `@rayprotocol/core`           | `chains`, `wallets`, `legs`, `ray-factory`, `cctp`, `owners`, `sign-in`, `payments`, `activity`, `usdc`, `withdrawals`, `relayer` | The business logic, as services, and the ports that adapters implement              |
-| `@rayprotocol/evm`            | `settlement`, `chain-client`, `usdc`                                                                                              | x402 settlement, the relayer's calls and USDC reads on each EVM chain, through viem |
-| `@rayprotocol/stellar`        | `client`, `transactions`, `settlement`                                                                                            | The relayer's Stellar transactions and x402 settlement, through Stellar RPC         |
-| `@rayprotocol/circle`         | `iris`                                                                                                                            | Fast Transfer fees and message attestations from Circle's Iris                      |
-| `@rayprotocol/relayer-client` | `client`                                                                                                                          | The website's calls to the Relayer's quote, submit and status routes                |
-| `@rayprotocol/x402`           | `.`                                                                                                                               | The Seller's SDK: `accepts()` and `createFacilitator()`                             |
+| Package                       | Entry points                                                                                                                      | What it holds                                                                           |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `@rayprotocol/db`             | `schema`, `migrations`                                                                                                            | The D1 tables, and the migrations drizzle-kit writes for them. No logic                 |
+| `@rayprotocol/core`           | `chains`, `wallets`, `legs`, `ray-factory`, `cctp`, `owners`, `sign-in`, `payments`, `activity`, `usdc`, `withdrawals`, `relayer` | The business logic, as services, and the ports that adapters implement                  |
+| `@rayprotocol/evm`            | `settlement`, `chain-client`, `usdc`                                                                                              | x402 settlement, the relayer's calls and USDC reads on each EVM chain, through viem     |
+| `@rayprotocol/stellar`        | `client`, `transactions`, `settlement`, `usdc`                                                                                    | The relayer's Stellar transactions, x402 settlement and USDC reads, through Stellar RPC |
+| `@rayprotocol/circle`         | `iris`                                                                                                                            | Fast Transfer fees and message attestations from Circle's Iris                          |
+| `@rayprotocol/relayer-client` | `client`                                                                                                                          | The website's calls to the Relayer's quote, submit and status routes                    |
+| `@rayprotocol/x402`           | `.`                                                                                                                               | The Seller's SDK: `accepts()` and `createFacilitator()`                                 |
 
 ## Layers
 
 **db** holds tables only. It imports no other Ray package.
 
-**core** is the only package that reads and writes the tables. Each area is a service made by a factory that takes its dependencies, such as `createOwnerService({ db, now, randomBytes, newId })`. A service returns a `Result`, never throws for a known failure, and takes the clock and randomness as arguments. What core needs from the world outside is a port, a type in core: `SettlementScheme` and `StellarLedger` (`payments`), `UsdcReader` (`activity`), and `EvmChainClient`, `StellarClient` and `CctpAttestations` (`withdrawals`). The port's errors are `TaggedError`s in core too, so core can match on them.
+**core** is the only package that reads and writes the tables. Each area is a service made by a factory that takes its dependencies, such as `createOwnerService({ db, now, randomBytes, newId })`. A service returns a `Result`, never throws for a known failure, and takes the clock and randomness as arguments. What core needs from the world outside is a port, a type in core: `SettlementScheme` and `StellarLedger` (`payments`), `UsdcReader` and `StellarUsdcReader` (`activity`), and `EvmChainClient`, `StellarClient` and `CctpAttestations` (`withdrawals`). The port's errors are `TaggedError`s in core too, so core can match on them.
 
 **An adapter** implements ports for one outside system, and is the only place where that system's SDK or HTTP calls appear. It imports core, and never db, another adapter or an app.
 
@@ -67,7 +67,7 @@ dependency-cruiser parses with swc, because it can't read the API of TypeScript 
 
 ## Tests
 
-Tests import Vitest from `vite-plus/test`. The root `vp test` runs `packages/*/tests/**/*.test.ts` in Node. Core's Owner tests run against SQLite (`node:sqlite`) with the real migrations, its withdrawal tests use fake ports, and its activity tests use both: SQLite and a fake `UsdcReader` per chain. The Facilitator's and the Relayer's tests run in the Workers runtime with a D1 database (`vp -C apps/facilitator test`, `vp -C apps/relayer test`). The Relayer's tests use the real Hono app, D1 and Iris adapter with fake EVM and Stellar clients, and its Durable Object runs its real alarm.
+Tests import Vitest from `vite-plus/test`. The root `vp test` runs `packages/*/tests/**/*.test.ts` in Node. Core's Owner tests run against SQLite (`node:sqlite`) with the real migrations, its withdrawal tests use fake ports, and its activity tests use both: SQLite, a fake `UsdcReader` per EVM chain and a fake `StellarUsdcReader`. The Facilitator's and the Relayer's tests run in the Workers runtime with a D1 database (`vp -C apps/facilitator test`, `vp -C apps/relayer test`). The Relayer's tests use the real Hono app, D1 and Iris adapter with fake EVM and Stellar clients, and its Durable Object runs its real alarm.
 
 Two files are read from outside TypeScript. Foundry and the Rust tests read [`test-vectors.json`](../test-vectors.json) at the root (ADR 0006), and `vp run factory-address` writes `packages/core/lib/ray-factory.json` through `fs_permissions` in `contracts/evm/foundry.toml`. Import the address from `@rayprotocol/core/ray-factory`.
 

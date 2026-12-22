@@ -1,5 +1,5 @@
-import { evmTestnet } from "@rayprotocol/core/chains";
-import type { EvmChainName } from "@rayprotocol/core/chains";
+import { isEvmChainName, rayChain } from "@rayprotocol/core/chains";
+import type { RayChainName } from "@rayprotocol/core/chains";
 import type { ReactNode } from "react";
 import { CHAIN_LOGOS, USDC_LOGO } from "@/lib/logos";
 import { cn } from "@/lib/utils";
@@ -8,9 +8,12 @@ export function ChainIcon({
   chain,
   className,
 }: {
-  readonly chain: EvmChainName;
+  readonly chain: RayChainName;
   readonly className?: string;
 }) {
+  if (!isEvmChainName(chain)) {
+    return <StellarIcon className={cn("size-5", className)} />;
+  }
   return (
     <img
       src={CHAIN_LOGOS[chain]}
@@ -27,14 +30,14 @@ export function ChainName({
   className,
   children,
 }: {
-  readonly chain: EvmChainName;
+  readonly chain: RayChainName;
   readonly className?: string;
   readonly children?: ReactNode;
 }) {
   return (
     <span className={cn("inline-flex min-w-0 items-center gap-2", className)}>
       <ChainIcon chain={chain} className="size-4" />
-      <span className="truncate">{children ?? evmTestnet(chain).name}</span>
+      <span className="truncate">{children ?? rayChain(chain).name}</span>
     </span>
   );
 }

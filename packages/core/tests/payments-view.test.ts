@@ -40,21 +40,21 @@ describe("combinePayments", () => {
       [100, 0],
     ]);
     expect(combined.count).toBe(4);
-    expect(combined.total).toBe("9000000");
+    expect(combined.total).toEqual({ units: "9000000", decimals: 6 });
   });
 
   it("keeps one wallet's payments", () => {
     const combined = combinePayments(WALLETS, { wallet: 1 });
 
     expect(combined.payments.map(({ paidAt }) => paidAt)).toEqual([400, 200]);
-    expect(combined.total).toBe("2000000");
+    expect(combined.total).toEqual({ units: "2000000", decimals: 6 });
   });
 
   it("keeps one chain's payments across wallets", () => {
     const combined = combinePayments(WALLETS, { chain: "arc-testnet" });
 
     expect(combined.payments.map(({ paidAt }) => paidAt)).toEqual([400, 100]);
-    expect(combined.total).toBe("2500000");
+    expect(combined.total).toEqual({ units: "2500000", decimals: 6 });
   });
 
   it("applies the wallet and the chain together", () => {
@@ -67,7 +67,7 @@ describe("combinePayments", () => {
   it("says nothing was paid when no payment matches", () => {
     const combined = combinePayments(WALLETS, { wallet: 2 });
 
-    expect(combined).toEqual({ payments: [], count: 0, total: "0" });
+    expect(combined).toEqual({ payments: [], count: 0, total: { units: "0", decimals: 6 } });
   });
 
   it("orders payments of the same second by their log index, the later log first", () => {
@@ -82,5 +82,24 @@ describe("combinePayments", () => {
     );
 
     expect(same.payments.map(({ logIndex }) => logIndex)).toEqual([2, 1]);
+  });
+
+  it("keeps Stellar payments, and totals them with EVM payments in Stellar's 7 decimals", () => {
+    const wallets = [
+      {
+        index: 0,
+        payments: [
+          payment("stellar-testnet", "100001", 500),
+          payment("base-sepolia", "5000000", 300),
+        ],
+      },
+    ];
+
+    const all = combinePayments(wallets, {});
+    const stellar = combinePayments(wallets, { chain: "stellar-testnet" });
+
+    expect(all.total).toEqual({ units: "50100001", decimals: 7 });
+    expect(stellar.payments.map(({ paidAt }) => paidAt)).toEqual([500]);
+    expect(stellar.total).toEqual({ units: "100001", decimals: 7 });
   });
 });
