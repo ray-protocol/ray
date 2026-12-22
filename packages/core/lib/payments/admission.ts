@@ -1,10 +1,17 @@
-import { EVM_TESTNETS } from "../chains.ts";
-import { UNIFIED_WALLETS_PER_OWNER, receivingAddress, walletId } from "../wallets.ts";
+import { RAY_CHAINS } from "../chains.ts";
+import type { RayChain } from "../chains.ts";
+import {
+  UNIFIED_WALLETS_PER_OWNER,
+  receivingAddress,
+  stellarReceivingAddress,
+  walletId,
+} from "../wallets.ts";
 import { isPaymentPayloadV2, isPaymentRequirementsV2 } from "@x402/core/schemas";
 import type { PaymentPayload, PaymentRequirements } from "@x402/core/types";
 import { Result, TaggedError } from "better-result";
 
 export type Payment = {
+  readonly chain: RayChain;
   readonly paymentPayload: PaymentPayload;
   readonly paymentRequirements: PaymentRequirements;
 };
@@ -15,7 +22,8 @@ export type RejectionReason =
   | "unsupported_scheme"
   | "invalid_network"
   | "invalid_payment_requirements"
-  | "invalid_exact_evm_payload_recipient_mismatch";
+  | "invalid_exact_evm_payload_recipient_mismatch"
+  | "invalid_exact_stellar_payload_wrong_recipient";
 
 export class PaymentRejectedError extends TaggedError("PaymentRejectedError")<{
   reason: RejectionReason;
@@ -26,6 +34,7 @@ export class PaymentRejectedError extends TaggedError("PaymentRejectedError")<{
 const X402_VERSION = 2;
 const SCHEME = "exact";
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
+const RAY_TESTNETS: ReadonlyArray<RayChain> = RAY_CHAINS.testnet;
 
 export function admit(owner: string, body: unknown): Result<Payment, PaymentRejectedError> {
   if (!isPaymentBody(body)) {
@@ -43,39 +52,42 @@ export function admit(owner: string, body: unknown): Result<Payment, PaymentReje
   if (scheme !== SCHEME) {
     return reject("unsupported_scheme", network, `Ray's Facilitator settles the exact scheme only`);
   }
-  const chain = EVM_TESTNETS.find((candidate) => candidate.network === network);
+  const chain = RAY_TESTNETS.find((candidate) => candidate.network === network);
   if (chain === undefined) {
     return reject(
       "invalid_network",
       network,
-      `Ray's Facilitator settles on ${EVM_TESTNETS.map((ray) => ray.name).join(", ")} only`,
+      `Ray's Facilitator settles on ${RAY_TESTNETS.map((ray) => ray.name).join(", ")} only`,
     );
   }
-  if (!isSameAddress(asset, chain.usdc)) {
+  if (!isSameAddress(chain, asset, chain.usdc)) {
     return reject(
       "invalid_payment_requirements",
       network,
       `Ray's Facilitator settles USDC only, which is ${chain.usdc} on ${chain.name}`,
     );
   }
-  if (!receivingAddresses(owner).some((address) => isSameAddress(payTo, address))) {
+  if (!receivingAddresses(chain, owner).some((address) => isSameAddress(chain, payTo, address))) {
     return reject(
-      "invalid_exact_evm_payload_recipient_mismatch",
+      chain.kind === "evm"
+        ? "invalid_exact_evm_payload_recipient_mismatch"
+        : "invalid_exact_stellar_payload_wrong_recipient",
       network,
-      `payTo ${payTo} isn't a Receiving address of this API key's Owner`,
+      `payTo ${payTo} isn't a Receiving address of this API key's Owner on ${chain.name}`,
     );
   }
-  return Result.ok({ paymentPayload, paymentRequirements });
+  return Result.ok({ chain, paymentPayload, paymentRequirements });
 }
 
-function receivingAddresses(owner: string): ReadonlyArray<string> {
+function receivingAddresses(chain: RayChain, owner: string): ReadonlyArray<string> {
+  const addressOf = chain.kind === "evm" ? receivingAddress : stellarReceivingAddress;
   return Array.from({ length: UNIFIED_WALLETS_PER_OWNER }, (_, index) =>
-    receivingAddress(walletId(owner, index)),
+    addressOf(walletId(owner, index)),
   );
 }
 
-function isSameAddress(a: string, b: string): boolean {
-  return ADDRESS.test(a) && a.toLowerCase() === b.toLowerCase();
+function isSameAddress(chain: RayChain, a: string, b: string): boolean {
+  return chain.kind === "evm" ? ADDRESS.test(a) && a.toLowerCase() === b.toLowerCase() : a === b;
 }
 
 function isPaymentBody(body: unknown): body is Payment & { readonly x402Version: number } {

@@ -31,6 +31,7 @@ const THROWS_UNTIL_RESULT_SLICE = ["packages/core/lib/legs.ts", "packages/core/l
 const TAKES_A_DATABASE = [
   "packages/core/lib/owners/owners.ts",
   "packages/core/lib/activity/activity.ts",
+  "packages/core/lib/payments/payments.ts",
   "packages/core/lib/relayer/relayer.ts",
   "packages/core/lib/relayer/store.ts",
 ];
@@ -51,6 +52,10 @@ const APPS_REACH_THE_WORLD_THROUGH_CORE = {
     { name: "@rayprotocol/db/schema", message: "Apps reach the tables through @rayprotocol/core." },
     { name: "@stellar/stellar-sdk", message: "Stellar RPC calls belong in @rayprotocol/stellar." },
     { name: "@x402/evm", message: "x402 settlement belongs in @rayprotocol/evm." },
+    {
+      name: "@x402/stellar",
+      message: "x402 settlement on Stellar belongs in @rayprotocol/stellar.",
+    },
   ],
 };
 
