@@ -1,4 +1,4 @@
-import { RAY_CHAINS, STELLAR_TESTNET } from "@rayprotocol/core/chains";
+import { RAY_CHAINS } from "@rayprotocol/core/chains";
 import type { RayChainName } from "@rayprotocol/core/chains";
 import { isWithdrawalRecipient } from "@rayprotocol/core/relayer";
 import { parseUsdc, usdcDecimalsOn, usdcOn } from "@rayprotocol/core/usdc";
