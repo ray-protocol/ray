@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
-import { receivingAddress, walletId, WalletIdError } from "../wallets.ts";
+import { receivingAddress, stellarReceivingAddress, walletId, WalletIdError } from "../wallets.ts";
 import vectors from "../../../test-vectors.json" with { type: "json" };
 
 const SPIKE_OWNER = "GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP";
 const SPIKE_WALLET_ID = "ray_rdh2aj4khsfpktd6epzdntgfszuklo5a";
 const SPIKE_RECEIVING_ADDRESS = "0xe807138d58d3fdD0fF9Fab6bcf0751bB291878FB";
+const SPIKE_STELLAR_RECEIVING_ADDRESS = "CD4T2BQ4TBMGOWHY5D6VHRJP2VOZ5ZYYBPHZPHIS4FY55IRZRYOT23OL";
 
 describe("walletId", () => {
   it("turns an Owner and a number into the Wallet ID worked out by hand", () => {
@@ -62,9 +63,25 @@ describe("receivingAddress", () => {
   });
 });
 
+describe("stellarReceivingAddress", () => {
+  it("turns a Wallet ID into the Stellar Receiving address worked out by hand", () => {
+    expect(stellarReceivingAddress(SPIKE_WALLET_ID)).toBe(SPIKE_STELLAR_RECEIVING_ADDRESS);
+  });
+
+  it.for([
+    ["rdh2aj4khsfpktd6epzdntgfszuklo5a", /starts with "ray_"/],
+    ["ray_sdh2aj4khsfpktd6epzdntgfszuklo5a", /bad checksum/],
+    ["ray_RDH2AJ4KHSFPKTD6EPZDNTGFSZUKLO5A", /32 characters from a–z and 2–7/],
+  ] as const)("rejects %s as receivingAddress does", ([id, message]) => {
+    expect(() => stellarReceivingAddress(id)).toThrow(WalletIdError);
+    expect(() => stellarReceivingAddress(id)).toThrow(message);
+  });
+});
+
 describe("shared test vectors", () => {
   it.for(vectors.wallets)("matches $owner number $index", (v) => {
     expect(walletId(v.owner, v.index)).toBe(v.walletId);
     expect(receivingAddress(v.walletId)).toBe(v.receivingAddress);
+    expect(stellarReceivingAddress(v.walletId)).toBe(v.stellarReceivingAddress);
   });
 });

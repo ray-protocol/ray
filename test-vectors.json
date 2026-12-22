@@ -1,48 +1,55 @@
 {
   "factory": "0x79aD1053391E3aDff27206E4dF113AdBfbf166D3",
   "accountImplementation": "0x987C3C47f5DDd3D9cf677f2A9210A5E7bC4b157a",
+  "rayController": "CDFFX6EMWSO2IS3HJIGRYRGW4GFJBLOUXQW76PRY44NXWL4DJ2TJTNM5",
   "wallets": [
     {
       "owner": "GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP",
       "ownerKey": "0x23e0d3e49abc9e50a159789eb253b762df8e9800f0a011f9dd40c2aec2e111c0",
       "index": 0,
       "walletId": "ray_rdh2aj4khsfpktd6epzdntgfszuklo5a",
-      "receivingAddress": "0xe807138d58d3fdD0fF9Fab6bcf0751bB291878FB"
+      "receivingAddress": "0xe807138d58d3fdD0fF9Fab6bcf0751bB291878FB",
+      "stellarReceivingAddress": "CD4T2BQ4TBMGOWHY5D6VHRJP2VOZ5ZYYBPHZPHIS4FY55IRZRYOT23OL"
     },
     {
       "owner": "GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP",
       "ownerKey": "0x23e0d3e49abc9e50a159789eb253b762df8e9800f0a011f9dd40c2aec2e111c0",
       "index": 1,
       "walletId": "ray_s47yi426uczhfrz52xqtsqunrplhtqfl",
-      "receivingAddress": "0x62961eDcB906CF3c112F97EBb91113A7D00583DD"
+      "receivingAddress": "0x62961eDcB906CF3c112F97EBb91113A7D00583DD",
+      "stellarReceivingAddress": "CAPEEBVP4S37B2IBMKAQKK2ZDW4J3VAJY65MVCZFTSPC645QQTKW6A5T"
     },
     {
       "owner": "GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP",
       "ownerKey": "0x23e0d3e49abc9e50a159789eb253b762df8e9800f0a011f9dd40c2aec2e111c0",
       "index": 2,
       "walletId": "ray_nlpsfhhl6qf62a5vj36wipjw5nv5rlad",
-      "receivingAddress": "0xE2E3C4e8fF30927949e4beED6b383B17F7619c80"
+      "receivingAddress": "0xE2E3C4e8fF30927949e4beED6b383B17F7619c80",
+      "stellarReceivingAddress": "CC26V6TJ73D453O4J3Y7KAO5CQ33FIJIJRNRA3VHU4JUYYKICPCPY6JJ"
     },
     {
       "owner": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
       "ownerKey": "0x0000000000000000000000000000000000000000000000000000000000000000",
       "index": 0,
       "walletId": "ray_pd3mch5br7chjaayykqguo2j2lteqcey",
-      "receivingAddress": "0x630F2AF7F352a7Ac039735c1e0c0CD8d23f8094D"
+      "receivingAddress": "0x630F2AF7F352a7Ac039735c1e0c0CD8d23f8094D",
+      "stellarReceivingAddress": "CA6NNOTVS33EXG4NBVNFOB7Y32B4I5TYLAIBYMIYBXUAWVEDWMDVAR63"
     },
     {
       "owner": "GD7777777777777777777777777777777777777777777777777773DB",
       "ownerKey": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
       "index": 4294967295,
       "walletId": "ray_ucxtdwzz777474dwfmfd4egmwhzud7an",
-      "receivingAddress": "0x7037e374c4594d8E0b849eF73c02a3C5B1A749b6"
+      "receivingAddress": "0x7037e374c4594d8E0b849eF73c02a3C5B1A749b6",
+      "stellarReceivingAddress": "CDOULYZ7ANLTRDRXH764HIPN3LAYMO7ANCAOB5V5Z4BCRMTUH4KQ3ROW"
     },
     {
       "owner": "GAAACAQDAQCQMBYIBEFAWDANBYHRAEISCMKBKFQXDAMRUGY4DUPB7JZX",
       "ownerKey": "0x000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
       "index": 7,
       "walletId": "ray_322hz4axwi45dtyu2mrwiemstyxar5sx",
-      "receivingAddress": "0x85070ED39D9e44261aCb96ffA050A5bd63748A4C"
+      "receivingAddress": "0x85070ED39D9e44261aCb96ffA050A5bd63748A4C",
+      "stellarReceivingAddress": "CCKCNIOOK7A7EENRC2TJP6URCSTCFZ65RAFDIE3BBL2T3FZWX62ZEGPZ"
     }
   ],
   "bodies": [
