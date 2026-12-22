@@ -36,8 +36,6 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --color-code: var(--code);
-  --color-code-border: var(--code-border);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -74,8 +72,6 @@
   --sidebar-accent-foreground: #111111;
   --sidebar-border: #e3e3e3;
   --sidebar-ring: #111111;
-  --code: #111111;
-  --code-border: #111111;
   --radius: 0.25rem;
 }
 
@@ -107,8 +103,6 @@
   --sidebar-accent-foreground: #f1f1f1;
   --sidebar-border: #222222;
   --sidebar-ring: #f1f1f1;
-  --code: #141414;
-  --code-border: #2a2a2a;
 }
 
 @layer base {
@@ -117,6 +111,9 @@
   }
   html {
     @apply font-sans antialiased;
+    font-kerning: normal;
+    font-synthesis: none;
+    font-optical-sizing: auto;
   }
   body {
     @apply bg-background text-foreground;
@@ -127,11 +124,50 @@
     @apply font-heading font-medium;
     letter-spacing: -0.035em;
   }
+  h1,
+  h2,
+  h3,
+  h4,
+  [data-slot$="-title"] {
+    text-wrap: balance;
+    hyphens: manual;
+  }
+  p,
+  li,
+  dd,
+  figcaption,
+  [data-slot$="-description"] {
+    text-wrap: pretty;
+  }
+  [data-slot="empty-description"] {
+    text-wrap: balance;
+  }
+  table,
+  time,
+  output {
+    font-variant-numeric: tabular-nums;
+  }
+  code,
+  pre,
+  kbd,
+  samp {
+    font-variant-ligatures: none;
+    font-variant-numeric: tabular-nums slashed-zero;
+  }
+  a {
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: max(1px, 0.06em);
+    text-decoration-skip-ink: auto;
+  }
+  sup,
+  sub {
+    line-height: 0;
+  }
 }
 
 @layer components {
   .enter {
-    animation: enter 400ms var(--ease-out) both;
+    animation: enter 250ms var(--ease-out) both;
   }
 }
 

@@ -1,15 +1,20 @@
 import type { UnifiedWallet } from "@rayprotocol/core/owners";
-import { Link, useRouter } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import { Suspense, useState } from "react";
 import type { ReactNode } from "react";
-import { ChainBalances, REFRESH_SECONDS, unreadNotice } from "@/components/chain-balances";
+import {
+  ChainBalances,
+  REFRESH_SECONDS,
+  TotalBalance,
+  unreadNotice,
+} from "@/components/chain-balances";
 import { Copyable } from "@/components/copyable";
 import { WalletFilter } from "@/components/filters";
 import { LoadFailed } from "@/components/load-failed";
 import { PageHeader } from "@/components/page-header";
 import { useDashboard } from "@/components/shell/dashboard-context";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { UsdcIcon } from "@/components/brand/marks";
 import {
   Empty,
   EmptyContent,
@@ -26,6 +31,8 @@ import type { OwnerData } from "@/lib/use-owner-data";
 import { inProgress, useWithdrawals } from "@/lib/use-withdrawals";
 import type { Wire } from "@/lib/wire";
 import type { OwnerBalances } from "@/server/activity";
+import { plural } from "@/lib/format";
+import { CreateWalletButton } from "@/components/wallet-name-dialog";
 
 type Shown = Refreshed<Wire<OwnerBalances>> | undefined;
 
@@ -60,8 +67,13 @@ function WalletBalances({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="[overflow-wrap:anywhere]">{wallet.name}</CardTitle>
-        <CardDescription>USDC in the Receiving addresses, on each chain.</CardDescription>
+        <CardDescription className="flex items-center gap-1.5">
+          <UsdcIcon />
+          USDC balance
+        </CardDescription>
+        <CardTitle className="flex min-h-8 items-center text-2xl tabular-nums">
+          <TotalBalance balances={chains} />
+        </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <ChainBalances balances={chains} explorerFor={wallet} className="text-sm" />
@@ -70,8 +82,12 @@ function WalletBalances({
             {notice}
           </p>
         )}
-        <Copyable label="EVM Receiving address" value={wallet.receivingAddress} />
-        <Copyable label="Stellar Receiving address" value={wallet.stellarReceivingAddress} />
+        <Copyable label="EVM Receiving address" value={wallet.receivingAddress} compact />
+        <Copyable
+          label="Stellar Receiving address"
+          value={wallet.stellarReceivingAddress}
+          compact
+        />
       </CardContent>
     </Card>
   );
@@ -113,11 +129,11 @@ function Body({ wallet, shown }: { readonly wallet: UnifiedWallet; readonly show
           <h2 id="withdrawals-title" className="text-lg">
             Withdrawals
           </h2>
-          <p className="max-w-2xl text-sm text-muted-foreground">
-            {running === 0
-              ? "USDC that left this Receiving address for Stellar, with each chain’s part."
-              : `${running} in progress. Ray carries each chain’s part to Stellar.`}
-          </p>
+          {running === 0 ? null : (
+            <p role="status" className="text-sm text-muted-foreground">
+              {plural(running, { one: "withdrawal", other: "withdrawals" })} in progress
+            </p>
+          )}
         </div>
         <Withdrawals withdrawals={withdrawals} />
       </section>
@@ -131,19 +147,14 @@ export function Withdraw({ data, wallet, onWallet, balances, refresh }: Withdraw
   if (selected === undefined) {
     return (
       <div className="flex flex-col gap-8">
-        <PageHeader
-          title="Withdraw"
-          description="Move USDC from a Receiving address to Stellar with one signature."
-        />
+        <PageHeader title="Withdraw" />
         <Empty className="border border-dashed">
           <EmptyHeader>
             <EmptyTitle>No Unified Wallets to withdraw from</EmptyTitle>
-            <EmptyDescription>
-              Create a Unified Wallet, then receive USDC on any of the 4 chains.
-            </EmptyDescription>
+            <EmptyDescription>Create a Unified Wallet, then receive USDC into it.</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <Button render={<Link to="/wallets" />}>Create a Unified Wallet</Button>
+            <CreateWalletButton data={data} onCreated={onWallet} />
           </EmptyContent>
         </Empty>
       </div>
@@ -153,14 +164,20 @@ export function Withdraw({ data, wallet, onWallet, balances, refresh }: Withdraw
     <div className="flex flex-col gap-8">
       <PageHeader
         title="Withdraw"
-        description="Move USDC from a Receiving address to Stellar with one signature. Ray pays the network fees on Stellar and on each chain."
         actions={
-          <WalletFilter
-            wallets={wallets}
-            value={selected.index}
-            includeAll={false}
-            onChange={(next) => next !== undefined && onWallet(next)}
-          />
+          wallets.length > 1 ? (
+            <WalletFilter
+              wallets={wallets}
+              value={selected.index}
+              includeAll={false}
+              onChange={(next) => next !== undefined && onWallet(next)}
+            />
+          ) : (
+            <p className="text-sm [overflow-wrap:anywhere]">
+              <span className="text-muted-foreground">From </span>
+              {selected.name}
+            </p>
+          )
         }
       />
       <Suspense

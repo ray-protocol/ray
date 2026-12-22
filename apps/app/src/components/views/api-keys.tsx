@@ -32,10 +32,23 @@ import {
 } from "@/components/ui/table";
 import type { ApiKeyRecord, IssuedApiKey, Limited } from "@rayprotocol/core/owners";
 import type { OwnerData } from "@/lib/use-owner-data";
-
-const CREATED = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+import { exactDateTime, formatCount, formatWhen, plural } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 const masked = (hint: string) => `ray_sk_…${hint}`;
+
+function CreatedAt({ ms, className }: { readonly ms: number; readonly className?: string }) {
+  return (
+    <time
+      dateTime={new Date(ms).toISOString()}
+      title={exactDateTime(ms)}
+      suppressHydrationWarning
+      className={cn("text-muted-foreground tabular-nums", className)}
+    >
+      {formatWhen(ms)}
+    </time>
+  );
+}
 
 function IssuedKey({
   issued,
@@ -49,7 +62,7 @@ function IssuedKey({
       <TriangleAlertIcon />
       <AlertTitle>Copy this key now</AlertTitle>
       <AlertDescription className="flex min-w-0 flex-col gap-3">
-        <span>Ray won’t show it again. After you hide it, only its last 4 characters stay.</span>
+        <span>Ray won’t show it again.</span>
         <span className="flex min-w-0 items-start gap-1 border bg-muted/50 py-1 pr-1 pl-3">
           <code className="min-w-0 flex-1 py-1.5 font-mono text-[13px] leading-snug [overflow-wrap:anywhere]">
             {issued.apiKey}
@@ -79,7 +92,7 @@ function RevokeKey({
         render={
           <Button variant="outline" size="sm" disabled={revoking}>
             {revoking ? <Spinner data-icon="inline-start" /> : null}
-            Revoke key
+            {revoking ? "Revoking key…" : "Revoke key"}
           </Button>
         }
       />
@@ -118,10 +131,7 @@ function KeyTable({
       <Empty className="border border-dashed">
         <EmptyHeader>
           <EmptyTitle>No API keys yet</EmptyTitle>
-          <EmptyDescription>
-            Your x402 server sends one to Ray’s Facilitator, which settles payments and pays the
-            gas. Other facilitators, such as CDP’s, don’t need one.
-          </EmptyDescription>
+          <EmptyDescription>Your x402 server needs one to use Ray’s Facilitator.</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>{create}</EmptyContent>
       </Empty>
@@ -140,26 +150,26 @@ function KeyTable({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {keys.items.map((key) => (
-            <TableRow key={key.id}>
-              <TableCell className="pl-4">
-                <span className="block font-mono text-[13px]">{masked(key.hint)}</span>
-                <span className="block text-xs text-muted-foreground tabular-nums sm:hidden">
-                  {CREATED.format(key.createdAt)}
-                </span>
-              </TableCell>
-              <TableCell className="hidden text-muted-foreground tabular-nums sm:table-cell">
-                {CREATED.format(key.createdAt)}
-              </TableCell>
-              <TableCell className="pr-4 text-right">
-                <RevokeKey
-                  apiKey={key}
-                  revoking={revoking === key.id}
-                  onRevoke={() => onRevoke(key.id)}
-                />
-              </TableCell>
-            </TableRow>
-          ))}
+          {keys.items
+            .toSorted((a, b) => b.createdAt - a.createdAt)
+            .map((key) => (
+              <TableRow key={key.id}>
+                <TableCell className="pl-4">
+                  <code className="block font-mono text-[13px]">{masked(key.hint)}</code>
+                  <CreatedAt ms={key.createdAt} className="block text-xs sm:hidden" />
+                </TableCell>
+                <TableCell className="hidden sm:table-cell">
+                  <CreatedAt ms={key.createdAt} />
+                </TableCell>
+                <TableCell className="pr-4 text-right">
+                  <RevokeKey
+                    apiKey={key}
+                    revoking={revoking === key.id}
+                    onRevoke={() => onRevoke(key.id)}
+                  />
+                </TableCell>
+              </TableRow>
+            ))}
         </TableBody>
       </Table>
     </div>
@@ -173,18 +183,28 @@ export function ApiKeys({ data }: { readonly data: OwnerData }) {
   const create = (
     <Button disabled={creatingKey || full} onClick={data.addKey}>
       {creatingKey ? <Spinner data-icon="inline-start" /> : null}
-      Create an API key
+      {creatingKey ? "Creating an API key…" : "Create an API key"}
     </Button>
   );
-
-  const count = `${apiKeys.items.length} of ${apiKeys.limit} keys. `;
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="API keys"
-        description={`${count}One key works for all your Unified Wallets. Ray stores only a SHA‑256 hash of each key.`}
-        actions={apiKeys.items.length > 0 ? create : undefined}
+        actions={
+          apiKeys.items.length === 0 ? undefined : full ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-sm text-muted-foreground">
+                {formatCount(apiKeys.items.length)} of{" "}
+                {plural(apiKeys.limit, { one: "API key", other: "API keys" })}. Revoke one to create
+                another.
+              </p>
+              {create}
+            </div>
+          ) : (
+            create
+          )
+        }
       />
       {issuedKey === undefined ? null : (
         <IssuedKey issued={issuedKey} onHide={data.forgetIssuedKey} />

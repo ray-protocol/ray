@@ -87,10 +87,7 @@ export function DashboardShell({ owner, data, onSignOut, children }: DashboardSh
             </BreadcrumbList>
           </Breadcrumb>
         </header>
-        <div
-          key={pathname}
-          className="enter mx-auto flex w-full max-w-6xl flex-col px-4 py-8 sm:px-8"
-        >
+        <div key={pathname} className="mx-auto flex w-full max-w-6xl flex-col px-4 py-8 sm:px-8">
           {children}
         </div>
       </SidebarInset>

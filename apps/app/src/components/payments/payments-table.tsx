@@ -1,8 +1,9 @@
 import type { PaymentWithWallet } from "@rayprotocol/core/activity";
-import { rayChain } from "@rayprotocol/core/chains";
+import { explorerAddress, rayChain } from "@rayprotocol/core/chains";
+import { Link } from "@tanstack/react-router";
 import { usdcOn } from "@rayprotocol/core/usdc";
 import type { UnifiedWallet } from "@rayprotocol/core/owners";
-import { ChainName, UsdcIcon } from "@/components/brand/marks";
+import { ChainName } from "@/components/brand/marks";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -12,11 +13,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatUsdc } from "@/lib/usdc";
+import { formatUsdcColumn } from "@/lib/usdc";
+import { exactDateTime, formatWhen, shortHash } from "@/lib/format";
 
-const PAID = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
-
-const short = (hex: string) => `${hex.slice(0, 6)}…${hex.slice(-4)}`;
+const short = shortHash;
 
 function TransactionLink({ payment }: { readonly payment: PaymentWithWallet }) {
   return (
@@ -25,11 +25,23 @@ function TransactionLink({ payment }: { readonly payment: PaymentWithWallet }) {
       target="_blank"
       rel="noreferrer"
       title={payment.transactionHash}
-      className="inline-flex min-h-8 items-center font-mono text-[13px] underline decoration-muted-foreground/50 underline-offset-4 transition-colors duration-150 hover:decoration-foreground"
+      className="inline-flex items-center font-mono text-[13px] underline sm:min-h-8 decoration-muted-foreground/50 underline-offset-4 transition-colors duration-150 hover:decoration-foreground"
     >
-      {short(payment.transactionHash)}
+      <code>{short(payment.transactionHash)}</code>
       <span className="sr-only">, opens the {rayChain(payment.chain).name} block explorer</span>
     </a>
+  );
+}
+
+function WalletLink({ index, name }: { readonly index: number; readonly name: string }) {
+  return (
+    <Link
+      to="/wallets/$walletIndex"
+      params={{ walletIndex: index }}
+      className="underline decoration-muted-foreground/50 underline-offset-4 transition-colors duration-150 hover:decoration-foreground"
+    >
+      {name}
+    </Link>
   );
 }
 
@@ -37,16 +49,14 @@ function PaymentHeader({ showWallet }: { readonly showWallet: boolean }) {
   return (
     <TableHeader>
       <TableRow>
-        <TableHead className="pl-4">Time</TableHead>
-        {showWallet ? <TableHead className="hidden sm:table-cell">Wallet</TableHead> : null}
+        <TableHead className="pl-4">
+          <span className="sm:hidden">Payment</span>
+          <span className="hidden sm:inline">Time</span>
+        </TableHead>
+        {showWallet ? <TableHead className="hidden sm:table-cell">Unified Wallet</TableHead> : null}
         <TableHead className="hidden sm:table-cell">Chain</TableHead>
         <TableHead className="hidden sm:table-cell">From</TableHead>
-        <TableHead className="pr-4 text-right sm:pr-2">
-          <span className="inline-flex items-center justify-end gap-1.5">
-            <UsdcIcon />
-            USDC
-          </span>
-        </TableHead>
+        <TableHead className="pr-4 text-right sm:pr-6">Amount (USDC)</TableHead>
         <TableHead className="hidden pr-4 sm:table-cell">Transaction</TableHead>
       </TableRow>
     </TableHeader>
@@ -56,46 +66,57 @@ function PaymentHeader({ showWallet }: { readonly showWallet: boolean }) {
 function PaymentRow({
   payment,
   walletName,
+  amount,
 }: {
   readonly payment: PaymentWithWallet;
   readonly walletName: string | undefined;
+  readonly amount: string;
 }) {
   const sender = (
-    <code className="font-mono text-[13px]" title={payment.sender}>
-      {short(payment.sender)}
-    </code>
+    <a
+      href={explorerAddress(rayChain(payment.chain), payment.sender)}
+      target="_blank"
+      rel="noreferrer"
+      title={payment.sender}
+      className="font-mono text-[13px] underline decoration-muted-foreground/50 underline-offset-4 transition-colors duration-150 hover:decoration-foreground"
+    >
+      <code>{short(payment.sender)}</code>
+      <span className="sr-only">, opens the {rayChain(payment.chain).name} block explorer</span>
+    </a>
   );
   return (
     <TableRow>
-      <TableCell className="pl-4 whitespace-normal sm:whitespace-nowrap">
+      <TableCell className="pl-4 align-top whitespace-normal sm:align-middle sm:whitespace-nowrap">
         <time
           dateTime={new Date(payment.paidAt).toISOString()}
           suppressHydrationWarning
+          title={exactDateTime(payment.paidAt)}
           className="block text-muted-foreground tabular-nums"
         >
-          {PAID.format(payment.paidAt)}
+          {formatWhen(payment.paidAt)}
         </time>
         {walletName === undefined ? null : (
           <span className="block text-muted-foreground [overflow-wrap:anywhere] sm:hidden">
-            {walletName}
+            <WalletLink index={payment.walletIndex} name={walletName} />
           </span>
         )}
         <ChainName chain={payment.chain} className="flex sm:hidden" />
-        <span className="block sm:hidden">{sender}</span>
+        <span className="block sm:hidden">
+          <span className="text-muted-foreground">From </span>
+          {sender}
+        </span>
       </TableCell>
       {walletName === undefined ? null : (
         <TableCell className="hidden max-w-48 truncate sm:table-cell" title={walletName}>
-          {walletName}
+          <WalletLink index={payment.walletIndex} name={walletName} />
         </TableCell>
       )}
       <TableCell className="hidden sm:table-cell">
-        <ChainName chain={payment.chain} />
+        <ChainName chain={payment.chain} className="flex" />
       </TableCell>
       <TableCell className="hidden sm:table-cell">{sender}</TableCell>
-      <TableCell className="pr-4 text-right whitespace-normal sm:pr-2 sm:whitespace-nowrap">
-        <span className="block font-mono text-[13px] tabular-nums [overflow-wrap:anywhere]">
-          {formatUsdc(usdcOn(payment.chain, payment.amount))}
-        </span>
+      <TableCell className="pr-4 text-right align-top whitespace-normal sm:pr-6 sm:align-middle sm:whitespace-nowrap">
+        <span className="block tabular-nums [overflow-wrap:anywhere]">{amount}</span>
         <span className="flex justify-end sm:hidden">
           <TransactionLink payment={payment} />
         </span>
@@ -118,13 +139,17 @@ export function PaymentsTable({
     wallets === undefined
       ? undefined
       : (wallets.find((wallet) => wallet.index === index)?.name ?? "");
+  const amounts = formatUsdcColumn(
+    payments.map((payment) => usdcOn(payment.chain, payment.amount)),
+  );
   return (
     <div className="border">
       <Table>
         <PaymentHeader showWallet={wallets !== undefined} />
         <TableBody>
-          {payments.map((payment) => (
+          {payments.map((payment, index) => (
             <PaymentRow
+              amount={amounts[index] ?? ""}
               key={`${payment.chain}-${payment.transactionHash}-${payment.logIndex}`}
               payment={payment}
               walletName={nameOf(payment.walletIndex)}
@@ -158,7 +183,7 @@ export function PaymentsLoading({ showWallet }: { readonly showWallet: boolean }
               <TableCell className="hidden sm:table-cell">
                 <Skeleton className="h-4 w-24" />
               </TableCell>
-              <TableCell className="pr-4 sm:pr-2">
+              <TableCell className="pr-4 sm:pr-6">
                 <Skeleton className="ml-auto h-4 w-10" />
               </TableCell>
               <TableCell className="hidden pr-4 sm:table-cell">

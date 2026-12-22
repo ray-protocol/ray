@@ -1,13 +1,12 @@
 import type { ChainActivity, WalletActivity } from "@rayprotocol/core/activity";
 import { rayChain } from "@rayprotocol/core/chains";
 import { REFRESH_SECONDS } from "@/components/chain-balances";
+import { formatList, plural, seconds } from "@/lib/format";
 
 export const CATCH_UP_MS = 2000;
 
-const NAMES = new Intl.ListFormat("en-US", { type: "conjunction" });
-
 const namesWhere = (chains: ReadonlyArray<ChainActivity>, scan: ChainActivity["scan"]): string =>
-  NAMES.format([
+  formatList([
     ...new Set(
       chains.flatMap((chain) => (chain.scan === scan ? [rayChain(chain.balance.chain).name] : [])),
     ),
@@ -30,15 +29,15 @@ export function paymentNotices(
   return [
     shownNewest === undefined
       ? ""
-      : `Ray shows the ${shownNewest} newest payments of each Unified Wallet.`,
+      : `Ray shows the ${plural(shownNewest, { one: "newest payment", other: "newest payments" })} of ${activities.length === 1 ? "this" : "each"} Unified Wallet.`,
     behind === ""
       ? ""
       : `Ray is still reading earlier blocks on ${behind}, so older payments may be missing.`,
     failed === ""
       ? ""
-      : `Ray couldn’t read the latest blocks on ${failed}. It tries again in ${REFRESH_SECONDS} seconds.`,
+      : `Ray couldn’t read the latest blocks on ${failed}. It tries again in ${seconds(REFRESH_SECONDS)}.`,
     refreshFailed
-      ? `Ray couldn’t refresh this page. It tries again in ${REFRESH_SECONDS} seconds.`
+      ? `Ray couldn’t refresh this page. It tries again in ${seconds(REFRESH_SECONDS)}.`
       : "",
   ].filter((notice) => notice !== "");
 }

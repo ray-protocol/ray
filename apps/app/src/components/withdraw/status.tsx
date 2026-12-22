@@ -5,14 +5,12 @@ import type {
   WithdrawalView,
 } from "@rayprotocol/core/relayer";
 import type { ReactNode } from "react";
-import { ChainName, StellarIcon, UsdcIcon } from "@/components/brand/marks";
+import { ChainIcon, ChainName, StellarIcon, UsdcIcon } from "@/components/brand/marks";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
-import { formatUsdc } from "@/lib/usdc";
+import { formatUsdcColumn } from "@/lib/usdc";
 import { usdcOn } from "@rayprotocol/core/usdc";
-
-const shortHash = (hash: string) =>
-  hash.length > 14 ? `${hash.slice(0, 8)}…${hash.slice(-6)}` : hash;
+import { shortHash } from "@/lib/format";
 
 const WITHDRAWAL_VARIANT = {
   "In progress": "secondary",
@@ -69,9 +67,11 @@ export function HashLink({
 
 function LegRow({
   leg,
+  amount,
   links,
 }: {
   readonly leg: Pick<LegView | StellarLegView, "chain" | "amount" | "status" | "failure">;
+  readonly amount: string;
   readonly links?: ReactNode;
 }) {
   return (
@@ -79,9 +79,9 @@ function LegRow({
       <div className="flex min-h-8 items-center justify-between gap-3">
         <ChainName chain={leg.chain} className="font-medium" />
         <span className="flex shrink-0 items-center gap-3">
-          <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
+          <span className="inline-flex items-center gap-1.5 tabular-nums">
             <UsdcIcon />
-            {formatUsdc(usdcOn(leg.chain, leg.amount))}
+            {amount}&nbsp;USDC
           </span>
           <LegStatusBadge status={leg.status} />
         </span>
@@ -94,15 +94,24 @@ function LegRow({
   );
 }
 
-function Leg({ leg }: { readonly leg: LegView }) {
+function Leg({ leg, amount }: { readonly leg: LegView; readonly amount: string }) {
   return (
     <LegRow
       leg={leg}
+      amount={amount}
       links={
         leg.receiveMessage === undefined && leg.mintAndForward === undefined ? null : (
           <div className="flex flex-wrap gap-x-4 text-sm">
             {leg.receiveMessage === undefined ? null : (
-              <HashLink link={leg.receiveMessage} label="Delivery" />
+              <HashLink
+                link={leg.receiveMessage}
+                label={
+                  <>
+                    <ChainIcon chain={leg.chain} className="size-4" />
+                    Delivery on {leg.name}
+                  </>
+                }
+              />
             )}
             {leg.mintAndForward === undefined ? null : (
               <HashLink
@@ -123,6 +132,12 @@ function Leg({ leg }: { readonly leg: LegView }) {
 }
 
 export function WithdrawalDetails({ withdrawal }: { readonly withdrawal: WithdrawalView }) {
+  const amounts = formatUsdcColumn([
+    ...withdrawal.legs.map((leg) => usdcOn(leg.chain, leg.amount)),
+    ...(withdrawal.stellarLeg === undefined
+      ? []
+      : [usdcOn(withdrawal.stellarLeg.chain, withdrawal.stellarLeg.amount)]),
+  ]);
   return (
     <div className="flex flex-col">
       <div className="flex flex-wrap items-center justify-between gap-x-4 border-b pb-2">
@@ -140,10 +155,12 @@ export function WithdrawalDetails({ withdrawal }: { readonly withdrawal: Withdra
         </span>
       </div>
       <ul className="flex flex-col divide-y">
-        {withdrawal.legs.map((leg) => (
-          <Leg key={leg.chain} leg={leg} />
+        {withdrawal.legs.map((leg, index) => (
+          <Leg key={leg.chain} leg={leg} amount={amounts[index] ?? ""} />
         ))}
-        {withdrawal.stellarLeg === undefined ? null : <LegRow leg={withdrawal.stellarLeg} />}
+        {withdrawal.stellarLeg === undefined ? null : (
+          <LegRow leg={withdrawal.stellarLeg} amount={amounts.at(-1) ?? ""} />
+        )}
       </ul>
       {withdrawal.note === undefined ? null : (
         <p role="status" className="border-t pt-3 text-sm text-pretty text-muted-foreground">

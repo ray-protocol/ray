@@ -1,9 +1,9 @@
 import { combinePayments } from "@rayprotocol/core/activity";
-import { rayChain } from "@rayprotocol/core/chains";
+import { isEvmChainName, rayChain } from "@rayprotocol/core/chains";
 import type { RayChainName } from "@rayprotocol/core/chains";
 import type { UsdcAmount } from "@rayprotocol/core/usdc";
 import type { UnifiedWallet } from "@rayprotocol/core/owners";
-import { Link, useRouter } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 import { UsdcIcon } from "@/components/brand/marks";
@@ -25,9 +25,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useRefreshed } from "@/lib/use-refreshed";
 import type { Refreshed } from "@/lib/use-refreshed";
 import type { OwnerData } from "@/lib/use-owner-data";
-import { formatUsdc } from "@/lib/usdc";
+import { formatUsdc, formatUsdcTile } from "@/lib/usdc";
 import type { Wire } from "@/lib/wire";
 import type { OwnerActivity } from "@/server/activity";
+import { plural } from "@/lib/format";
+import { CreateWalletButton } from "@/components/wallet-name-dialog";
 
 type Shown = Refreshed<Wire<OwnerActivity>> | undefined;
 
@@ -43,8 +45,7 @@ type PaymentsViewProps = {
   readonly refresh: () => Promise<Wire<OwnerActivity> | undefined>;
 };
 
-const PAGE_DESCRIPTION =
-  "USDC that reached your Receiving addresses. On Stellar, only the payments that Ray’s Facilitator settled.";
+const STELLAR_NOTICE = "Stellar payments show here when Ray’s Facilitator settles them.";
 
 const noMatch = (wallet: UnifiedWallet | undefined, chain: RayChainName | undefined): string => {
   const where = chain === undefined ? "" : ` on ${rayChain(chain).name}`;
@@ -78,10 +79,13 @@ function Summary({ total, count }: { readonly total: UsdcAmount; readonly count:
       aria-live="polite"
     >
       <UsdcIcon />
-      <span className="font-mono font-medium text-foreground tabular-nums">
-        {formatUsdc(total)}
+      <span
+        className="font-medium text-foreground tabular-nums"
+        title={`${formatUsdc(total)} USDC`}
+      >
+        {formatUsdcTile(total)}&nbsp;USDC
       </span>
-      from {count.toLocaleString("en-US")} {count === 1 ? "payment" : "payments"}
+      from {plural(count, { one: "payment", other: "payments" })}
     </p>
   );
 }
@@ -117,10 +121,13 @@ function Results({
     wallets.map((each) => ({ index: each.index, payments: each.activity.payments })),
     { wallet, chain },
   );
-  const notices = paymentNotices(
-    wallets.map((each) => each.activity),
-    shown.failed,
-  );
+  const notices = [
+    ...(chain !== undefined && !isEvmChainName(chain) ? [STELLAR_NOTICE] : []),
+    ...paymentNotices(
+      wallets.map((each) => each.activity),
+      shown.failed,
+    ),
+  ];
   const filtered = wallet !== undefined || chain !== undefined;
   return (
     <div className="flex flex-col gap-3">
@@ -134,7 +141,7 @@ function Results({
                     named.find((each) => each.index === wallet),
                     chain,
                   )
-                : "Put a Wallet ID in your x402 server, or send USDC to a Receiving address on any of the 4 chains."}
+                : "Put a Wallet ID in your x402 server, or send USDC to a Receiving address."}
             </EmptyDescription>
           </EmptyHeader>
           {filtered ? (
@@ -168,14 +175,14 @@ export function Payments({ data, wallet, chain, onFilter, activity, refresh }: P
   if (wallets.length === 0) {
     return (
       <div className="flex flex-col gap-8">
-        <PageHeader title="Payments" description={PAGE_DESCRIPTION} />
+        <PageHeader title="Payments" />
         <Empty className="border border-dashed">
           <EmptyHeader>
             <EmptyTitle>No Unified Wallets yet</EmptyTitle>
             <EmptyDescription>Create a Unified Wallet to get a Receiving address.</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <Button render={<Link to="/wallets" />}>Create a Unified Wallet</Button>
+            <CreateWalletButton data={data} onCreated={() => undefined} />
           </EmptyContent>
         </Empty>
       </div>
@@ -183,7 +190,7 @@ export function Payments({ data, wallet, chain, onFilter, activity, refresh }: P
   }
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader title="Payments" description={PAGE_DESCRIPTION} />
+      <PageHeader title="Payments" />
       <section aria-label="Payment list" className="flex flex-col gap-4">
         <div role="group" aria-label="Filter payments" className="flex flex-col gap-2 sm:flex-row">
           <WalletFilter

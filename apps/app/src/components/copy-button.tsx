@@ -31,13 +31,20 @@ export function CopyButton({ text, label }: CopyButtonProps) {
   };
 
   return (
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      aria-label={copied ? "Copied" : label}
-      onClick={() => void copy()}
-    >
-      {copied ? <CheckIcon /> : <CopyIcon />}
+    <Button variant="ghost" size="icon-sm" aria-label={label} onClick={() => void copy()}>
+      <span role="status" className="sr-only">
+        {copied ? "Copied" : ""}
+      </span>
+      <span className="grid *:col-start-1 *:row-start-1 *:transition-[opacity,scale,filter] *:duration-150 *:ease-out">
+        <CopyIcon
+          aria-hidden="true"
+          className={copied ? "scale-80 opacity-0 blur-[2px]" : "scale-100 opacity-100 blur-none"}
+        />
+        <CheckIcon
+          aria-hidden="true"
+          className={copied ? "scale-100 opacity-100 blur-none" : "scale-80 opacity-0 blur-[2px]"}
+        />
+      </span>
     </Button>
   );
 }

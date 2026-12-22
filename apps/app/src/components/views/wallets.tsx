@@ -2,10 +2,16 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 import type { ChainBalance } from "@rayprotocol/core/activity";
-import { ChainBalances, REFRESH_SECONDS, unreadNotice } from "@/components/chain-balances";
+import {
+  ChainBalances,
+  REFRESH_SECONDS,
+  TotalBalance,
+  unreadNotice,
+} from "@/components/chain-balances";
+import { UsdcIcon } from "@/components/brand/marks";
+import { CopyButton } from "@/components/copy-button";
 import { LoadFailed } from "@/components/load-failed";
 import { PageHeader } from "@/components/page-header";
-import { Badge } from "@/components/ui/badge";
 import {
   Empty,
   EmptyContent,
@@ -20,6 +26,7 @@ import { useRefreshed } from "@/lib/use-refreshed";
 import type { Refreshed } from "@/lib/use-refreshed";
 import type { Wire } from "@/lib/wire";
 import type { OwnerBalances } from "@/server/activity";
+import { formatCount, plural, seconds } from "@/lib/format";
 
 type WalletsProps = {
   readonly data: OwnerData;
@@ -27,8 +34,6 @@ type WalletsProps = {
   readonly refresh: () => Promise<Wire<OwnerBalances> | undefined>;
   readonly onWalletCreated: (index: number) => void;
 };
-
-const middle = (address: string) => `${address.slice(0, 8)}…${address.slice(-6)}`;
 
 type LoadedBalances = Wire<OwnerBalances>;
 
@@ -51,34 +56,35 @@ function WalletCard({
   readonly balances: ReadonlyArray<ChainBalance> | undefined;
 }) {
   return (
-    <li className="min-w-0">
+    <li className="relative flex h-full min-w-0 flex-col gap-4 border bg-card p-4 transition-colors duration-150 has-[a:hover]:border-foreground has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-ring">
       <Link
         to="/wallets/$walletIndex"
         params={{ walletIndex: wallet.index }}
-        className="flex h-full flex-col gap-4 border bg-card p-4 transition-colors duration-150 hover:border-foreground focus-visible:outline-2 focus-visible:outline-ring"
+        className="text-sm font-medium outline-none [overflow-wrap:anywhere] after:absolute after:inset-0"
       >
-        <span className="text-sm font-medium [overflow-wrap:anywhere]">{wallet.name}</span>
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="text-xs text-muted-foreground">Wallet ID</span>
-          <code className="font-mono text-[13px] [overflow-wrap:anywhere]">{wallet.walletId}</code>
-        </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="text-xs text-muted-foreground">EVM Receiving address</span>
-          <code className="truncate font-mono text-[13px]" title={wallet.receivingAddress}>
-            {middle(wallet.receivingAddress)}
-          </code>
-        </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="text-xs text-muted-foreground">Stellar Receiving address</span>
-          <code className="truncate font-mono text-[13px]" title={wallet.stellarReceivingAddress}>
-            {middle(wallet.stellarReceivingAddress)}
-          </code>
-        </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="text-xs text-muted-foreground">USDC balance</span>
-          <ChainBalances balances={balances} className="text-[13px]" />
-        </div>
+        {wallet.name}
       </Link>
+      <div className="flex min-w-0 flex-col gap-1">
+        <span className="text-xs text-muted-foreground">Wallet ID</span>
+        <span className="flex min-w-0 items-center justify-between gap-2">
+          <code className="relative z-10 min-w-0 font-mono text-[13px] select-all [overflow-wrap:anywhere]">
+            {wallet.walletId}
+          </code>
+          <span className="relative z-10 -my-1.5 -mr-1.5 shrink-0">
+            <CopyButton text={wallet.walletId} label={`Copy the Wallet ID of ${wallet.name}`} />
+          </span>
+        </span>
+      </div>
+      <div className="flex min-w-0 flex-col gap-1">
+        <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+          <UsdcIcon />
+          USDC balance
+        </span>
+        <span className="flex min-h-7 items-center text-xl tabular-nums">
+          <TotalBalance balances={balances} />
+        </span>
+        <ChainBalances balances={balances} className="text-[13px]" />
+      </div>
     </li>
   );
 }
@@ -99,7 +105,7 @@ function BalanceNotices({ state }: { readonly state: BalancesState }) {
   }
   const notices = [
     state.failed
-      ? `Ray couldn’t refresh the balances. It tries again in ${REFRESH_SECONDS} seconds.`
+      ? `Ray couldn’t refresh the balances. It tries again in ${seconds(REFRESH_SECONDS)}.`
       : undefined,
     unreadNotice(state.value.value.wallets.flatMap((wallet) => wallet.chains)),
   ].filter((notice) => notice !== undefined);
@@ -163,8 +169,7 @@ function WalletList({
         <EmptyHeader>
           <EmptyTitle>No Unified Wallets yet</EmptyTitle>
           <EmptyDescription>
-            Buyers pay into a Unified Wallet’s Receiving address, and your x402 server uses its
-            Wallet ID. Nothing is deployed before you withdraw.
+            Create one to get a Wallet ID and Receiving addresses.
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>{create}</EmptyContent>
@@ -185,9 +190,14 @@ export function Wallets({ data, balances, refresh, onWalletCreated }: WalletsPro
   const create = <CreateWalletButton data={data} onCreated={onWalletCreated} disabled={full} />;
 
   const actions = full ? (
-    <Badge variant="outline">
-      {wallets.items.length} of {wallets.limit} used
-    </Badge>
+    <div className="flex flex-wrap items-center gap-3">
+      <p className="text-sm text-muted-foreground">
+        You have {formatCount(wallets.items.length)} of{" "}
+        {plural(wallets.limit, { one: "Unified Wallet", other: "Unified Wallets" })}, the most Ray
+        allows.
+      </p>
+      {create}
+    </div>
   ) : (
     create
   );
@@ -196,7 +206,6 @@ export function Wallets({ data, balances, refresh, onWalletCreated }: WalletsPro
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Unified Wallets"
-        description="Each Unified Wallet has its own Receiving addresses: one for Base Sepolia, Arbitrum Sepolia and Arc testnet, and one for Stellar testnet."
         actions={wallets.items.length > 0 ? actions : undefined}
       />
       <WalletList wallets={wallets} balances={balances} refresh={refresh} create={create} />

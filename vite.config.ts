@@ -5,7 +5,12 @@ const VENDORED = [".agents/**", ".kiro/**", "contracts/**"];
 
 const GENERATED = ["**/routeTree.gen.ts", "packages/db/migrations/**"];
 
-const SHADCN_COMPONENTS = ["apps/app/src/components/ui/**", "apps/app/src/hooks/use-mobile.ts"];
+const SHADCN_COMPONENTS = [
+  "apps/app/src/components/ui/**",
+  "apps/app/src/hooks/use-mobile.ts",
+  "apps/app/src/hooks/use-highlighted-code.ts",
+  "apps/app/src/lib/highlighter.tsx",
+];
 
 const READONLY_ALLOW = [
   { from: "lib" as const, name: ["Uint8Array", "Promise"] },

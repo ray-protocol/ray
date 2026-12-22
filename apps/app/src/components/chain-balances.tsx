@@ -1,11 +1,12 @@
 import type { ChainBalance, WalletAddresses } from "@rayprotocol/core/activity";
 import { walletAddressOn } from "@rayprotocol/core/wallets";
 import { RAY_CHAINS, explorerAddress, rayChain } from "@rayprotocol/core/chains";
-import { usdcOn } from "@rayprotocol/core/usdc";
+import { sumUsdc, usdcOn } from "@rayprotocol/core/usdc";
 import { ChainName } from "@/components/brand/marks";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatUsdc } from "@/lib/usdc";
+import { formatUsdc, formatUsdcColumn } from "@/lib/usdc";
 import { cn } from "@/lib/utils";
+import { formatList, seconds } from "@/lib/format";
 
 type ChainBalancesProps = {
   readonly balances: ReadonlyArray<ChainBalance> | undefined;
@@ -14,8 +15,6 @@ type ChainBalancesProps = {
 };
 
 export const REFRESH_SECONDS = 15;
-
-const NAMES = new Intl.ListFormat("en-US", { type: "conjunction" });
 
 export function unreadNotice(balances: ReadonlyArray<ChainBalance>): string | undefined {
   const names = [
@@ -27,33 +26,65 @@ export function unreadNotice(balances: ReadonlyArray<ChainBalance>): string | un
   ];
   return names.length === 0
     ? undefined
-    : `${NAMES.format(names)} didn’t answer. Ray tries again in ${REFRESH_SECONDS} seconds.`;
+    : `${formatList(names)} didn’t answer. Ray tries again in ${seconds(REFRESH_SECONDS)}.`;
 }
 
 function Amount({
   loading,
   balance,
+  text,
 }: {
   readonly loading: boolean;
   readonly balance: ChainBalance | undefined;
+  readonly text: string | undefined;
 }) {
   if (loading) {
     return <Skeleton className="h-4 w-14" />;
   }
   if (balance === undefined) {
-    return <span className="text-muted-foreground">—</span>;
+    return (
+      <span className="text-muted-foreground">
+        <span aria-hidden="true">—</span>
+        <span className="sr-only">No balance</span>
+      </span>
+    );
   }
   if (balance.status === "unread") {
-    return <span className="text-right text-muted-foreground">No answer</span>;
+    return (
+      <span className="text-muted-foreground" title="Ray couldn’t read this balance">
+        <span aria-hidden="true">—</span>
+        <span className="sr-only">Ray couldn’t read this balance</span>
+      </span>
+    );
   }
-  return (
-    <span className="min-w-0 text-right font-mono tabular-nums [overflow-wrap:anywhere]">
-      {formatUsdc(usdcOn(balance.chain, balance.balance))}
+  return <span className="min-w-0 text-right tabular-nums [overflow-wrap:anywhere]">{text}</span>;
+}
+
+export function TotalBalance({
+  balances,
+}: {
+  readonly balances: ReadonlyArray<ChainBalance> | undefined;
+}) {
+  if (balances === undefined) {
+    return <Skeleton className="h-5 w-20" />;
+  }
+  const read = balances.flatMap((balance) =>
+    balance.status === "read" ? [usdcOn(balance.chain, balance.balance)] : [],
+  );
+  return read.length === 0 ? (
+    <span className="text-muted-foreground">
+      <span aria-hidden="true">—</span>
+      <span className="sr-only">No balance</span>
     </span>
+  ) : (
+    formatUsdc(sumUsdc(read))
   );
 }
 
 export function ChainBalances({ balances, explorerFor, className }: ChainBalancesProps) {
+  const read = (balances ?? []).flatMap((balance) => (balance.status === "read" ? [balance] : []));
+  const texts = formatUsdcColumn(read.map((balance) => usdcOn(balance.chain, balance.balance)));
+  const textOf = (chain: string) => texts[read.findIndex((balance) => balance.chain === chain)];
   return (
     <ul className={cn("flex flex-col divide-y", className)}>
       {RAY_CHAINS.testnet.map((chain) => (
@@ -65,7 +96,8 @@ export function ChainBalances({ balances, explorerFor, className }: ChainBalance
               href={explorerAddress(chain, walletAddressOn(explorerFor, chain.kind))}
               target="_blank"
               rel="noreferrer"
-              className="flex min-h-9 shrink-0 items-center whitespace-nowrap underline decoration-muted-foreground/50 underline-offset-4 transition-colors duration-150 hover:decoration-foreground"
+              title={`See this address on the ${chain.name} block explorer`}
+              className="flex min-h-9 shrink-0 items-center whitespace-nowrap underline decoration-transparent underline-offset-4 transition-colors duration-150 hover:decoration-foreground focus-visible:decoration-foreground"
             >
               <ChainName chain={chain.slug} />
               <span className="sr-only">, opens its block explorer</span>
@@ -74,6 +106,7 @@ export function ChainBalances({ balances, explorerFor, className }: ChainBalance
           <Amount
             loading={balances === undefined}
             balance={balances?.find((balance) => balance.chain === chain.slug)}
+            text={textOf(chain.slug)}
           />
         </li>
       ))}

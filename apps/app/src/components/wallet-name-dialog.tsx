@@ -30,7 +30,7 @@ type DialogTriggerButton = {
 type WalletNameDialogProps = {
   readonly trigger: DialogTriggerButton;
   readonly title: string;
-  readonly description: string;
+  readonly description?: string;
   readonly submitLabel: string;
   readonly pendingLabel: string;
   readonly initialName: string;
@@ -94,7 +94,9 @@ export function WalletNameDialog({
         >
           <DialogHeader className="pr-6">
             <DialogTitle className="[overflow-wrap:anywhere]">{title}</DialogTitle>
-            <DialogDescription>{description}</DialogDescription>
+            {description === undefined ? null : (
+              <DialogDescription>{description}</DialogDescription>
+            )}
           </DialogHeader>
           <FieldGroup>
             <Field data-invalid={problem === undefined ? undefined : true}>
@@ -112,9 +114,7 @@ export function WalletNameDialog({
                 }}
               />
               {problem === undefined ? (
-                <FieldDescription>
-                  Up to {WALLET_NAME_MAX_LENGTH} characters. Buyers never see it.
-                </FieldDescription>
+                <FieldDescription>Up to {WALLET_NAME_MAX_LENGTH} characters.</FieldDescription>
               ) : (
                 <FieldError>{problem}</FieldError>
               )}
@@ -150,16 +150,15 @@ export function CreateWalletButton({
         label: (
           <>
             {data.creatingWallet ? <Spinner data-icon="inline-start" /> : null}
-            Create a Unified Wallet
+            {data.creatingWallet ? "Creating a Unified Wallet…" : "Create a Unified Wallet"}
           </>
         ),
         size,
         disabled: disabled === true || data.creatingWallet,
       }}
       title="Create a Unified Wallet"
-      description="Name it for what it’s used for. You can rename it at any time."
       submitLabel="Create a Unified Wallet"
-      pendingLabel="Creating…"
+      pendingLabel="Creating a Unified Wallet…"
       initialName=""
       onSave={async (name) => {
         const created = await data.addWallet(name);
@@ -185,7 +184,7 @@ export function RenameWalletButton({
       title={`Rename “${wallet.name}”`}
       description="The Wallet ID and the Receiving addresses stay the same."
       submitLabel="Rename Unified Wallet"
-      pendingLabel="Renaming…"
+      pendingLabel="Renaming Unified Wallet…"
       initialName={wallet.name}
       onSave={(name) => data.renameWallet(wallet.index, name)}
     />

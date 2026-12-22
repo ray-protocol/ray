@@ -36,7 +36,19 @@ export function WalletFilter({
       onValueChange={(next) => onChange(next === ALL ? undefined : Number(next))}
     >
       <SelectTrigger aria-label="Unified Wallet" className="w-full min-w-48 sm:w-auto">
-        <SelectValue />
+        <SelectValue>
+          {(selected: string) => {
+            const label = items.find((item) => item.value === selected)?.label ?? "";
+            return includeAll ? (
+              label
+            ) : (
+              <span className="truncate">
+                <span className="text-muted-foreground">From </span>
+                {label}
+              </span>
+            );
+          }}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent className="w-auto min-w-(--anchor-width) max-w-(--available-width)">
         {items.map((item) => (

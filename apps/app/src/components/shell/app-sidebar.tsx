@@ -12,6 +12,7 @@ import {
 import { STELLAR_TESTNET } from "@rayprotocol/core/chains";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
+import { StellarIcon } from "@/components/brand/marks";
 import { Logo } from "@/components/logo";
 import { COPY_BLOCKED } from "@/components/copy-button";
 import { useThemeState } from "@/components/theme-provider";
@@ -54,7 +55,7 @@ const STELLAR_EXPERT = `${STELLAR_TESTNET.explorer}/account/`;
 
 export function AppSidebar({ owner, view, data, onSignOut }: AppSidebarProps) {
   const { choice, choose } = useThemeState();
-  const walletCount = `${data.wallets.items.length}/${data.wallets.limit}`;
+  const walletCount = String(data.wallets.items.length);
   const keyCount = String(data.apiKeys.items.length);
 
   const copyOwner = async () => {
@@ -63,7 +64,7 @@ export function AppSidebar({ owner, view, data, onSignOut }: AppSidebarProps) {
       () => false,
     );
     if (copied) {
-      toast.success("G… address copied");
+      toast.success("Stellar address copied");
       return;
     }
     toast.error(COPY_BLOCKED);
@@ -78,7 +79,7 @@ export function AppSidebar({ owner, view, data, onSignOut }: AppSidebarProps) {
               <Logo className="h-5 w-4 shrink-0 object-contain object-left" />
               <div className="grid flex-1 text-left leading-tight">
                 <span className="text-sm font-medium">Ray</span>
-                <span className="text-xs text-muted-foreground">Stellar testnet</span>
+                <span className="text-xs text-muted-foreground">Testnet</span>
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -145,7 +146,7 @@ export function AppSidebar({ owner, view, data, onSignOut }: AppSidebarProps) {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>
-        <div className="px-2 pb-1 group-data-[collapsible=icon]:hidden">
+        <div className="pb-1 group-data-[collapsible=icon]:hidden">
           <ThemeToggle choice={choice} onChoose={choose} />
         </div>
         <SidebarMenu>
@@ -158,7 +159,7 @@ export function AppSidebar({ owner, view, data, onSignOut }: AppSidebarProps) {
               >
                 <Avatar className="size-8">
                   <AvatarFallback className="bg-primary text-primary-foreground">
-                    {owner.slice(1, 3)}
+                    <StellarIcon className="size-4" />
                   </AvatarFallback>
                 </Avatar>
                 <div className="grid flex-1 text-left leading-tight">

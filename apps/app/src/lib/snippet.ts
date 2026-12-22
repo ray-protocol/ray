@@ -1,3 +1,4 @@
+import { truncateMiddle } from "./format.ts";
 import { FACILITATOR_URL } from "./facilitator-url.ts";
 
 export function integrationSnippet(walletId: string): string {
@@ -5,6 +6,7 @@ export function integrationSnippet(walletId: string): string {
 import { x402ResourceServer } from "@x402/core/server";
 import { ExactEvmScheme } from "@x402/evm/exact/server";
 import { paymentMiddleware } from "@x402/hono";
+import { ExactStellarScheme } from "@x402/stellar/exact/server";
 import { Hono } from "hono";
 
 const facilitator = createFacilitator({
@@ -24,7 +26,8 @@ const routes = {
 };
 
 const server = new x402ResourceServer(facilitator)
-  .register("eip155:*", new ExactEvmScheme());
+  .register("eip155:*", new ExactEvmScheme())
+  .register("stellar:*", new ExactStellarScheme());
 
 export const app = new Hono()
   .use(paymentMiddleware(routes, server))
@@ -32,6 +35,4 @@ export const app = new Hono()
 `;
 }
 
-export function shortAddress(address: string): string {
-  return `${address.slice(0, 4)}…${address.slice(-4)}`;
-}
+export const shortAddress = (address: string): string => truncateMiddle(address, 4, 4);

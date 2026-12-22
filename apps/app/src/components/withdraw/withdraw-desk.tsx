@@ -7,6 +7,7 @@ import { allLegs, minLegAmountOn } from "@rayprotocol/core/withdrawals";
 import { sumUsdc, usdcDecimal, usdcOn } from "@rayprotocol/core/usdc";
 import { useState } from "react";
 import { ChainName, StellarIcon, UsdcIcon } from "@/components/brand/marks";
+import { REFRESH_SECONDS } from "@/components/chain-balances";
 import { WithdrawalDetails } from "@/components/withdraw/status";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -35,9 +36,11 @@ import { relayer } from "@/lib/relayer";
 import { usePolled } from "@/lib/use-polled";
 import { useWithdrawFlow } from "@/lib/use-withdraw-flow";
 import type { WithdrawRequest } from "@/lib/use-withdraw-flow";
-import { formatUsdc } from "@/lib/usdc";
+import { formatUsdc, formatUsdcColumn, formatUsdcProse, subtractUsdc } from "@/lib/usdc";
 import { EMPTY_AMOUNTS, legRequests, recipientOf } from "@/lib/withdraw-form";
 import type { Amounts, RecipientChoice, WithdrawFormError } from "@/lib/withdraw-form";
+import { formatList, seconds } from "@/lib/format";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 
 type Balances = Readonly<Partial<Record<RayChainName, bigint>>>;
 
@@ -116,7 +119,7 @@ function ChainField({
           value={text}
           disabled={tooLow}
           aria-invalid={problem === undefined ? undefined : true}
-          className="font-mono tabular-nums"
+          className="tabular-nums"
           onChange={(event) => onChange(event.target.value)}
         />
         <InputGroupAddon align="inline-end">
@@ -135,10 +138,10 @@ function ChainField({
       {problem === undefined ? (
         <FieldDescription>
           {balance === undefined
-            ? "Ray couldn’t read this balance."
+            ? `Ray couldn’t read this balance. It tries again in ${seconds(REFRESH_SECONDS)}.`
             : tooLow
-              ? `Holds ${formatUsdc(usdcOn(chain, balance))} USDC, less than the ${formatUsdc(usdcOn(chain, minimum))} USDC minimum.`
-              : `Holds ${formatUsdc(usdcOn(chain, balance))} USDC.`}
+              ? `Holds ${formatUsdc(usdcOn(chain, balance))}\u00a0USDC, less than the ${formatUsdcProse(usdcOn(chain, minimum))}\u00a0USDC minimum.`
+              : `Holds ${formatUsdc(usdcOn(chain, balance))}\u00a0USDC.`}
         </FieldDescription>
       ) : (
         <FieldError>{problem}</FieldError>
@@ -258,7 +261,7 @@ function FormStep({
 type ReviewRow = {
   readonly chain: RayChainName;
   readonly amount: string;
-  readonly maxFee: string;
+  readonly maxFee: string | undefined;
 };
 
 const reviewRows = (quote: QuoteView): ReadonlyArray<ReviewRow> =>
@@ -266,7 +269,7 @@ const reviewRows = (quote: QuoteView): ReadonlyArray<ReviewRow> =>
     quote.legs,
     quote.stellarLeg === undefined
       ? undefined
-      : { chain: quote.stellarLeg.chain, amount: quote.stellarLeg.amount, maxFee: "0" },
+      : { chain: quote.stellarLeg.chain, amount: quote.stellarLeg.amount, maxFee: undefined },
   );
 
 function ReviewStep({
@@ -287,8 +290,21 @@ function ReviewStep({
   const now = useNowMs(true);
   const remaining = quote.expiresAt - now;
   const lapsed = remaining <= 0;
-  const total = formatUsdc(withdrawalTotal(quote));
   const rows = reviewRows(quote);
+  const gross = withdrawalTotal(quote);
+  const maxFees = sumUsdc(quote.legs.map((leg) => usdcOn(leg.chain, leg.maxFee)));
+  const amounts = formatUsdcColumn([
+    ...rows.map((row) => usdcOn(row.chain, row.amount)),
+    gross,
+    subtractUsdc(gross, maxFees),
+  ]);
+  const charged = rows.filter((row) => row.maxFee !== undefined);
+  const fees = formatUsdcColumn([
+    ...charged.map((row) => usdcOn(row.chain, row.maxFee ?? "0")),
+    maxFees,
+  ]);
+  const feeOf = (row: ReviewRow): string | undefined =>
+    row.maxFee === undefined ? undefined : fees[charged.indexOf(row)];
   return (
     <>
       <div className="flex flex-col gap-6">
@@ -319,24 +335,27 @@ function ReviewStep({
                 Chain
               </th>
               <th scope="col" className="py-2 text-right font-normal">
-                USDC
+                Amount (USDC)
               </th>
               <th scope="col" className="py-2 text-right font-normal">
-                Circle fee up to
+                Max Circle fee (USDC)
               </th>
             </tr>
           </thead>
           <tbody className="divide-y">
-            {rows.map((row) => (
+            {rows.map((row, index) => (
               <tr key={row.chain}>
                 <th scope="row" className="min-h-9 py-2 font-normal">
                   <ChainName chain={row.chain} />
                 </th>
-                <td className="py-2 text-right font-mono tabular-nums">
-                  {formatUsdc(usdcOn(row.chain, row.amount))}
-                </td>
-                <td className="py-2 text-right font-mono tabular-nums">
-                  {formatUsdc(usdcOn(row.chain, row.maxFee))}
+                <td className="py-2 text-right tabular-nums">{amounts[index]}</td>
+                <td className="py-2 text-right tabular-nums">
+                  {feeOf(row) ?? (
+                    <span className="text-muted-foreground">
+                      <span aria-hidden="true">—</span>
+                      <span className="sr-only">No Circle fee</span>
+                    </span>
+                  )}
                 </td>
               </tr>
             ))}
@@ -346,16 +365,27 @@ function ReviewStep({
               <th scope="row" className="py-2 font-normal">
                 Total
               </th>
-              <td className="py-2 text-right font-mono tabular-nums">{total}</td>
-              <td className="py-2 text-right font-mono tabular-nums">
-                {formatUsdc(sumUsdc(quote.legs.map((leg) => usdcOn(leg.chain, leg.maxFee))))}
-              </td>
+              <td className="py-2 text-right tabular-nums">{amounts.at(-2)}</td>
+              <td className="py-2 text-right tabular-nums">{fees.at(-1)}</td>
+            </tr>
+            <tr>
+              <th scope="row" className="py-2 font-medium">
+                Minimum received on Stellar
+              </th>
+              <td className="py-2 text-right font-medium tabular-nums">{amounts.at(-1)}</td>
+              <td />
             </tr>
           </tfoot>
         </table>
         <p className="text-sm text-pretty text-muted-foreground" role="timer" aria-live="off">
-          {lapsed ? "This quote lapsed." : `The quote lapses in ${countdown(remaining)}.`} Ray pays
-          the Stellar fee.
+          {lapsed ? (
+            "This quote expired."
+          ) : (
+            <>
+              The quote expires in <span className="tabular-nums">{countdown(remaining)}</span>.
+            </>
+          )}{" "}
+          Ray pays the Stellar fee.
           {quote.legs.length === 0
             ? null
             : quote.stellarLeg === undefined
@@ -369,7 +399,7 @@ function ReviewStep({
         ) : (
           <Button disabled={signing} onClick={onSign}>
             {signing ? <Spinner data-icon="inline-start" /> : null}
-            {signing ? "Waiting for your wallet…" : `Sign and withdraw ${total} USDC`}
+            {signing ? "Waiting for your wallet…" : "Sign and withdraw"}
           </Button>
         )}
         <Button variant="outline" disabled={signing} onClick={onBack}>
@@ -396,7 +426,7 @@ function TrackingStep({ id, onAgain }: { readonly id: string; readonly onAgain: 
         )}
         {polled.error === undefined ? null : (
           <p role="status" className="text-sm text-muted-foreground">
-            {polled.error} Ray tries again in 2 seconds.
+            Ray couldn’t check this withdrawal. It tries again in {seconds(2)}.
           </p>
         )}
       </div>
@@ -406,6 +436,33 @@ function TrackingStep({ id, onAgain }: { readonly id: string; readonly onAgain: 
         </Button>
       </div>
     </>
+  );
+}
+
+const nothingToWithdraw = (balances: Balances): boolean =>
+  RAY_CHAINS.testnet.every(({ slug }) => {
+    const balance = balances[slug];
+    return balance !== undefined && balance < minLegAmountOn(slug);
+  });
+
+const minimums = (): string =>
+  formatList([
+    ...new Set(
+      RAY_CHAINS.testnet.map(({ slug }) => formatUsdcProse(usdcOn(slug, minLegAmountOn(slug)))),
+    ),
+  ]);
+
+function NothingToWithdraw() {
+  return (
+    <Empty className="border border-dashed">
+      <EmptyHeader>
+        <EmptyTitle>Nothing to withdraw yet</EmptyTitle>
+        <EmptyDescription>
+          Withdrawals start at {minimums()}&nbsp;USDC per chain. Send USDC to a Receiving address
+          first.
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
   );
 }
 
@@ -423,7 +480,9 @@ function Panel({ owner, index, balances, onSubmitted }: PanelProps) {
   };
   switch (flow.step) {
     case "form":
-      return (
+      return nothingToWithdraw(known) ? (
+        <NothingToWithdraw />
+      ) : (
         <FormStep
           owner={owner}
           index={index}
@@ -472,14 +531,9 @@ function Panel({ owner, index, balances, onSubmitted }: PanelProps) {
 export function WithdrawDesk({ owner, index, balances, onSubmitted }: WithdrawDeskProps) {
   return (
     <section aria-labelledby="desk-title" className="flex flex-col gap-6 border bg-card p-4 sm:p-6">
-      <div className="flex flex-col gap-1.5">
-        <h2 id="desk-title" className="text-lg">
-          Withdraw to Stellar
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Pick an amount for each chain and approve one transaction in your wallet.
-        </p>
-      </div>
+      <h2 id="desk-title" className="text-lg">
+        Withdraw to Stellar
+      </h2>
       {balances === undefined ? (
         <Skeleton className="h-64 w-full" />
       ) : (

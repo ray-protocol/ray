@@ -6,9 +6,8 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { Skeleton } from "@/components/ui/skeleton";
 import { IDLE_MS } from "@/lib/use-withdrawals";
 import type { Withdrawals as WithdrawalsState } from "@/lib/use-withdrawals";
-import { formatUsdc } from "@/lib/usdc";
-
-const STARTED = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+import { formatUsdcColumn } from "@/lib/usdc";
+import { exactDateTime, formatWhen, seconds } from "@/lib/format";
 
 export function Withdrawals({ withdrawals }: { readonly withdrawals: WithdrawalsState }) {
   if (!withdrawals.loaded) {
@@ -17,10 +16,11 @@ export function Withdrawals({ withdrawals }: { readonly withdrawals: Withdrawals
   if (withdrawals.value === undefined) {
     return (
       <p role="status" className="text-sm text-muted-foreground">
-        {withdrawals.error} Ray tries again in {IDLE_MS / 1000} seconds.
+        Ray couldn’t load your withdrawals. It tries again in {seconds(IDLE_MS / 1000)}.
       </p>
     );
   }
+  const totals = formatUsdcColumn(withdrawals.value.map(withdrawalTotal));
   return (
     <div className="flex flex-col gap-3">
       {withdrawals.value.length === 0 ? (
@@ -28,13 +28,13 @@ export function Withdrawals({ withdrawals }: { readonly withdrawals: Withdrawals
           <EmptyHeader>
             <EmptyTitle>No withdrawals yet</EmptyTitle>
             <EmptyDescription>
-              A withdrawal moves USDC from the Receiving address to Stellar.
+              Each withdrawal to Stellar shows here with its status and transactions.
             </EmptyDescription>
           </EmptyHeader>
         </Empty>
       ) : (
         <ul className="flex flex-col gap-3">
-          {withdrawals.value.map((withdrawal) => (
+          {withdrawals.value.map((withdrawal, index) => (
             <li key={withdrawal.id}>
               <Card>
                 <CardHeader>
@@ -42,13 +42,14 @@ export function Withdrawals({ withdrawals }: { readonly withdrawals: Withdrawals
                     <time
                       dateTime={new Date(withdrawal.createdAt).toISOString()}
                       suppressHydrationWarning
+                      title={exactDateTime(withdrawal.createdAt)}
                       className="text-sm font-normal text-muted-foreground tabular-nums"
                     >
-                      {STARTED.format(withdrawal.createdAt)}
+                      {formatWhen(withdrawal.createdAt)}
                     </time>
-                    <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
+                    <span className="inline-flex items-center gap-1.5 tabular-nums">
                       <UsdcIcon />
-                      {formatUsdc(withdrawalTotal(withdrawal))}
+                      {totals[index]}&nbsp;USDC
                     </span>
                   </CardTitle>
                 </CardHeader>
@@ -62,7 +63,7 @@ export function Withdrawals({ withdrawals }: { readonly withdrawals: Withdrawals
       )}
       {withdrawals.error === undefined ? null : (
         <p role="status" className="text-xs text-muted-foreground">
-          Ray couldn’t refresh this list. It tries again in {IDLE_MS / 1000} seconds.
+          Ray couldn’t refresh this list. It tries again in {seconds(IDLE_MS / 1000)}.
         </p>
       )}
     </div>
