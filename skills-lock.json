@@ -203,6 +203,14 @@
       "source": "emilkowalski/skills",
       "sourceType": "github"
     },
+    "gh-stack": {
+      "commit": "80b6d6e910cc1b7eaa26b961d7721ade21084fed",
+      "computedHash": "4ff26e30a0103af77552e5eebbabfbf80734fd23b1485f0c513a0b35a3126613",
+      "ref": "main",
+      "skillPath": "skills/gh-stack/SKILL.md",
+      "source": "github/gh-stack",
+      "sourceType": "github"
+    },
     "grill-me": {
       "commit": "4cf254eb8ad1036500595515332f8b3030c25cce",
       "computedHash": "ab1acb9fbd9eaee03da254abb8a8de228d1e7a07475fe959da4a5eefa34ea4b9",
