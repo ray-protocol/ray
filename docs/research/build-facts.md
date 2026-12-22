@@ -230,3 +230,24 @@ Run on Dec 18, 2026 for [issue #9](https://github.com/ray-protocol/ray/issues/9)
 | Arc testnet `receiveMessage`, Leg failed         | [`0xbfb1386c…af5f`](https://testnet.arcscan.app/tx/0xbfb1386cf91ba20a1c2a867d99233a2ea4122d99b73103bdbab851a35147af5f)         |
 | Stellar `mint_and_forward`, Base Sepolia Leg     | [`371536e8…8ad6`](https://stellar.expert/explorer/testnet/tx/371536e8000d412da9f2c6039f50ff99296484ea555d3f26afcbd52231b18ad6) |
 | Stellar `mint_and_forward`, Arbitrum Sepolia Leg | [`18c13cbf…795d`](https://stellar.expert/explorer/testnet/tx/18c13cbf81a97ee25482c47b941979e7324cee447a9f329d09238c285591795d) |
+
+## USDC to a contract ID with no contract
+
+Run on Dec 22, 2026 for [issue #33](https://github.com/ray-protocol/ray/issues/33) with stellar-cli 30.1.0. Every hash below was read back from Stellar testnet RPC after the run.
+
+**Result: passed.** USDC can be paid to a contract ID before a contract is deployed there, as [ADR 0017](../adr/0017-stellar-receiving-address-is-a-rayaccount-from-raycontroller.md) assumes.
+
+- Contract ID `CAVMEVXNA4NGHTTQYHEA4ZQSD2ZAFWMGF5MJ65JHPOBKH76H7MK37XAN`: deployer `GD4V257ABS3WF5HGUVSSX6ZLETX7BBROKJKQZSKGFFKO4LMWOM5FD5PQ`, a fresh key that was never funded, and salt 0. `stellar contract info interface` answered `Contract not found` before and after the transfer.
+  ```sh
+  stellar contract id wasm --salt 0000000000000000000000000000000000000000000000000000000000000000 \
+    --source-account GD4V257ABS3WF5HGUVSSX6ZLETX7BBROKJKQZSKGFFKO4LMWOM5FD5PQ --network testnet
+  ```
+- Sender `GCKMTHJQTXYBOFF36LW7QZCFFQFSQLSWQZA4B4IE2CVDICNJYV2KTUDT`, funded by friendbot. It added a USDC trustline and swapped 10 XLM for 21.4847727 USDC on the testnet DEX with a strict-send path payment (empty path).
+- `transfer(from, to, 10000000)` on the USDC SAC `CBIELTK6…DAMA` succeeded and emitted one `transfer` event from the sender to the contract ID, amount 10,000,000 (1 USDC).
+- `balance` of the contract ID was 0 before the transfer and 10,000,000 after.
+
+| Step                               | Ledger    | Transaction                                                                                                                    |
+| ---------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| USDC trustline                     | 6,381,686 | [`a008712d…da68`](https://stellar.expert/explorer/testnet/tx/a008712d45da161b2068b21fc629643293039bb7f5a45a397abc5d71f438da68) |
+| 10 XLM to USDC, path payment       | 6,381,687 | [`14dad4f6…ee15`](https://stellar.expert/explorer/testnet/tx/14dad4f611d4ca350b48455ccc60fcea5ef92a7986946813644dea56b801ee15) |
+| USDC `transfer` to the contract ID | 6,381,690 | [`a4782a6b…17ab`](https://stellar.expert/explorer/testnet/tx/a4782a6bfcd0fd7bd6604b3ec09e8c5e256b1193018efc8b997a3cb3812b17ab) |
