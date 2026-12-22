@@ -6,8 +6,11 @@ import {
   EvmRpcError,
   NotAWithdrawalError,
   createWithdrawalService,
+  isSameWithdrawal,
+  minLegAmountOn,
   withdrawalStatus,
 } from "../withdrawals.ts";
+import { withdrawalTotal } from "../relayer.ts";
 import type {
   CctpAttestations,
   EvmChainClient,
@@ -237,5 +240,97 @@ describe("a Withdrawal of Stellar USDC", () => {
     });
     expect(relayed.progress.legs).toEqual([]);
     expect(withdrawalStatus(relayed.progress.legs, relayed.progress.stellarLeg)).toBe("Done");
+  });
+});
+
+describe("isSameWithdrawal", () => {
+  const saved = {
+    recipient: OWNER,
+    legs: [
+      {
+        stage: "sending",
+        chain: "base-sepolia",
+        domain: 6,
+        amount: "2000000",
+        maxFee: "200",
+      },
+    ],
+    stellarLeg: { stage: "sending", amount: "30000000" },
+  } as const;
+
+  it.for([
+    [
+      "the Stellar Leg last",
+      [
+        { chain: "base-sepolia", amount: 2_000_000n },
+        { chain: "stellar-testnet", amount: 30_000_000n },
+      ],
+    ],
+    [
+      "the Stellar Leg first",
+      [
+        { chain: "stellar-testnet", amount: 30_000_000n },
+        { chain: "base-sepolia", amount: 2_000_000n },
+      ],
+    ],
+    [
+      "no amounts",
+      [
+        { chain: "base-sepolia", amount: undefined },
+        { chain: "stellar-testnet", amount: undefined },
+      ],
+    ],
+  ] as const)("takes the saved Stellar and EVM Legs back in any order, with %s", ([, legs]) => {
+    expect(isSameWithdrawal(saved, { legs, recipient: undefined })).toBe(true);
+  });
+
+  it.for([
+    [
+      "another amount",
+      [
+        { chain: "base-sepolia", amount: 2_000_000n },
+        { chain: "stellar-testnet", amount: 1n },
+      ],
+    ],
+    [
+      "one chain twice",
+      [
+        { chain: "base-sepolia", amount: undefined },
+        { chain: "base-sepolia", amount: undefined },
+      ],
+    ],
+    ["a Leg missing", [{ chain: "base-sepolia", amount: undefined }]],
+  ] as const)("refuses a request with %s", ([, legs]) => {
+    expect(isSameWithdrawal(saved, { legs, recipient: undefined })).toBe(false);
+  });
+});
+
+describe("minLegAmountOn", () => {
+  it("is 1 USDC on an EVM chain and 1 USDC in 7-decimal units on Stellar", () => {
+    expect(minLegAmountOn("base-sepolia")).toBe(1_000_000n);
+    expect(minLegAmountOn("stellar-testnet")).toBe(10_000_000n);
+  });
+});
+
+describe("withdrawalTotal", () => {
+  it("adds the EVM Legs and the Stellar Leg in 7-decimal units", () => {
+    expect(
+      withdrawalTotal({
+        legs: [{ chain: "base-sepolia", amount: "2500000" }],
+        stellarLeg: { chain: "stellar-testnet", amount: "30000001" },
+      }),
+    ).toEqual({ units: "55000001", decimals: 7 });
+  });
+
+  it("adds EVM Legs alone in 6-decimal units", () => {
+    expect(
+      withdrawalTotal({
+        legs: [
+          { chain: "base-sepolia", amount: "2500000" },
+          { chain: "arc-testnet", amount: "1000000" },
+        ],
+        stellarLeg: undefined,
+      }),
+    ).toEqual({ units: "3500000", decimals: 6 });
   });
 });

@@ -2,7 +2,7 @@ import { RAY_CHAINS, STELLAR_TESTNET } from "@rayprotocol/core/chains";
 import type { RayChainName } from "@rayprotocol/core/chains";
 import { isWithdrawalRecipient } from "@rayprotocol/core/relayer";
 import { parseUsdc, usdcDecimalsOn, usdcOn } from "@rayprotocol/core/usdc";
-import { MIN_LEG_AMOUNT, MIN_STELLAR_LEG_AMOUNT } from "@rayprotocol/core/withdrawals";
+import { minLegAmountOn } from "@rayprotocol/core/withdrawals";
 import type { LegRequest } from "@rayprotocol/core/withdrawals";
 import { Result, TaggedError } from "better-result";
 import { formatUsdc } from "./usdc.ts";
@@ -25,9 +25,6 @@ export const EMPTY_AMOUNTS: Amounts = {
   "stellar-testnet": "",
 };
 
-export const minimumOn = (chain: RayChainName): bigint =>
-  chain === STELLAR_TESTNET.slug ? MIN_STELLAR_LEG_AMOUNT : MIN_LEG_AMOUNT;
-
 const fail = (field: WithdrawFormError["field"], message: string) =>
   Result.err(new WithdrawFormError({ field, message }));
 
@@ -44,7 +41,7 @@ function legFor(
   if (amount === undefined) {
     return fail(chain, `Enter an amount with up to ${decimals} decimals, like 25 or 12.5.`);
   }
-  const minimum = minimumOn(chain);
+  const minimum = minLegAmountOn(chain);
   if (amount < minimum) {
     return fail(
       chain,

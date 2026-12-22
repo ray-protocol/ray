@@ -1,7 +1,7 @@
 import { Result, TaggedError } from "better-result";
 import type { Address, Hex } from "viem";
-import { EVM_TESTNETS, STELLAR_TESTNET, evmTestnet, isEvmChainName } from "../chains.ts";
-import type { EvmChainName, RayChainName } from "../chains.ts";
+import { EVM_TESTNETS, STELLAR_TESTNET, evmTestnet, isEvmChainName, rayChain } from "../chains.ts";
+import type { EvmChainName, RayChain, RayChainName } from "../chains.ts";
 import type { AttestedMessage } from "../cctp/message.ts";
 
 export type LegRequest = {
@@ -106,6 +106,19 @@ export class MixedWithdrawalError extends TaggedError("MixedWithdrawalError")<{
 export const MIN_LEG_AMOUNT = 1_000_000n;
 
 export const MIN_STELLAR_LEG_AMOUNT = 10_000_000n;
+
+const MIN_LEG_AMOUNT_BY_KIND: Readonly<Record<RayChain["kind"], bigint>> = {
+  evm: MIN_LEG_AMOUNT,
+  stellar: MIN_STELLAR_LEG_AMOUNT,
+};
+
+export const minLegAmountOn = (chain: RayChainName): bigint =>
+  MIN_LEG_AMOUNT_BY_KIND[rayChain(chain).kind];
+
+export const allLegs = <Leg, StellarLeg>(
+  legs: ReadonlyArray<Leg>,
+  stellarLeg: StellarLeg | undefined,
+): ReadonlyArray<Leg | StellarLeg> => (stellarLeg === undefined ? legs : [...legs, stellarLeg]);
 
 export type SplitRequests =
   | { readonly kind: "evm"; readonly legs: ReadonlyArray<EvmLegRequest> }
@@ -238,8 +251,10 @@ export function withdrawalStatus(
   legs: ReadonlyArray<Pick<LegProgress, "stage">>,
   stellarLeg?: Pick<StellarLegProgress, "stage">,
 ): WithdrawalStatus {
-  return withdrawalStatusOf([
-    ...(stellarLeg === undefined ? [] : [stellarLegStatus(stellarLeg)]),
-    ...legs.map(legStatus),
-  ]);
+  return withdrawalStatusOf(
+    allLegs(
+      legs.map(legStatus),
+      stellarLeg === undefined ? undefined : stellarLegStatus(stellarLeg),
+    ),
+  );
 }

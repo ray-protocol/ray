@@ -1,3 +1,4 @@
+import { withdrawalTotal } from "@rayprotocol/core/relayer";
 import { UsdcIcon } from "@/components/brand/marks";
 import { WithdrawalDetails } from "@/components/withdraw/status";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,7 +7,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { IDLE_MS } from "@/lib/use-withdrawals";
 import type { Withdrawals as WithdrawalsState } from "@/lib/use-withdrawals";
 import { formatUsdc } from "@/lib/usdc";
-import { withdrawalTotal } from "@/lib/withdrawal-total";
 
 const STARTED = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 

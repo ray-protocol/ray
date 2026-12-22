@@ -18,6 +18,7 @@ export {
   type RelayerService,
   type RelayerServiceDeps,
 } from "./lib/relayer/relayer.ts";
+export { withdrawalTotal } from "./lib/relayer/views.ts";
 export type {
   LegView,
   QuoteView,

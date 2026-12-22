@@ -1,7 +1,9 @@
 import { EVM_TESTNETS, RAY_CHAINS, STELLAR_TESTNET, rayChain } from "@rayprotocol/core/chains";
 import type { ChainBalance } from "@rayprotocol/core/activity";
 import type { RayChainName } from "@rayprotocol/core/chains";
+import { withdrawalTotal } from "@rayprotocol/core/relayer";
 import type { QuoteView } from "@rayprotocol/core/relayer";
+import { allLegs, minLegAmountOn } from "@rayprotocol/core/withdrawals";
 import { sumUsdc, usdcDecimal, usdcOn } from "@rayprotocol/core/usdc";
 import { useState } from "react";
 import { ChainName, StellarIcon, UsdcIcon } from "@/components/brand/marks";
@@ -34,8 +36,7 @@ import { usePolled } from "@/lib/use-polled";
 import { useWithdrawFlow } from "@/lib/use-withdraw-flow";
 import type { WithdrawRequest } from "@/lib/use-withdraw-flow";
 import { formatUsdc } from "@/lib/usdc";
-import { EMPTY_AMOUNTS, legRequests, minimumOn, recipientOf } from "@/lib/withdraw-form";
-import { withdrawalTotal } from "@/lib/withdrawal-total";
+import { EMPTY_AMOUNTS, legRequests, recipientOf } from "@/lib/withdraw-form";
 import type { Amounts, RecipientChoice, WithdrawFormError } from "@/lib/withdraw-form";
 
 type Balances = Readonly<Partial<Record<RayChainName, bigint>>>;
@@ -67,7 +68,7 @@ const wholeBalancesOn = (
 ): ReadonlyArray<readonly [RayChainName, string]> =>
   chains.flatMap(({ slug }) => {
     const balance = balances[slug];
-    return balance !== undefined && balance >= minimumOn(slug)
+    return balance !== undefined && balance >= minLegAmountOn(slug)
       ? [[slug, plainDecimal(balance, slug)] as const]
       : [];
   });
@@ -97,7 +98,7 @@ function ChainField({
   readonly onChange: (text: string) => void;
 }) {
   const { name } = rayChain(chain);
-  const minimum = minimumOn(chain);
+  const minimum = minLegAmountOn(chain);
   const tooLow = balance !== undefined && balance < minimum;
   return (
     <Field
@@ -261,12 +262,13 @@ type ReviewRow = {
   readonly maxFee: string;
 };
 
-const reviewRows = (quote: QuoteView): ReadonlyArray<ReviewRow> => [
-  ...quote.legs,
-  ...(quote.stellarLeg === undefined
-    ? []
-    : [{ chain: quote.stellarLeg.chain, amount: quote.stellarLeg.amount, maxFee: "0" }]),
-];
+const reviewRows = (quote: QuoteView): ReadonlyArray<ReviewRow> =>
+  allLegs(
+    quote.legs,
+    quote.stellarLeg === undefined
+      ? undefined
+      : { chain: quote.stellarLeg.chain, amount: quote.stellarLeg.amount, maxFee: "0" },
+  );
 
 function ReviewStep({
   quote,

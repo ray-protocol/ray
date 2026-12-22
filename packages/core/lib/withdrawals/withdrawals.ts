@@ -6,7 +6,7 @@ import type { EvmChainName } from "../chains.ts";
 import { maxFeeFor } from "../cctp/fees.ts";
 import { receivingAddress, stellarReceivingAddress, walletId } from "../wallets.ts";
 import { checkBurnToStellar, matchLegMessages } from "./messages.ts";
-import { legStatus, planLegs, planStellarLeg, splitRequests } from "./plan.ts";
+import { allLegs, legStatus, planLegs, planStellarLeg, splitRequests } from "./plan.ts";
 import type {
   EvmLegRequest,
   LegProgress,
@@ -161,19 +161,23 @@ export function isSameWithdrawal(
   request: { readonly legs: ReadonlyArray<LegRequest>; readonly recipient: string | undefined },
 ): boolean {
   const { legs, stellarLeg } = progress;
-  const shown: ReadonlyArray<{ readonly chain: string; readonly amount: string }> = [
-    ...(stellarLeg === undefined
-      ? []
-      : [{ chain: STELLAR_TESTNET.slug, amount: stellarLeg.amount }]),
-    ...legs,
-  ];
+  const shown = new Map<string, string>(
+    allLegs(
+      legs,
+      stellarLeg === undefined
+        ? undefined
+        : { chain: STELLAR_TESTNET.slug, amount: stellarLeg.amount },
+    ).map(({ chain, amount }) => [chain, amount]),
+  );
+  const asked = new Set(request.legs.map(({ chain }) => chain));
   const sameLegs =
     request.legs.length === 0 ||
-    (request.legs.length === shown.length &&
+    (asked.size === request.legs.length &&
+      asked.size === shown.size &&
       request.legs.every(
-        (wanted, at) =>
-          shown[at]?.chain === wanted.chain &&
-          (wanted.amount === undefined || wanted.amount.toString() === shown[at]?.amount),
+        (wanted) =>
+          shown.has(wanted.chain) &&
+          (wanted.amount === undefined || wanted.amount.toString() === shown.get(wanted.chain)),
       ));
   return sameLegs && (request.recipient === undefined || request.recipient === progress.recipient);
 }

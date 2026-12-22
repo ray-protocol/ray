@@ -1,7 +1,14 @@
 import { EVM_TESTNETS, STELLAR_TESTNET, evmTestnet, explorerTransaction } from "../chains.ts";
-import type { EvmChainName } from "../chains.ts";
-import { usdcOn, usdcTrimmed } from "../usdc.ts";
-import { legStatus, stellarLegStatus, withdrawalStatusOf } from "../withdrawals/plan.ts";
+import type { EvmChainName, RayChainName } from "../chains.ts";
+import { sumUsdc, usdcOn, usdcTrimmed } from "../usdc.ts";
+import type { UsdcAmount } from "../usdc.ts";
+import {
+  MIN_STELLAR_LEG_AMOUNT,
+  allLegs,
+  legStatus,
+  stellarLegStatus,
+  withdrawalStatusOf,
+} from "../withdrawals/plan.ts";
 import type {
   LegProgress,
   LegQuote,
@@ -117,10 +124,22 @@ export const quotedStellarLeg = (
 
 const stellarUsdc = (units: string): string => usdcTrimmed(usdcOn(STELLAR_TESTNET.slug, units));
 
+type AmountOn = { readonly chain: RayChainName; readonly amount: string };
+
+export function withdrawalTotal({
+  legs,
+  stellarLeg,
+}: {
+  readonly legs: ReadonlyArray<AmountOn>;
+  readonly stellarLeg: AmountOn | undefined;
+}): UsdcAmount {
+  return sumUsdc(allLegs(legs, stellarLeg).map(({ chain, amount }) => usdcOn(chain, amount)));
+}
+
 function stellarFailureText(amount: string, { reason, balance }: StellarLegFailure): string {
   switch (reason) {
     case "BelowMinimum":
-      return `Nothing moved. The Leg asked for ${stellarUsdc(amount)} USDC, under the 1 USDC minimum, so the money stays in your Unified Wallet.`;
+      return `Nothing moved. The Leg asked for ${stellarUsdc(amount)} USDC, under the ${stellarUsdc(MIN_STELLAR_LEG_AMOUNT.toString())} USDC minimum, so the money stays in your Unified Wallet.`;
     case "AboveBalance":
       return `Nothing moved. The Stellar Receiving address held ${stellarUsdc(balance)} USDC and the Leg asked for ${stellarUsdc(amount)} USDC, so the money stays in your Unified Wallet.`;
     case "TransferFailed":
@@ -194,10 +213,7 @@ export function withdrawalView({
     stellarReceivingAddress: stellarReceivingAddress(progress.walletId),
     recipient: progress.recipient,
     createdAt,
-    status: withdrawalStatusOf([
-      ...(stellarLeg === undefined ? [] : [stellarLeg.status]),
-      ...legs.map(({ status }) => status),
-    ]),
+    status: withdrawalStatusOf(allLegs(legs, stellarLeg).map(({ status }) => status)),
     withdraw: stellarLink(progress.withdrawal.hash),
     legs,
     stellarLeg,
