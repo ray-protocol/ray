@@ -176,7 +176,7 @@ describe("Wallet names", () => {
     expect((await service.unifiedWallets(other)).unwrap().items[0]?.name).toBe("Main");
   });
 
-  it("names the Unified Wallets that existed before names as Wallet 1, 2 and 3", async () => {
+  it("names the Unified Wallets that existed before names by their number, as Wallet 0, 1 and 2", async () => {
     const [owner, other] = [anOwner(), anOwner()];
     const service = createOwnerService({
       db: testDatabase({
@@ -193,8 +193,8 @@ describe("Wallet names", () => {
     const named = async (who: string) =>
       (await service.unifiedWallets(who)).unwrap().items.map(({ name }) => name);
 
-    expect(await named(owner)).toEqual(["Wallet 1", "Wallet 2", "Wallet 3"]);
-    expect(await named(other)).toEqual(["Wallet 1"]);
+    expect(await named(owner)).toEqual(["Wallet 0", "Wallet 1", "Wallet 2"]);
+    expect(await named(other)).toEqual(["Wallet 0"]);
   });
 });
 
