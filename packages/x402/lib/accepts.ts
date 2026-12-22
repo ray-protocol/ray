@@ -3,7 +3,8 @@ import type { FacilitatorClient } from "@x402/core/server";
 import type { DeepReadonly, Money, Network, SupportedResponse } from "@x402/core/types";
 import { RAY_CHAINS, isRayEnv } from "@rayprotocol/core/chains";
 import type { RayChain, RayEnv } from "@rayprotocol/core/chains";
-import { receivingAddress, stellarReceivingAddress } from "@rayprotocol/core/wallets";
+import { receivingAddressOn } from "@rayprotocol/core/wallets";
+import type { ReceivingAddress } from "@rayprotocol/core/wallets";
 
 export type AcceptsOptions = {
   readonly walletId: string;
@@ -18,7 +19,7 @@ export type RayPaymentOption = {
   readonly scheme: "exact";
   readonly network: Network;
   readonly price: Money;
-  readonly payTo: string;
+  readonly payTo: ReceivingAddress;
 };
 
 export class UnknownEnvError extends TaggedError("UnknownEnvError")<{
@@ -70,15 +71,15 @@ async function tryAccepts({
       }),
     );
   }
-  const payTo: Readonly<Record<RayChain["kind"], string>> = {
-    evm: receivingAddress(walletId),
-    stellar: stellarReceivingAddress(walletId),
+  const payTo: Readonly<Record<RayChain["kind"], ReceivingAddress>> = {
+    evm: receivingAddressOn("evm", walletId),
+    stellar: receivingAddressOn("stellar", walletId),
   };
   const facilitators = Array.isArray(facilitator) ? facilitator : [facilitator];
   const supported = Result.all(await Promise.all(facilitators.map(supportedOnce)));
   return supported.andThen((answers) => {
     const chains: ReadonlyArray<RayChain> = RAY_CHAINS[env];
-    const offered = chains.flatMap(({ kind, network }): Array<RayPaymentOption> =>
+    const offered = chains.flatMap(({ kind, network }): ReadonlyArray<RayPaymentOption> =>
       answers.some((answer) => supportsExact(answer, network))
         ? [{ scheme: SCHEME, network, price, payTo: payTo[kind] }]
         : [],

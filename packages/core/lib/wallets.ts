@@ -11,6 +11,7 @@ import {
 } from "viem";
 import type { Address } from "viem";
 import { STELLAR_TESTNET } from "./chains.ts";
+import type { RayChain } from "./chains.ts";
 import { contractId } from "./contract-id.ts";
 import type { StellarContractId } from "./contract-id.ts";
 import { RAY_ACCOUNT, RAY_FACTORY } from "./ray-factory.ts";
@@ -74,6 +75,21 @@ export function stellarReceivingAddress(walletId: string): StellarContractId {
     { deployer: STELLAR_TESTNET.rayController, salt },
     STELLAR_TESTNET.networkPassphrase,
   ).unwrap();
+}
+
+export type ReceivingAddress = Address | StellarContractId;
+
+export function receivingAddressOn(kind: RayChain["kind"], walletId: string): ReceivingAddress {
+  switch (kind) {
+    case "evm":
+      return receivingAddress(walletId);
+    case "stellar":
+      return stellarReceivingAddress(walletId);
+    default: {
+      const unknown: never = kind;
+      return unknown;
+    }
+  }
 }
 
 function decodeWalletId(walletId: string): Uint8Array {
