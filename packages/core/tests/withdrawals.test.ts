@@ -7,6 +7,7 @@ import {
   NotAWithdrawalError,
   createWithdrawalService,
   isSameWithdrawal,
+  splitRequests,
   minLegAmountOn,
   withdrawalStatus,
 } from "../withdrawals.ts";
@@ -363,5 +364,29 @@ describe("a Withdrawal of Stellar and EVM USDC", () => {
       ["base-sepolia", "minted"],
     ]);
     expect(withdrawalStatus(relayed.progress.legs, relayed.progress.stellarLeg)).toBe("Done");
+  });
+});
+
+describe("splitRequests", () => {
+  it.for([
+    ["no chain", [], { kind: "every" }, undefined],
+    [
+      "EVM chains only",
+      [{ chain: "base-sepolia", amount: 2n }],
+      { kind: "these", legs: [{ chain: "base-sepolia", amount: 2n }] },
+      undefined,
+    ],
+    ["Stellar only", [{ chain: "stellar-testnet", amount: 3n }], { kind: "none" }, { amount: 3n }],
+    [
+      "Stellar and an EVM chain",
+      [
+        { chain: "stellar-testnet", amount: undefined },
+        { chain: "arc-testnet", amount: undefined },
+      ],
+      { kind: "these", legs: [{ chain: "arc-testnet", amount: undefined }] },
+      { amount: undefined },
+    ],
+  ] as const)("names the EVM Legs to plan for %s", ([, requests, evm, stellar]) => {
+    expect(splitRequests(requests)).toEqual({ evm, stellar });
   });
 });

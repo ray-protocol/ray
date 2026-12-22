@@ -15,6 +15,7 @@ export {
   type Balances,
   type Delivery,
   type EvmLegRequest,
+  type EvmLegsToPlan,
   type LegFailure,
   type LegProgress,
   type LegQuote,

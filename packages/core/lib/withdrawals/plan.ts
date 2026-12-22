@@ -107,8 +107,13 @@ export const allLegs = <Leg, StellarLeg>(
   stellarLeg: StellarLeg | undefined,
 ): ReadonlyArray<Leg | StellarLeg> => (stellarLeg === undefined ? legs : [...legs, stellarLeg]);
 
+export type EvmLegsToPlan =
+  | { readonly kind: "every" }
+  | { readonly kind: "these"; readonly legs: ReadonlyArray<EvmLegRequest> }
+  | { readonly kind: "none" };
+
 export type SplitRequests = {
-  readonly evm: ReadonlyArray<EvmLegRequest> | undefined;
+  readonly evm: EvmLegsToPlan;
   readonly stellar: StellarLegRequest | undefined;
 };
 
@@ -118,10 +123,15 @@ const isEvmRequest = (request: LegRequest): request is EvmLegRequest =>
 export function splitRequests(requests: ReadonlyArray<LegRequest>): SplitRequests {
   const evm = requests.filter(isEvmRequest);
   const stellar = requests.find((request) => request.chain === STELLAR_TESTNET.slug);
-  if (stellar === undefined) {
-    return { evm, stellar: undefined };
+  if (evm.length > 0) {
+    return {
+      evm: { kind: "these", legs: evm },
+      stellar: stellar === undefined ? undefined : { amount: stellar.amount },
+    };
   }
-  return { evm: evm.length > 0 ? evm : undefined, stellar: { amount: stellar.amount } };
+  return stellar === undefined
+    ? { evm: { kind: "every" }, stellar: undefined }
+    : { evm: { kind: "none" }, stellar: { amount: stellar.amount } };
 }
 
 export function planStellarLeg(

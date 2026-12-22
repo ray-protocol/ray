@@ -275,7 +275,11 @@ export function createWithdrawalService({
       const receiving = receivingAddress(id);
       const split = splitRequests(requests);
       const legs =
-        split.evm === undefined ? [] : yield* Result.await(planEvmLegs(receiving, split.evm));
+        split.evm.kind === "none"
+          ? []
+          : yield* Result.await(
+              planEvmLegs(receiving, split.evm.kind === "every" ? [] : split.evm.legs),
+            );
       const stellarLeg =
         split.stellar === undefined
           ? undefined
