@@ -12,7 +12,7 @@ const READONLY_ALLOW = [
   {
     from: "package" as const,
     package: "@stellar/stellar-sdk",
-    name: ["Keypair", "Transaction", "FeeBumpTransaction", "Operation", "ScVal"],
+    name: ["Keypair", "Transaction", "FeeBumpTransaction", "Operation", "ScVal", "ContractEvent"],
   },
   {
     from: "package" as const,
