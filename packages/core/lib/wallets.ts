@@ -1,7 +1,18 @@
 import { base32nopad } from "@scure/base";
 import { StrKey } from "@stellar/stellar-base";
-import { concat, getContractAddress, keccak256, numberToBytes, pad, stringToBytes } from "viem";
+import {
+  bytesToHex,
+  concat,
+  getContractAddress,
+  keccak256,
+  numberToBytes,
+  pad,
+  stringToBytes,
+} from "viem";
 import type { Address } from "viem";
+import { STELLAR_TESTNET } from "./chains.ts";
+import { contractId } from "./contract-id.ts";
+import type { StellarContractId } from "./contract-id.ts";
 import { RAY_ACCOUNT, RAY_FACTORY } from "./ray-factory.ts";
 
 export type WalletId = `ray_${string}`;
@@ -55,6 +66,14 @@ export function receivingAddress(walletId: string): Address {
     salt: pad(decodeWalletId(walletId), { dir: "right", size: 32 }),
     bytecodeHash: EIP1167_CLONE_INIT_CODE_HASH,
   });
+}
+
+export function stellarReceivingAddress(walletId: string): StellarContractId {
+  const salt = bytesToHex(pad(decodeWalletId(walletId), { dir: "right", size: 32 })).slice(2);
+  return contractId(
+    { deployer: STELLAR_TESTNET.rayController, salt },
+    STELLAR_TESTNET.networkPassphrase,
+  ).unwrap();
 }
 
 function decodeWalletId(walletId: string): Uint8Array {

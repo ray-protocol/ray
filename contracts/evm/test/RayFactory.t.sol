@@ -10,6 +10,7 @@ struct VectorWallet {
     string owner;
     bytes32 ownerKey;
     address receivingAddress;
+    string stellarReceivingAddress;
     string walletId;
 }
 

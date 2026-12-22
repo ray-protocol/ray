@@ -5,6 +5,7 @@ import { bytesToHex } from "viem";
 import {
   EVM_TESTNETS,
   RAY_CHAINS,
+  RAY_CONTROLLER_DEPLOYMENT,
   RAY_ROUTER_DEPLOYMENT,
   STELLAR_TESTNET,
   contractId,
@@ -14,11 +15,13 @@ import {
 const read = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
 const CONSTANTS_SOL = read("contracts/evm/src/Constants.sol");
 const CONSTANTS_RS = read("contracts/stellar/ray-router/src/constants.rs");
+const RAY_ACCOUNT_RS = read("contracts/stellar/ray-account/src/lib.rs");
+const RAY_CONTROLLER_RS = read("contracts/stellar/ray-controller/src/constants.rs");
 
 const solidityBytes32 = (name: string) =>
   new RegExp(`${name}\\s*=\\s*(0x[0-9a-f]{64});`).exec(CONSTANTS_SOL)?.[1];
-const rustStrkey = (name: string) =>
-  new RegExp(`${name}: &str = "([A-Z0-9]{56})";`).exec(CONSTANTS_RS)?.[1];
+const rustStrkey = (name: string, source = CONSTANTS_RS) =>
+  new RegExp(`${name}: &str = "([A-Z0-9]{56})";`).exec(source)?.[1];
 
 describe("RayRouter's contract ID", () => {
   it("is the ID the Stellar CLI predicted for its deployer and salt", () => {
@@ -41,6 +44,27 @@ describe("RayRouter's contract ID", () => {
     );
 
     expect(id.isErr() && id.error._tag).toBe("ContractDeploymentError");
+  });
+});
+
+describe("RayController's contract ID", () => {
+  it("is the ID the Stellar CLI predicted for RayRouter's deployer and salt 2", () => {
+    const id = contractId(RAY_CONTROLLER_DEPLOYMENT, STELLAR_TESTNET.networkPassphrase);
+
+    expect(RAY_CONTROLLER_DEPLOYMENT.deployer).toBe(RAY_ROUTER_DEPLOYMENT.deployer);
+    expect(id.isOk() && id.value).toBe("CDFFX6EMWSO2IS3HJIGRYRGW4GFJBLOUXQW76PRY44NXWL4DJ2TJTNM5");
+    expect(STELLAR_TESTNET.rayController).toBe(id.isOk() && id.value);
+  });
+
+  it("is the only caller RayAccount pays for", () => {
+    expect(rustStrkey("RAY_CONTROLLER", RAY_ACCOUNT_RS)).toBe(STELLAR_TESTNET.rayController);
+  });
+
+  it("calls the RayRouter in core and pays in core's USDC", () => {
+    expect(rustStrkey("RAY_ROUTER", RAY_CONTROLLER_RS)).toBe(STELLAR_TESTNET.rayRouter);
+    expect(rustStrkey("USDC", RAY_CONTROLLER_RS)).toBe(STELLAR_TESTNET.usdc);
+    expect(rustStrkey("USDC", RAY_ACCOUNT_RS)).toBe(STELLAR_TESTNET.usdc);
+    expect(rustStrkey("CCTP_FORWARDER", RAY_CONTROLLER_RS)).toBe(STELLAR_TESTNET.cctpForwarder);
   });
 });
 

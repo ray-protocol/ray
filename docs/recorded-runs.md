@@ -1,5 +1,23 @@
 # Recorded runs
 
+## Dec 22, 2026
+
+`RayController` was deployed on Stellar testnet on Dec 22, 2026 at 10:00 UTC, from commit `30c22d6`, for [issue #35](https://github.com/ray-protocol/ray/issues/35). Then one `RayController.withdraw` call deployed a Unified Wallet's `RayAccount` and paid its Stellar Leg to the recipient. Every hash below was read back from Stellar testnet after the run.
+
+| Step                                  | Ledger    | Transaction                                                                                                                    |
+| ------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Upload `RayAccount` Wasm              | 6,381,997 | [`cafd428b…0e20`](https://stellar.expert/explorer/testnet/tx/cafd428b05ff77138513c089a528c3ceeb2012c1c87f0cef38ef22b8d08f0e20) |
+| Upload `RayController` Wasm           | 6,381,999 | [`76dd9071…f1bb`](https://stellar.expert/explorer/testnet/tx/76dd907119407405479b6cc3f08f09a1bafd2449fad8506f3a7330e3f4a9f1bb) |
+| Deploy `RayController`, salt 2        | 6,382,000 | [`2a2d55e9…ef09`](https://stellar.expert/explorer/testnet/tx/2a2d55e919129b596fb5662a431d316119e7eb4d824c960f86cc6581ee91ef09) |
+| USDC `transfer`, 2 USDC               | 6,382,005 | [`38cedbf2…2f48`](https://stellar.expert/explorer/testnet/tx/38cedbf20bb2cf93cf09437680c8448a80ab2322199b2c7107edced17c382f48) |
+| `RayController.withdraw`, Stellar Leg | 6,382,008 | [`9fe13255…851d`](https://stellar.expert/explorer/testnet/tx/9fe1325541fdaed13c5bc1a4e2710d6b3975d60d2dc4dc88503fca4bce0c851d) |
+
+- `RayController` is [`CDFFX6EMWSO2IS3HJIGRYRGW4GFJBLOUXQW76PRY44NXWL4DJ2TJTNM5`](https://stellar.expert/explorer/testnet/contract/CDFFX6EMWSO2IS3HJIGRYRGW4GFJBLOUXQW76PRY44NXWL4DJ2TJTNM5): RayRouter's deployer `GBHIIKBW…DSGF` with salt 2 ([ADR 0017](adr/0017-stellar-receiving-address-is-a-rayaccount-from-raycontroller.md)). Its Wasm hash is `793e227c…422a` (4,327 bytes). The `RayAccount` Wasm hash is `e7ee56b5…f118` (977 bytes), the same as `contracts/stellar/ray-account/ray_account.wasm`.
+- The Owner is `GCKMTHJQTXYBOFF36LW7QZCFFQFSQLSWQZA4B4IE2CVDICNJYV2KTUDT`. It is also the recipient, and it has a USDC trustline.
+- The Unified Wallet is number 0, `ray_3wmqxv5u7vu44uucfyvls43uda3i24xs`. Its Stellar Receiving address is [`CCUGMDWP72NNV4YQFLVBBJ66EFWJCTILGD2R3GHK6QL3D6MEFHQCID6W`](https://stellar.expert/explorer/testnet/contract/CCUGMDWP72NNV4YQFLVBBJ66EFWJCTILGD2R3GHK6QL3D6MEFHQCID6W), from `stellarReceivingAddress` in `@rayprotocol/core/wallets`.
+
+The Owner paid 2 USDC (20,000,000) to the Stellar Receiving address while it had no contract. Then the Owner signed `withdraw(owner, 0, recipient, 20000000, [])`. In that one transaction, `RayController` deployed the `RayAccount` at the Stellar Receiving address, and the `RayAccount` sent 20,000,000 to the recipient. The transaction emitted one USDC `transfer` event from the Stellar Receiving address to the recipient and one `stellar_leg_sent` event. After the run, the Stellar Receiving address holds 0 and has the `RayAccount` code, with `pay` as its only function. The Owner sent this transaction itself, with no Relayer.
+
 ## Dec 19, 2026
 
 `vp run demo` ran on Dec 19, 2026 at 17:14 UTC, on commit `5a9275f` with the demo changes added. The Withdrawal is Done, and each Leg arrived on Stellar. The full record is in [`run.json`](../scripts/demo/results/run.json).
