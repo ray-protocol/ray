@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Spinner } from "@/components/ui/spinner";
+import { CreateWalletButton } from "@/components/wallet-name-dialog";
 import { EVM_TESTNETS } from "@rayprotocol/core/chains";
 import { ChainName } from "@/components/brand/marks";
 import { shortAddress } from "@/lib/snippet";
@@ -68,17 +68,10 @@ function Stat({
 }
 
 export function Overview({ owner, data, onWalletCreated }: OverviewProps) {
-  const { wallets, apiKeys, creatingWallet } = data;
+  const { wallets, apiKeys } = data;
   const walletCount = wallets.items.length;
   const keyCount = apiKeys.items.length;
   const firstWallet = wallets.items[0];
-
-  const createWallet = async () => {
-    const wallet = await data.addWallet();
-    if (wallet !== undefined) {
-      onWalletCreated(wallet.index);
-    }
-  };
 
   const steps: ReadonlyArray<Step> = [
     {
@@ -90,12 +83,7 @@ export function Overview({ owner, data, onWalletCreated }: OverviewProps) {
       title: "Create a Unified Wallet",
       detail: "You get a Wallet ID and one Receiving address for all 3 chains.",
       done: walletCount > 0,
-      action: (
-        <Button size="sm" disabled={creatingWallet} onClick={() => void createWallet()}>
-          {creatingWallet ? <Spinner data-icon="inline-start" /> : null}
-          Create a Unified Wallet
-        </Button>
-      ),
+      action: <CreateWalletButton data={data} onCreated={onWalletCreated} size="sm" />,
     },
     {
       title: "Create an API key",

@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import type { UnifiedWallet } from "@rayprotocol/core/owners";
 import type { OwnerData } from "@/lib/use-owner-data";
 import { useView } from "@/lib/view";
 import type { View } from "@/lib/view";
@@ -25,7 +26,7 @@ type DashboardShellProps = {
 
 type Crumb = { readonly label: string; readonly to?: "/wallets" };
 
-function crumbsOf(view: View): ReadonlyArray<Crumb> {
+function crumbsOf(view: View, wallets: ReadonlyArray<UnifiedWallet>): ReadonlyArray<Crumb> {
   switch (view.view) {
     case "overview":
       return [{ label: "Overview" }];
@@ -34,7 +35,10 @@ function crumbsOf(view: View): ReadonlyArray<Crumb> {
     case "wallet":
       return [
         { label: "Unified Wallets", to: "/wallets" },
-        { label: `Unified Wallet ${view.index}` },
+        {
+          label:
+            wallets.find((wallet) => wallet.index === view.index)?.name ?? "No such Unified Wallet",
+        },
       ];
     case "payments":
       return [{ label: "Payments" }];
@@ -52,7 +56,7 @@ function crumbsOf(view: View): ReadonlyArray<Crumb> {
 export function DashboardShell({ owner, data, onSignOut, children }: DashboardShellProps) {
   const view = useView();
   const pathname = useLocation({ select: (location) => location.pathname });
-  const crumbs = crumbsOf(view);
+  const crumbs = crumbsOf(view, data.wallets.items);
 
   return (
     <SidebarProvider>
@@ -64,14 +68,16 @@ export function DashboardShell({ owner, data, onSignOut, children }: DashboardSh
             orientation="vertical"
             className="mr-2 data-vertical:h-4 data-vertical:self-center"
           />
-          <Breadcrumb>
-            <BreadcrumbList>
+          <Breadcrumb className="min-w-0">
+            <BreadcrumbList className="flex-nowrap">
               {crumbs.map((crumb, index) => (
                 <Fragment key={crumb.label}>
-                  {index > 0 ? <BreadcrumbSeparator /> : null}
-                  <BreadcrumbItem>
+                  {index > 0 ? <BreadcrumbSeparator className="shrink-0" /> : null}
+                  <BreadcrumbItem className={crumb.to === undefined ? "min-w-0" : "shrink-0"}>
                     {crumb.to === undefined ? (
-                      <BreadcrumbPage>{crumb.label}</BreadcrumbPage>
+                      <BreadcrumbPage className="truncate" title={crumb.label}>
+                        {crumb.label}
+                      </BreadcrumbPage>
                     ) : (
                       <BreadcrumbLink render={<Link to={crumb.to} />}>{crumb.label}</BreadcrumbLink>
                     )}

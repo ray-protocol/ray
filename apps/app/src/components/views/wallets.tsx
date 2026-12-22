@@ -6,7 +6,6 @@ import { ChainBalances, REFRESH_SECONDS, unreadNotice } from "@/components/chain
 import { LoadFailed } from "@/components/load-failed";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Empty,
   EmptyContent,
@@ -14,7 +13,7 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Spinner } from "@/components/ui/spinner";
+import { CreateWalletButton } from "@/components/wallet-name-dialog";
 import type { Limited, UnifiedWallet } from "@rayprotocol/core/owners";
 import type { OwnerData } from "@/lib/use-owner-data";
 import { useRefreshed } from "@/lib/use-refreshed";
@@ -58,7 +57,7 @@ function WalletCard({
         params={{ walletIndex: wallet.index }}
         className="flex h-full flex-col gap-4 border bg-card p-4 transition-colors duration-150 hover:border-foreground focus-visible:outline-2 focus-visible:outline-ring"
       >
-        <span className="text-sm font-medium">Unified Wallet {wallet.index}</span>
+        <span className="text-sm font-medium [overflow-wrap:anywhere]">{wallet.name}</span>
         <div className="flex min-w-0 flex-col gap-1">
           <span className="text-xs text-muted-foreground">Wallet ID</span>
           <code className="font-mono text-[13px] [overflow-wrap:anywhere]">{wallet.walletId}</code>
@@ -174,22 +173,10 @@ function WalletList({
 }
 
 export function Wallets({ data, balances, refresh, onWalletCreated }: WalletsProps) {
-  const { wallets, creatingWallet } = data;
+  const { wallets } = data;
   const full = wallets.items.length >= wallets.limit;
 
-  const createWallet = async () => {
-    const wallet = await data.addWallet();
-    if (wallet !== undefined) {
-      onWalletCreated(wallet.index);
-    }
-  };
-
-  const create = (
-    <Button disabled={creatingWallet || full} onClick={() => void createWallet()}>
-      {creatingWallet ? <Spinner data-icon="inline-start" /> : null}
-      Create a Unified Wallet
-    </Button>
-  );
+  const create = <CreateWalletButton data={data} onCreated={onWalletCreated} disabled={full} />;
 
   const actions = full ? (
     <Badge variant="outline">

@@ -26,7 +26,7 @@ export function WalletFilter({
     ...(includeAll ? [{ value: ALL, label: "All Unified Wallets" }] : []),
     ...wallets.map((wallet) => ({
       value: String(wallet.index),
-      label: `Unified Wallet ${wallet.index}`,
+      label: wallet.name,
     })),
   ];
   return (
@@ -38,7 +38,7 @@ export function WalletFilter({
       <SelectTrigger aria-label="Unified Wallet" className="w-full min-w-48 sm:w-auto">
         <SelectValue />
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent className="w-auto min-w-(--anchor-width) max-w-(--available-width)">
         {items.map((item) => (
           <SelectItem key={item.value} value={item.value}>
             {item.label}

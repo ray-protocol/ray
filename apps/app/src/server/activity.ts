@@ -63,7 +63,7 @@ export const getWalletActivity = createServerFn({ method: "GET" })
                     message:
                       data.index === undefined
                         ? "A Unified Wallet number is a whole number from 0 to 2."
-                        : `You have no Unified Wallet ${data.index}.`,
+                        : `You have no Unified Wallet with the number ${data.index}.`,
                   }),
                 ),
               )

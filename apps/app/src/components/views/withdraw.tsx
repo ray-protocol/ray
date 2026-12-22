@@ -60,7 +60,7 @@ function WalletBalances({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Unified Wallet {wallet.index}</CardTitle>
+        <CardTitle className="[overflow-wrap:anywhere]">{wallet.name}</CardTitle>
         <CardDescription>USDC in the Receiving address, on each chain.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">

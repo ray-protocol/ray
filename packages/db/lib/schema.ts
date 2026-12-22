@@ -5,6 +5,7 @@ export const unifiedWallets = sqliteTable(
   {
     owner: text("owner").notNull(),
     walletIndex: integer("wallet_index").notNull(),
+    name: text("name").notNull(),
     createdAt: integer("created_at").notNull(),
   },
   (table) => [primaryKey({ columns: [table.owner, table.walletIndex] })],
