@@ -10,3 +10,4 @@ ADR 0015 reads EVM payments from Transfer logs. On Stellar, Ray's Facilitator wr
 ## Consequences
 
 - A Stellar payment that x402.org's, CDP's or any other facilitator settles, or a direct transfer, shows in the balance but not in the payments list.
+- The first USDC transfer to a Stellar Receiving address creates its balance entry, which cost 3.6 XLM in fees on Dec 22, 2026 (4.2 XLM in simulation). Ray's Facilitator accepts a fee up to 10 XLM and pays it, so a Buyer can pay a new address (story 13 of #31). x402.org's facilitator keeps the upstream limit of 50,000 stroops, so it refuses that first payment.

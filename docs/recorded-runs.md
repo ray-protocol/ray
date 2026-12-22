@@ -1,5 +1,19 @@
 # Recorded runs
 
+## Dec 22, 2026: the first payment to a new Stellar Receiving address, through Ray's Stellar settlement
+
+`createStellarSettlement` from `@rayprotocol/stellar` settled a stock x402 Stellar payment on Dec 22, 2026 at 10:28 UTC, for [issue #37](https://github.com/ray-protocol/ray/issues/37). It ran from branch `feat/facilitator-stellar`, in Node, with core's `settlementOf` and no Worker. The Buyer was `@x402/stellar` 2.34.0's client, unmodified.
+
+| Step                                  | Ledger    | Transaction                                                                                                                    |
+| ------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| x402 payment, 0.0001 USDC, first ever | 6,382,333 | [`c455e082…5ccd`](https://stellar.expert/explorer/testnet/tx/c455e082f4c6553af29e526062181f0b8995c688d4dd13db91da78f735ea5ccd) |
+
+- The `payTo` is number 2 of the Owner `GCKMTHJQTXYBOFF36LW7QZCFFQFSQLSWQZA4B4IE2CVDICNJYV2KTUDT`, [`CCKAA6AQVMCNZ54LM7PHQDIFZQSKVQBJWHN2UXIDQCCSJ23ZNNGHT3YR`](https://stellar.expert/explorer/testnet/contract/CCKAA6AQVMCNZ54LM7PHQDIFZQSKVQBJWHN2UXIDQCCSJ23ZNNGHT3YR). USDC `balance` read 0 before the payment: it had no USDC balance entry and no contract.
+- The Buyer is `GDA3MFDMJZY4PNT7N7OPQJUIY64VQNOS36YFRIT2NDWPPONWXVJVHSCH`. It paid no XLM.
+- The fee account is a new friendbot account, `GDLV5YOM57FGDGXXKTI56F2IO5CWBQ5633BO4WGLYVOJD4BSD2RHQ4XA`. It sent the transaction and paid its fee.
+- The simulated fee was 41,785,625 stroops and 36,332,439 were charged. With a limit of 30,000,000 stroops the same payment was refused with `invalid_exact_stellar_payload_fee_exceeds_maximum` and nothing was sent. Ray's limit is now 100,000,000 stroops.
+- Stellar RPC's `getTransaction` gave ledger 6,382,333 and a close time of 1,797,935,322 s, the values a `payments` row holds.
+
 ## Dec 22, 2026: a Stellar payment through x402.org's facilitator
 
 A stock x402 Stellar client paid the example API through x402.org's facilitator on Dec 22, 2026 at 10:10 UTC, for [issue #36](https://github.com/ray-protocol/ray/issues/36). The paid API ran `accepts()` from commit `f7fb4fa` with `FACILITATOR=x402.org`. The Buyer was `examples/buyer` with `@x402/stellar` 2.34.0, unmodified. The full record is in [`stellar-x402-org.json`](../examples/buyer/results/stellar-x402-org.json).
