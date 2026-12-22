@@ -2,6 +2,7 @@ import { WALLET_NAME_MAX_LENGTH, parseWalletName } from "@rayprotocol/core/owner
 import type { UnifiedWallet } from "@rayprotocol/core/owners";
 import { useState } from "react";
 import type { ReactNode } from "react";
+import type { Result } from "better-result";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -17,25 +18,27 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import type { OwnerData } from "@/lib/use-owner-data";
+import type { ServerError } from "@/lib/wire";
+
+type DialogTriggerButton = {
+  readonly label: ReactNode;
+  readonly variant?: "default" | "outline";
+  readonly size?: "default" | "sm";
+  readonly disabled?: boolean;
+};
 
 type WalletNameDialogProps = {
-  readonly trigger: ReactNode;
-  readonly triggerVariant?: "default" | "outline";
-  readonly triggerSize?: "default" | "sm";
-  readonly triggerDisabled?: boolean;
+  readonly trigger: DialogTriggerButton;
   readonly title: string;
   readonly description: string;
   readonly submitLabel: string;
   readonly pendingLabel: string;
   readonly initialName: string;
-  readonly onSave: (name: string) => Promise<string | undefined>;
+  readonly onSave: (name: string) => Promise<Result<unknown, ServerError>>;
 };
 
 export function WalletNameDialog({
   trigger,
-  triggerVariant,
-  triggerSize,
-  triggerDisabled,
   title,
   description,
   submitLabel,
@@ -63,10 +66,10 @@ export function WalletNameDialog({
       return;
     }
     setSaving(true);
-    const failed = await onSave(parsed.value);
+    const saved = await onSave(parsed.value);
     setSaving(false);
-    if (failed !== undefined) {
-      setProblem(failed);
+    if (saved.isErr()) {
+      setProblem(saved.error.message);
       return;
     }
     setOpen(false);
@@ -75,9 +78,11 @@ export function WalletNameDialog({
   return (
     <Dialog open={open} onOpenChange={openChanged}>
       <DialogTrigger
-        render={<Button variant={triggerVariant} size={triggerSize} disabled={triggerDisabled} />}
+        render={
+          <Button variant={trigger.variant} size={trigger.size} disabled={trigger.disabled} />
+        }
       >
-        {trigger}
+        {trigger.label}
       </DialogTrigger>
       <DialogContent>
         <form
@@ -141,26 +146,27 @@ export function CreateWalletButton({
 }) {
   return (
     <WalletNameDialog
-      trigger={
-        <>
-          {data.creatingWallet ? <Spinner data-icon="inline-start" /> : null}
-          Create a Unified Wallet
-        </>
-      }
-      triggerSize={size}
-      triggerDisabled={disabled === true || data.creatingWallet}
+      trigger={{
+        label: (
+          <>
+            {data.creatingWallet ? <Spinner data-icon="inline-start" /> : null}
+            Create a Unified Wallet
+          </>
+        ),
+        size,
+        disabled: disabled === true || data.creatingWallet,
+      }}
       title="Create a Unified Wallet"
       description="Name it for what it’s used for. You can rename it at any time."
-      submitLabel="Create Unified Wallet"
+      submitLabel="Create a Unified Wallet"
       pendingLabel="Creating…"
       initialName=""
       onSave={async (name) => {
         const created = await data.addWallet(name);
-        if (created.isErr()) {
-          return created.error.message;
+        if (created.isOk()) {
+          onCreated(created.value.index);
         }
-        onCreated(created.value.index);
-        return undefined;
+        return created;
       }}
     />
   );
@@ -175,17 +181,13 @@ export function RenameWalletButton({
 }) {
   return (
     <WalletNameDialog
-      trigger="Rename"
-      triggerVariant="outline"
+      trigger={{ label: "Rename Unified Wallet", variant: "outline" }}
       title={`Rename “${wallet.name}”`}
       description="The Wallet ID and the Receiving address stay the same."
       submitLabel="Rename Unified Wallet"
       pendingLabel="Renaming…"
       initialName={wallet.name}
-      onSave={async (name) => {
-        const renamed = await data.renameWallet(wallet.index, name);
-        return renamed.isErr() ? renamed.error.message : undefined;
-      }}
+      onSave={(name) => data.renameWallet(wallet.index, name)}
     />
   );
 }
