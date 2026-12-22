@@ -183,7 +183,7 @@ export function RenameWalletButton({
     <WalletNameDialog
       trigger={{ label: "Rename Unified Wallet", variant: "outline" }}
       title={`Rename “${wallet.name}”`}
-      description="The Wallet ID and the Receiving address stay the same."
+      description="The Wallet ID and the Receiving addresses stay the same."
       submitLabel="Rename Unified Wallet"
       pendingLabel="Renaming…"
       initialName={wallet.name}

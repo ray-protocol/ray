@@ -81,7 +81,7 @@ export function Overview({ owner, data, onWalletCreated }: OverviewProps) {
     },
     {
       title: "Create a Unified Wallet",
-      detail: "You get a Wallet ID and one Receiving address for all 3 chains.",
+      detail: "You get a Wallet ID, one Receiving address for the EVM chains and one for Stellar.",
       done: walletCount > 0,
       action: <CreateWalletButton data={data} onCreated={onWalletCreated} size="sm" />,
     },

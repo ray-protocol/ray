@@ -61,7 +61,7 @@ function WalletBalances({
     <Card>
       <CardHeader>
         <CardTitle className="[overflow-wrap:anywhere]">{wallet.name}</CardTitle>
-        <CardDescription>USDC in the Receiving address, on each chain.</CardDescription>
+        <CardDescription>USDC in the Receiving addresses, on each chain.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <ChainBalances balances={chains} explorerFor={wallet} className="text-sm" />
@@ -139,7 +139,7 @@ export function Withdraw({ data, wallet, onWallet, balances, refresh }: Withdraw
           <EmptyHeader>
             <EmptyTitle>No Unified Wallets to withdraw from</EmptyTitle>
             <EmptyDescription>
-              Create a Unified Wallet, then receive USDC on any of the 3 chains.
+              Create a Unified Wallet, then receive USDC on any of the 4 chains.
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
