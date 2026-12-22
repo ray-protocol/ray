@@ -24,7 +24,7 @@ export type SettlementChain = {
   readonly rpcUrl: string;
 };
 
-export type EvmSettlementOptions = {
+export type EvmSchemesOptions = {
   readonly privateKey: string;
   readonly rpcUrls: RpcUrls;
 };
@@ -44,7 +44,7 @@ export function evmSchemesWith(
 export function createEvmSchemes({
   privateKey: key,
   rpcUrls,
-}: EvmSettlementOptions): Result<ReadonlyArray<SettlementScheme>, PrivateKeyError> {
+}: EvmSchemesOptions): Result<ReadonlyArray<SettlementScheme>, PrivateKeyError> {
   return privateKey("FACILITATOR_PRIVATE_KEY", key).map((hex) =>
     evmSchemesWith(({ chain, rpcUrl }) => signer(hex, chain, rpcUrl), rpcUrls),
   );
