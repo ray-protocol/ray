@@ -1,0 +1,18 @@
+{
+  "stellar-testnet": {
+    "network": "stellar:testnet",
+    "url": "http://localhost:4021/weather",
+    "buyer": "GDA3MFDMJZY4PNT7N7OPQJUIY64VQNOS36YFRIT2NDWPPONWXVJVHSCH",
+    "payTo": "CB2Q5YGE3MXXWHIFQQIDRXB4NNAWHAQSFPDXDVMMGHN6OQV4VONZ3SM7",
+    "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "amount": "100000",
+    "contractBefore": null,
+    "contractAfter": null,
+    "balanceBefore": "1",
+    "balanceAfter": "100001",
+    "transaction": "56cdb9b3bd355fe46d1fc5dde6410f4a0ab7d6286f16d343abcce0906c3679c6",
+    "ledger": 6382114,
+    "explorer": "https://stellar.expert/explorer/testnet/tx/56cdb9b3bd355fe46d1fc5dde6410f4a0ab7d6286f16d343abcce0906c3679c6",
+    "paidAt": "2026-12-22T10:10:29.441Z"
+  }
+}

@@ -1,5 +1,22 @@
 # Recorded runs
 
+## Dec 22, 2026: a Stellar payment through x402.org's facilitator
+
+A stock x402 Stellar client paid the example API through x402.org's facilitator on Dec 22, 2026 at 10:10 UTC, for [issue #36](https://github.com/ray-protocol/ray/issues/36). The paid API ran `accepts()` from commit `f7fb4fa` with `FACILITATOR=x402.org`. The Buyer was `examples/buyer` with `@x402/stellar` 2.34.0, unmodified. The full record is in [`stellar-x402-org.json`](../examples/buyer/results/stellar-x402-org.json).
+
+| Step                                      | Ledger    | Transaction                                                                                                                    |
+| ----------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| USDC `transfer`, 0.0000001 USDC           | 6,382,110 | [`45c3d7b6…2077`](https://stellar.expert/explorer/testnet/tx/45c3d7b6d4ff0416bee8b632dc280d365ac84301df5d13e70d17813fa89f2077) |
+| x402 payment, 0.01 USDC, through x402.org | 6,382,114 | [`56cdb9b3…79c6`](https://stellar.expert/explorer/testnet/tx/56cdb9b3bd355fe46d1fc5dde6410f4a0ab7d6286f16d343abcce0906c3679c6) |
+
+- The Unified Wallet is number 1 of the Owner `GCKMTHJQTXYBOFF36LW7QZCFFQFSQLSWQZA4B4IE2CVDICNJYV2KTUDT`, `ray_h2o73to7qfvyart2msstekhfyq7nsfm5`. Its Stellar Receiving address is [`CB2Q5YGE3MXXWHIFQQIDRXB4NNAWHAQSFPDXDVMMGHN6OQV4VONZ3SM7`](https://stellar.expert/explorer/testnet/contract/CB2Q5YGE3MXXWHIFQQIDRXB4NNAWHAQSFPDXDVMMGHN6OQV4VONZ3SM7), the `payTo` that `accepts()` offered for `stellar:testnet`. It has no contract.
+- The Buyer is `GDA3MFDMJZY4PNT7N7OPQJUIY64VQNOS36YFRIT2NDWPPONWXVJVHSCH`, a new friendbot account with a USDC trustline and USDC from the testnet DEX.
+- x402.org's facilitator sent the payment from `GC6CSXBV…YN3K` and paid its fee of 16,230 stroops from `GC5OLUZ4…NRET` with a fee bump. The Buyer paid no XLM.
+
+The first try was refused. With no USDC at the Stellar Receiving address yet, the paid request answered 402 with `invalid_exact_stellar_payload_fee_exceeds_maximum`, and nothing was sent to the chain. The first USDC transfer to an address creates its USDC balance entry. A simulated transfer of 0.01 USDC from the Buyer needed a resource fee of 25,702,902 stroops to the empty address, and 11,328 stroops to an address that already holds USDC. The facilitator's limit is 50,000 stroops (`maxTransactionFeeStroops` in `@x402/stellar`). So the Owner sent 1 unit (0.0000001 USDC) to the address first, which cost 22,347,115 stroops. Then the Buyer paid again, and x402.org's facilitator settled it.
+
+`balance` on the USDC contract read 1 for the Stellar Receiving address before the payment, and 100,001 after it. The 100,000 is the price of $0.01 at 7 decimals.
+
 ## Dec 22, 2026
 
 `RayController` was deployed on Stellar testnet on Dec 22, 2026 at 10:00 UTC, from commit `30c22d6`, for [issue #35](https://github.com/ray-protocol/ray/issues/35). Then one `RayController.withdraw` call deployed a Unified Wallet's `RayAccount` and paid its Stellar Leg to the recipient. Every hash below was read back from Stellar testnet after the run.

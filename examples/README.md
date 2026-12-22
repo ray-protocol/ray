@@ -2,10 +2,10 @@
 
 A Seller's paid API and a Buyer, which together run day-1 check 4: a payment through Ray's Facilitator to a Receiving address with no code, on each of the three testnets. The saved run is in [`buyer/results/payments.json`](buyer/results/payments.json).
 
-| Folder                 | Party  | What it uses                                                                      |
-| ---------------------- | ------ | --------------------------------------------------------------------------------- |
-| [`paid-api`](paid-api) | Seller | `@x402/hono` with `accepts()` and `createFacilitator()` from `@rayprotocol/x402`  |
-| [`buyer`](buyer)       | Buyer  | `@x402/fetch` and `@x402/evm` only, plus viem to check the chain before and after |
+| Folder                 | Party  | What it uses                                                                                                                  |
+| ---------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| [`paid-api`](paid-api) | Seller | `@x402/hono` with `accepts()` and `createFacilitator()` from `@rayprotocol/x402`                                              |
+| [`buyer`](buyer)       | Buyer  | `@x402/fetch`, `@x402/evm` and `@x402/stellar` only, plus viem and `@stellar/stellar-sdk` to check the chain before and after |
 
 ## Run it
 
@@ -34,5 +34,16 @@ A Seller's paid API and a Buyer, which together run day-1 check 4: a payment thr
    ```
 
 The Buyer checks that the Receiving address has no code before it pays, and that its USDC balance rose by the price after the settlement. It stops at the first chain that fails. `--allow-code` pays a Receiving address that a Withdrawal already deployed, and `--out` saves the payments to another file, relative to `examples/buyer`. `PRICE` in `paid-api/.env` changes the price of `/weather` from `$0.01`.
+
+## Pay on Stellar through x402.org's facilitator
+
+Ray's Facilitator doesn't settle Stellar payments yet, so the paid API can use x402.org's facilitator instead, with no API key. Put the Buyer's Stellar secret key in `buyer/.env` as `BUYER_STELLAR_SECRET`. That account needs a USDC trustline and USDC, but no XLM for fees. Then:
+
+```sh
+cd examples/paid-api && FACILITATOR=x402.org vp run start
+cd examples/buyer && vp run buy --chain stellar-testnet --out results/stellar-x402-org.json
+```
+
+The first USDC sent to a Stellar Receiving address creates its USDC balance entry, which costs about 2.2 XLM in fees. x402.org's facilitator refuses that payment with `invalid_exact_stellar_payload_fee_exceeds_maximum`. Send any USDC amount to the address once from a funded account first (see [`docs/recorded-runs.md`](../docs/recorded-runs.md)).
 
 To run these with a Withdrawal after them, in one command, see [`docs/demo.md`](../docs/demo.md).
