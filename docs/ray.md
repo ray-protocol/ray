@@ -70,16 +70,18 @@ address   = CREATE2(RayFactory, salt = bytes32(walletId), init code = ERC-1167 c
 
 ## Components
 
-| Component             | Runs on         | What it does                                                                                                                                                   |
-| --------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Website               | Web             | Wallet sign-in (SEP-10), Unified Wallets, API keys, balances and payments per chain, Withdrawals                                                               |
-| `@rayprotocol/x402`   | Seller's server | `createFacilitator({ apiKey })` and `accepts({ walletId, price, env, facilitator })`                                                                           |
-| Facilitator           | Ray infra       | Stock `@x402/core` EVM facilitator for USDC on every Ray chain. Needs an API key, and settles only to Receiving addresses of that key's Owner. Pays the gas    |
-| `RayRouter`           | Stellar         | Ray's Soroban contract. Checks the Owner's approval and the recipient, then sends one Circle message per Leg. No admin, no upgrade                             |
-| `RayFactory`          | Each EVM chain  | Receives Circle messages from `RayRouter`, deploys Receiving addresses, and tells them to burn. No admin                                                       |
-| `RayAccount`          | Each EVM chain  | The code behind every Receiving address, each a minimal clone of it. Holds USDC and only burns it to Stellar through CCTP when `RayFactory` says so. No admin  |
-| Relayer               | Ray infra       | Quotes, fee-bumps and sends the Owner's transaction, polls Circle Iris, delivers each message, calls `mint_and_forward`, pays gas. Can't move funds on its own |
-| Circle CCTP V2 + Iris | Circle          | Carries messages from Stellar, burns USDC on EVM, attests, and mints on Stellar through `CctpForwarder`                                                        |
+| Component              | Runs on         | What it does                                                                                                                                                                                                         |
+| ---------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Website                | Web             | Wallet sign-in (SEP-10), Unified Wallets, API keys, balances and payments per chain, Withdrawals                                                                                                                     |
+| `@rayprotocol/x402`    | Seller's server | `createFacilitator({ apiKey })` and `accepts({ walletId, price, env, facilitator })`                                                                                                                                 |
+| Facilitator            | Ray infra       | Stock `@x402/core` facilitator with the EVM and Stellar exact schemes, for USDC on every Ray chain. Needs an API key, and settles only to Receiving addresses of that key's Owner. Pays the gas and the Stellar fees |
+| `RayRouter`            | Stellar         | Ray's Soroban contract. Checks the Owner's approval and the recipient, then sends one Circle message per Leg. No admin, no upgrade                                                                                   |
+| `RayController`        | Stellar         | Deploys each Stellar Receiving address, a `RayAccount`, and pays the Stellar Leg from it. Calls `RayRouter.withdraw` for the EVM Legs under the same Owner approval. No admin, no upgrade                            |
+| `RayAccount` (Stellar) | Stellar         | The code behind every Stellar Receiving address. Holds USDC and pays it out only when `RayController` says so. No admin, no upgrade, no storage                                                                      |
+| `RayFactory`           | Each EVM chain  | Receives Circle messages from `RayRouter`, deploys Receiving addresses, and tells them to burn. No admin                                                                                                             |
+| `RayAccount`           | Each EVM chain  | The code behind every Receiving address, each a minimal clone of it. Holds USDC and only burns it to Stellar through CCTP when `RayFactory` says so. No admin                                                        |
+| Relayer                | Ray infra       | Quotes, fee-bumps and sends the Owner's transaction, polls Circle Iris, delivers each message, calls `mint_and_forward`, pays gas. Can't move funds on its own                                                       |
+| Circle CCTP V2 + Iris  | Circle          | Carries messages from Stellar, burns USDC on EVM, attests, and mints on Stellar through `CctpForwarder`                                                                                                              |
 
 The website, the Facilitator and the Relayer are apps that compose `@rayprotocol/core`, and they never call each other ([ADR 0012](adr/0012-apps-compose-core-and-adapters.md)). The website and the Facilitator share one D1 database for Owners' API keys and Unified Wallets ([ADR 0014](adr/0014-owners-live-in-one-d1-database.md)). A Withdrawal's steps are core's withdrawal service, so the Relayer's command line runs them today and the website can run the same service.
 
