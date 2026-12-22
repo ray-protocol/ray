@@ -251,3 +251,18 @@ Run on Dec 22, 2026 for [issue #33](https://github.com/ray-protocol/ray/issues/3
 | USDC trustline                     | 6,381,686 | [`a008712d…da68`](https://stellar.expert/explorer/testnet/tx/a008712d45da161b2068b21fc629643293039bb7f5a45a397abc5d71f438da68) |
 | 10 XLM to USDC, path payment       | 6,381,687 | [`14dad4f6…ee15`](https://stellar.expert/explorer/testnet/tx/14dad4f611d4ca350b48455ccc60fcea5ef92a7986946813644dea56b801ee15) |
 | USDC `transfer` to the contract ID | 6,381,690 | [`a4782a6b…17ab`](https://stellar.expert/explorer/testnet/tx/a4782a6bfcd0fd7bd6604b3ec09e8c5e256b1193018efc8b997a3cb3812b17ab) |
+
+## A Stellar Receiving address worked out by hand
+
+`stellar contract id wasm` refuses a C… deployer, so the Stellar Receiving address in `packages/core/tests/wallets.test.ts` was worked out from the `HashIdPreimage` with stellar-cli 30.1.0. The inputs are the spike Owner's Unified Wallet 0 (`ray_rdh2aj4khsfpktd6epzdntgfszuklo5a`), `RayController` `CDFFX6EM…TNM5` as the deployer, and the testnet passphrase. The salt is the Wallet ID's 16 bytes (the base32 body, decoded), padded with zeros to 32 bytes.
+
+```sh
+SALT=88cfa0278a3c8af54c7e23f236ccc59600000000000000000000000000000000
+NETWORK=$(printf '%s' "Test SDF Network ; September 2015" | sha256sum | cut -d' ' -f1)
+HASH=$(stellar xdr encode --type HashIdPreimage --output single-base64 \
+  "{\"contract_id\":{\"network_id\":\"$NETWORK\",\"contract_id_preimage\":{\"address\":{\"address\":\"CDFFX6EMWSO2IS3HJIGRYRGW4GFJBLOUXQW76PRY44NXWL4DJ2TJTNM5\",\"salt\":\"$SALT\"}}}}" \
+  | base64 -d | sha256sum | cut -d' ' -f1)
+stellar strkey encode "{\"contract\":\"$HASH\"}"
+```
+
+The last command prints `CD4T2BQ4TBMGOWHY5D6VHRJP2VOZ5ZYYBPHZPHIS4FY55IRZRYOT23OL`.
