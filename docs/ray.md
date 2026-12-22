@@ -41,7 +41,7 @@ Most x402 buyers pay with USDC on Base, where about 45% of x402 transactions set
    app.use(paymentMiddleware(routes, server));
    ```
 
-   `accepts()` returns one USDC payment option per chain that both Ray and the Seller's facilitators support, and all the options pay the same Receiving address. If the Seller passes CDP's facilitator and CDP only supports Base, the Seller is paid only on Base. To be paid on every chain, the Seller uses Ray's Facilitator.
+   `accepts()` returns one USDC payment option per chain that both Ray and the Seller's facilitators support. The EVM options all pay the same Receiving address, and the `stellar:testnet` option pays the Unified Wallet's Stellar Receiving address. Both come from the Wallet ID alone. If the Seller passes CDP's facilitator and CDP only supports Base, the Seller is paid only on Base. To be paid on every chain, the Seller uses Ray's Facilitator.
 
 5. **Get paid.** A Buyer's x402 client picks its chain and signs an EIP-3009 payment. The facilitator settles it, and USDC lands at the Receiving address, even before anything is deployed there.
 6. **Withdraw to Stellar.** The Seller picks an amount for each chain and a Stellar recipient (by default the Owner). It then approves one Stellar transaction in its wallet. Ray's Stellar contract sends one Circle message per chain. On each chain, `RayFactory` receives the message and burns the USDC through CCTP to Stellar. Ray's Relayer carries each step and pays the gas.
