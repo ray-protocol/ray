@@ -12,6 +12,7 @@ import {
 import type { Address } from "viem";
 import { STELLAR_TESTNET } from "./chains.ts";
 import { contractId } from "./contract-id.ts";
+import type { StellarContractId } from "./contract-id.ts";
 import { RAY_ACCOUNT, RAY_FACTORY } from "./ray-factory.ts";
 
 export type WalletId = `ray_${string}`;
@@ -67,7 +68,7 @@ export function receivingAddress(walletId: string): Address {
   });
 }
 
-export function stellarReceivingAddress(walletId: string): string {
+export function stellarReceivingAddress(walletId: string): StellarContractId {
   const salt = bytesToHex(pad(decodeWalletId(walletId), { dir: "right", size: 32 })).slice(2);
   return contractId(
     { deployer: STELLAR_TESTNET.rayController, salt },

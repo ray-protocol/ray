@@ -6,3 +6,4 @@ export {
   walletId,
   type WalletId,
 } from "./lib/wallets.ts";
+export { isStellarContractId, type StellarContractId } from "./lib/contract-id.ts";

@@ -1,6 +1,11 @@
 import { Address, StrKey, hash, xdr } from "@stellar/stellar-base";
 import { Result, TaggedError } from "better-result";
 
+export type StellarContractId = `C${string}`;
+
+export const isStellarContractId = (value: string): value is StellarContractId =>
+  StrKey.isValidContract(value);
+
 export type ContractDeployment = { readonly deployer: string; readonly salt: string };
 
 export class ContractDeploymentError extends TaggedError("ContractDeploymentError")<{
@@ -15,7 +20,7 @@ const SALT = /^[0-9a-f]{64}$/;
 export function contractId(
   { deployer, salt }: ContractDeployment,
   networkPassphrase: string,
-): Result<string, ContractDeploymentError> {
+): Result<StellarContractId, ContractDeploymentError> {
   const failed = (cause: unknown) =>
     new ContractDeploymentError({
       deployer,
@@ -44,5 +49,5 @@ export function contractId(
         ),
       ),
     catch: failed,
-  });
+  }).andThen((id) => (isStellarContractId(id) ? Result.ok(id) : Result.err(failed(undefined))));
 }

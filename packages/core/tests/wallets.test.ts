@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
-import { receivingAddress, stellarReceivingAddress, walletId, WalletIdError } from "../wallets.ts";
+import {
+  isStellarContractId,
+  receivingAddress,
+  stellarReceivingAddress,
+  walletId,
+  WalletIdError,
+} from "../wallets.ts";
 import vectors from "../../../test-vectors.json" with { type: "json" };
 
 const SPIKE_OWNER = "GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP";
@@ -60,6 +66,17 @@ describe("receivingAddress", () => {
 
   it("throws the exported WalletIdError class", () => {
     expect(() => receivingAddress("ray_")).toThrow(WalletIdError);
+  });
+});
+
+describe("isStellarContractId", () => {
+  it.for([
+    [SPIKE_STELLAR_RECEIVING_ADDRESS, true],
+    [SPIKE_OWNER, false],
+    ["CD4T2BQ4TBMGOWHY5D6VHRJP2VOZ5ZYYBPHZPHIS4FY55IRZRYOT23OM", false],
+    [SPIKE_RECEIVING_ADDRESS, false],
+  ] as const)("says whether %s is a C… contract ID: %s", ([value, expected]) => {
+    expect(isStellarContractId(value)).toBe(expected);
   });
 });
 
