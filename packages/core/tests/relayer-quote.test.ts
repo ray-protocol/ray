@@ -110,3 +110,77 @@ describe("a quote", () => {
     expect(quote.isErr() && quote.error._tag).toBe("NothingToWithdrawError");
   });
 });
+
+const SPIKE_STELLAR_RECEIVING_ADDRESS = "CD4T2BQ4TBMGOWHY5D6VHRJP2VOZ5ZYYBPHZPHIS4FY55IRZRYOT23OL";
+
+const stellarLeg = (amount?: bigint) =>
+  quoteRequest({ legs: [{ chain: "stellar-testnet", amount }] });
+
+describe("a quote with a Stellar Leg", () => {
+  it("builds one RayController.withdraw with the Stellar Leg's exact amount and no EVM Leg", async () => {
+    const { relayer } = relayerWorld();
+
+    const quote = (await relayer.quote(stellarLeg(25_000_000n))).unwrap();
+
+    expect(JSON.parse(quote.transaction)).toMatchObject({
+      contract: "RayController",
+      owner: OWNER,
+      index: 0,
+      recipient: OWNER,
+      stellarAmount: "25000000",
+      legs: [],
+      expiresAt: (START + 300_000) / 1000,
+    });
+    expect(quote.stellarLeg).toEqual({
+      chain: "stellar-testnet",
+      name: "Stellar testnet",
+      amount: "25000000",
+      balance: "30000000",
+    });
+    expect(quote.legs).toEqual([]);
+    expect(quote.stellarReceivingAddress).toBe(SPIKE_STELLAR_RECEIVING_ADDRESS);
+  });
+
+  it("takes the Stellar Receiving address's whole balance when the Leg names no amount", async () => {
+    const { relayer } = relayerWorld();
+
+    const quote = (await relayer.quote(stellarLeg())).unwrap();
+
+    expect(quote.stellarLeg?.amount).toBe("30000000");
+  });
+
+  it("quotes an amount above the balance, which fails on its own on Stellar", async () => {
+    const { relayer } = relayerWorld();
+
+    const quote = (await relayer.quote(stellarLeg(40_000_000n))).unwrap();
+
+    expect(quote.stellarLeg).toMatchObject({ amount: "40000000", balance: "30000000" });
+  });
+
+  it("refuses a Stellar Leg under 1 USDC, which RayController would refuse", async () => {
+    const { relayer } = relayerWorld();
+
+    const quote = await relayer.quote(stellarLeg(9_999_999n));
+
+    expect(quote.isErr() && quote.error).toMatchObject({
+      _tag: "LegAmountError",
+      chain: "stellar-testnet",
+      amount: 9_999_999n,
+    });
+  });
+
+  it("refuses Stellar and an EVM chain in one Withdrawal", async () => {
+    const { relayer } = relayerWorld();
+
+    const quote = await relayer.quote(
+      quoteRequest({
+        legs: [
+          { chain: "stellar-testnet", amount: 25_000_000n },
+          { chain: "base-sepolia", amount: 25_000_000n },
+        ],
+      }),
+    );
+
+    expect(quote.isErr() && quote.error._tag).toBe("MixedWithdrawalError");
+  });
+});

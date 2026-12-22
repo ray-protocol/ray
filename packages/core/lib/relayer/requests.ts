@@ -1,5 +1,6 @@
 import { Result, TaggedError } from "better-result";
-import { EVM_TESTNETS, isEvmChainName } from "../chains.ts";
+import { RAY_CHAINS, isRayChainName } from "../chains.ts";
+import { usdcDecimalsOn } from "../usdc.ts";
 import type { LegRequest } from "../withdrawals/plan.ts";
 import type { WithdrawalRequest } from "../withdrawals/withdrawals.ts";
 
@@ -9,20 +10,18 @@ const bad = (message: string) => Result.err(new BadRequestError({ message }));
 
 const SUBUNITS = /^\d+$/;
 
+const CHAIN_NAMES = RAY_CHAINS.testnet.map((chain) => chain.slug).join(", ");
+
 const isObject = (value: unknown): value is object =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 function parseLeg(leg: unknown): Result<LegRequest, BadRequestError> {
   if (!isObject(leg) || !("chain" in leg) || typeof leg.chain !== "string") {
-    return bad(
-      `A Leg names one of Ray's chains: ${EVM_TESTNETS.map((chain) => chain.slug).join(", ")}.`,
-    );
+    return bad(`A Leg names one of Ray's chains: ${CHAIN_NAMES}.`);
   }
   const { chain } = leg;
-  if (!isEvmChainName(chain)) {
-    return bad(
-      `${chain} isn't a Ray chain. The chains are ${EVM_TESTNETS.map((known) => known.slug).join(", ")}.`,
-    );
+  if (!isRayChainName(chain)) {
+    return bad(`${chain} isn't a Ray chain. The chains are ${CHAIN_NAMES}.`);
   }
   const amount = "amount" in leg ? leg.amount : undefined;
   if (amount === undefined) {
@@ -30,7 +29,9 @@ function parseLeg(leg: unknown): Result<LegRequest, BadRequestError> {
   }
   return typeof amount === "string" && SUBUNITS.test(amount)
     ? Result.ok({ chain, amount: BigInt(amount) })
-    : bad(`The amount of the Leg on ${chain} is a whole number of USDC subunits, as text.`);
+    : bad(
+        `The amount of the Leg on ${chain} is a whole number of USDC subunits (${usdcDecimalsOn(chain)} decimals), as text.`,
+      );
 }
 
 function parseLegs(legs: unknown): Result<ReadonlyArray<LegRequest>, BadRequestError> {

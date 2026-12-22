@@ -10,13 +10,15 @@ import {
   WithdrawalSimulationError,
 } from "@rayprotocol/core/withdrawals";
 import type {
+  ContractEvent,
   InspectedWithdrawal,
-  Landed,
+  SentTransaction,
   StellarClient,
   StellarLeg,
   TransactionSigner,
   WithdrawCall,
   StellarRpcError,
+  WithdrawContract,
 } from "@rayprotocol/core/withdrawals";
 import type { FeeBumpTransaction, Transaction } from "@stellar/stellar-sdk";
 import {
@@ -71,24 +73,49 @@ const POLL_ATTEMPTS = 60;
 const RESEND_ATTEMPTS = 5;
 const RESEND_AFTER_MS = 2000;
 
+const CONTRACT_ID: Readonly<Record<WithdrawContract, string>> = {
+  RayRouter: STELLAR_TESTNET.rayRouter,
+  RayController: STELLAR_TESTNET.rayController,
+};
+
+function withdrawArgs({
+  contract,
+  owner,
+  index,
+  recipient,
+  stellarAmount,
+  legs,
+}: WithdrawCall): ReadonlyArray<xdr.ScVal> {
+  return [
+    Address.fromString(owner).toScVal(),
+    nativeToScVal(index, { type: "u32" }),
+    nativeToScVal(recipient, { type: "string" }),
+    ...(contract === "RayController" ? [nativeToScVal(stellarAmount, { type: "i128" })] : []),
+    xdr.ScVal.scvVec(legs.map(legScVal)),
+  ];
+}
+
 export function withdrawOperation(
   withdrawal: WithdrawCall,
 ): Result<xdr.Operation, WithdrawalArgumentError> {
-  const { owner, index, recipient, legs } = withdrawal;
+  const { contract, owner, index, stellarAmount } = withdrawal;
+  if (contract === "RayRouter" && stellarAmount !== 0n) {
+    return Result.err(
+      new WithdrawalArgumentError({
+        owner,
+        index,
+        message: `RayRouter.withdraw has no Stellar Leg, so the Withdrawal for ${owner} #${index} can't move ${stellarAmount} on Stellar through it`,
+        cause: undefined,
+      }),
+    );
+  }
   return Result.try({
-    try: () =>
-      new Contract(STELLAR_TESTNET.rayRouter).call(
-        "withdraw",
-        Address.fromString(owner).toScVal(),
-        nativeToScVal(index, { type: "u32" }),
-        nativeToScVal(recipient, { type: "string" }),
-        xdr.ScVal.scvVec(legs.map(legScVal)),
-      ),
+    try: () => new Contract(CONTRACT_ID[contract]).call("withdraw", ...withdrawArgs(withdrawal)),
     catch: (cause) =>
       new WithdrawalArgumentError({
         owner,
         index,
-        message: `The Withdrawal for ${owner} #${index} can't be encoded for RayRouter: ${String(cause)}`,
+        message: `The Withdrawal for ${owner} #${index} can't be encoded for ${contract}: ${cause instanceof Error ? cause.message : String(cause)}`,
         cause,
       }),
   });
@@ -152,6 +179,13 @@ function parseSigned(
   );
 }
 
+const contractOf = (id: string): WithdrawContract | undefined =>
+  id === STELLAR_TESTNET.rayRouter
+    ? "RayRouter"
+    : id === STELLAR_TESTNET.rayController
+      ? "RayController"
+      : undefined;
+
 function withdrawArguments(transaction: Transaction): Result<WithdrawCall, NotAWithdrawalError> {
   const [operation, ...others] = transaction.operations;
   if (operation === undefined || others.length > 0) {
@@ -161,46 +195,44 @@ function withdrawArguments(transaction: Transaction): Result<WithdrawCall, NotAW
     return refused("its operation isn't a contract call from the Owner");
   }
   const { func } = operation;
-  if (
-    func.type !== "hostFunctionTypeInvokeContract" ||
-    Address.fromScAddress(func.value.contractAddress).toString() !== STELLAR_TESTNET.rayRouter ||
-    func.value.functionName.toString() !== "withdraw"
-  ) {
-    return refused("this one doesn't call RayRouter.withdraw");
+  if (func.type !== "hostFunctionTypeInvokeContract") {
+    return refused("this one isn't a contract call");
   }
-  return withdrawCallFrom(func.value.args);
+  const contract = contractOf(Address.fromScAddress(func.value.contractAddress).toString());
+  if (contract === undefined || func.value.functionName.toString() !== "withdraw") {
+    return refused("this one doesn't call RayRouter.withdraw or RayController.withdraw");
+  }
+  return withdrawCallFrom(contract, func.value.args);
 }
 
 function withdrawCallFrom(
+  contract: WithdrawContract,
   args: ReadonlyArray<xdr.ScVal>,
 ): Result<WithdrawCall, NotAWithdrawalError> {
-  const [ownerArg, indexArg, recipientArg, legsArg, ...extra] = args;
-  if (
-    ownerArg === undefined ||
-    indexArg === undefined ||
-    recipientArg === undefined ||
-    legsArg === undefined ||
-    extra.length > 0
-  ) {
-    return refused("it doesn't have the four arguments RayRouter.withdraw takes");
+  const count = contract === "RayController" ? 5 : 4;
+  if (args.length !== count) {
+    return refused(`it doesn't have the ${count} arguments ${contract}.withdraw takes`);
   }
-  const owner: unknown = scValToNative(ownerArg);
-  const index: unknown = scValToNative(indexArg);
-  const recipient: unknown = scValToNative(recipientArg);
-  const legs: unknown = scValToNative(legsArg);
+  const values: ReadonlyArray<unknown> = args.map(scValToNative);
+  const [owner, index, recipient] = values;
+  const stellarAmount = contract === "RayController" ? values[3] : 0n;
+  const legs = values.at(-1);
   if (
     typeof owner !== "string" ||
     typeof index !== "number" ||
     typeof recipient !== "string" ||
+    typeof stellarAmount !== "bigint" ||
     !Array.isArray(legs) ||
     !legs.every(isLeg)
   ) {
-    return refused("its arguments aren't the ones RayRouter.withdraw takes");
+    return refused(`its arguments aren't the ones ${contract}.withdraw takes`);
   }
   return Result.ok({
+    contract,
     owner,
     index,
     recipient,
+    stellarAmount,
     legs: legs.map(({ amount, domain, max_fee: maxFee }) => ({ domain, amount, maxFee })),
   });
 }
@@ -252,7 +284,7 @@ async function simulateWithdrawal(
           ? Result.err(
               new WithdrawalSimulationError({
                 owner: transaction.source,
-                message: `RayRouter would refuse this withdrawal: ${simulated.error}`,
+                message: `Ray's contracts would refuse this withdrawal: ${simulated.error}`,
               }),
             )
           : Result.ok(undefined),
@@ -324,10 +356,19 @@ export function feeBump(
   });
 }
 
+function contractEventOf(event: xdr.ContractEvent): ReadonlyArray<ContractEvent> {
+  if (event.contractId === null) {
+    return [];
+  }
+  const data: unknown = scValToNative(event.body.v0.data);
+  const topics: ReadonlyArray<unknown> = event.body.v0.topics.map(scValToNative);
+  return [{ contract: StrKey.encodeContract(Buffer.from(event.contractId.value)), topics, data }];
+}
+
 function findTransaction(
   server: StellarRpc,
   hash: string,
-): Promise<Result<Landed | undefined, StellarRpcError | StellarTransactionError>> {
+): Promise<Result<SentTransaction | undefined, StellarRpcError | StellarTransactionError>> {
   return Result.gen(async function* () {
     const found = yield* Result.await(call("getTransaction", () => server.getTransaction(hash)));
     if (found.status === rpc.Api.GetTransactionStatus.NOT_FOUND) {
@@ -336,7 +377,11 @@ function findTransaction(
     if (found.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
       return Result.err(failedOnChain(hash, found.status));
     }
-    return Result.ok({ hash, ledger: found.ledger });
+    return Result.ok({
+      hash,
+      ledger: found.ledger,
+      events: found.events.contractEventsXdr.flat().flatMap(contractEventOf),
+    });
   });
 }
 
@@ -344,7 +389,7 @@ function submit(
   server: StellarRpc,
   sleep: (ms: number) => Promise<void>,
   transaction: Transaction | FeeBumpTransaction,
-): Promise<Result<Landed, StellarRpcError | StellarTransactionError>> {
+): Promise<Result<SentTransaction, StellarRpcError | StellarTransactionError>> {
   return Result.gen(async function* () {
     let sent = yield* Result.await(
       call("sendTransaction", () => server.sendTransaction(transaction)),
@@ -370,7 +415,11 @@ function submit(
     if (confirmed.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
       return Result.err(failedOnChain(sent.hash, confirmed.status));
     }
-    return Result.ok({ hash: sent.hash, ledger: confirmed.ledger });
+    return Result.ok({
+      hash: sent.hash,
+      ledger: confirmed.ledger,
+      events: confirmed.events.contractEventsXdr.flat().flatMap(contractEventOf),
+    });
   });
 }
 
@@ -379,7 +428,7 @@ function mintAndForward(
   sleep: (ms: number) => Promise<void>,
   feeSource: Keypair,
   burn: AttestedMessage,
-): Promise<Result<Landed, StellarRpcError | StellarTransactionError>> {
+): Promise<Result<SentTransaction, StellarRpcError | StellarTransactionError>> {
   return Result.gen(async function* () {
     const prepared = yield* Result.await(
       prepare(

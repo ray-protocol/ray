@@ -27,6 +27,7 @@ const withdrawal: WithdrawalView = {
   index: 0,
   walletId: "ray_rdh2aj4khsfpktd6epzdntgfszuklo5a",
   receivingAddress: "0xe807138d58d3fdD0fF9Fab6bcf0751bB291878FB",
+  stellarReceivingAddress: "CD4T2BQ4TBMGOWHY5D6VHRJP2VOZ5ZYYBPHZPHIS4FY55IRZRYOT23OL",
   recipient: "GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP",
   createdAt: 0,
   status: "Partly done",
@@ -55,6 +56,7 @@ const withdrawal: WithdrawalView = {
       failure: "Nothing moved.",
     },
   ],
+  stellarLeg: undefined,
   note: undefined,
 };
 

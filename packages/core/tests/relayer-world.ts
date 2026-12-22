@@ -1,5 +1,5 @@
 import { Result, panic } from "better-result";
-import { evmTestnet } from "../chains.ts";
+import { STELLAR_TESTNET, evmTestnet } from "../chains.ts";
 import type { EvmChainName } from "../chains.ts";
 import { createRelayerService } from "../relayer.ts";
 import {
@@ -18,7 +18,9 @@ import type {
   LegOutcome,
   StellarClient,
   WithdrawCall,
+  WithdrawContract,
 } from "../withdrawals.ts";
+import { stellarReceivingAddress, walletId } from "../wallets.ts";
 import { attestedIn } from "./attested.ts";
 import { testDatabase } from "./database.ts";
 
@@ -30,6 +32,8 @@ const RELAYER = "0x0000000000000000000000000000000000000009";
 
 type Wire = {
   readonly nonce: number;
+  readonly contract: WithdrawContract;
+  readonly stellarAmount: string;
   readonly owner: string;
   readonly index: number;
   readonly recipient: string;
@@ -42,8 +46,12 @@ type Wire = {
   readonly signed: boolean;
 };
 
+export type StellarLegResult = "sent" | "aboveBalance" | "noEvent";
+
 export type Script = {
   balances: Record<EvmChainName, bigint>;
+  stellarBalance: bigint;
+  stellarLeg: StellarLegResult;
   trustline: bigint | undefined;
   deliveryFailures: Record<EvmChainName, number>;
   outcomes: Partial<Record<EvmChainName, LegOutcome>>;
@@ -69,11 +77,17 @@ const wire = (xdr: string): Wire => {
 const ownerSigns = (unsignedXdr: string, changes: Partial<Wire> = {}): string =>
   JSON.stringify({ ...wire(unsignedXdr), signed: true, ...changes });
 
+const stellarReceivingAddresses: ReadonlySet<string> = new Set(
+  [0, 1, 2].map((index) => stellarReceivingAddress(walletId(OWNER, index))),
+);
+
 export function relayerWorld() {
   let clock = START;
   let quotes = 0;
   const script: Script = {
     balances: { "base-sepolia": 49_000_000n, "arbitrum-sepolia": 0n, "arc-testnet": 0n },
+    stellarBalance: 30_000_000n,
+    stellarLeg: "sent",
     trustline: 0n,
     deliveryFailures: { "base-sepolia": 0, "arbitrum-sepolia": 0, "arc-testnet": 0 },
     deliveryReverts: { "base-sepolia": 0, "arbitrum-sepolia": 0, "arc-testnet": 0 },
@@ -135,12 +149,48 @@ export function relayerWorld() {
     },
   });
 
+  const eventsOf = (bumpedXdr: string) => {
+    const signed = wire(bumpedXdr.replace("+bumped", ""));
+    const amount = BigInt(signed.stellarAmount);
+    if (signed.contract !== "RayController" || script.stellarLeg === "noEvent") {
+      return [];
+    }
+    const topics = (name: string) => [name, signed.owner, signed.index];
+    return script.stellarLeg === "sent"
+      ? [
+          {
+            contract: STELLAR_TESTNET.usdc,
+            topics: ["transfer", "C…", signed.recipient, "USDC:GBBD…"],
+            data: amount,
+          },
+          {
+            contract: STELLAR_TESTNET.rayController,
+            topics: topics("stellar_leg_sent"),
+            data: { amount, recipient: signed.recipient },
+          },
+        ]
+      : [
+          {
+            contract: STELLAR_TESTNET.rayController,
+            topics: topics("stellar_leg_failed"),
+            data: {
+              amount,
+              balance: script.stellarBalance,
+              reason: ["AboveBalance"],
+              recipient: signed.recipient,
+            },
+          },
+        ];
+  };
+
   const stellar: StellarClient = {
     feeSource: "GFEE",
     buildWithdrawal: (call: WithdrawCall, expiresAt) => {
       quotes += 1;
       const unsigned: Wire = {
         nonce: quotes,
+        contract: call.contract,
+        stellarAmount: call.stellarAmount.toString(),
         owner: call.owner,
         index: call.index,
         recipient: call.recipient,
@@ -162,6 +212,8 @@ export function relayerWorld() {
       return parsed.andThen((signed) =>
         signed.signed
           ? Result.ok({
+              contract: signed.contract,
+              stellarAmount: BigInt(signed.stellarAmount),
               owner: signed.owner,
               index: signed.index,
               recipient: signed.recipient,
@@ -226,7 +278,7 @@ export function relayerWorld() {
           ),
         );
       }
-      return Promise.resolve(Result.ok({ hash, ledger: 7 }));
+      return Promise.resolve(Result.ok({ hash, ledger: 7, events: eventsOf(bumpedXdr) }));
     },
     mintAndForward: () => {
       sent.push({ what: "mint_and_forward" });
@@ -245,7 +297,12 @@ export function relayerWorld() {
       return Promise.resolve(Result.ok({ hash: "mint-hash", ledger: 8 }));
     },
     xlmBalance: () => Promise.resolve(Result.ok(100n)),
-    usdcBalance: () => Promise.resolve(Result.ok(script.trustline)),
+    usdcBalance: (address) =>
+      Promise.resolve(
+        Result.ok(
+          stellarReceivingAddresses.has(address) ? script.stellarBalance : script.trustline,
+        ),
+      ),
   };
 
   const legMessages = attestedIn("threeLegs");

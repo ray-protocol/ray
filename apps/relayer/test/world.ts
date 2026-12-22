@@ -1,9 +1,15 @@
 import { Result } from "better-result";
-import { evmTestnet } from "@rayprotocol/core/chains";
+import { STELLAR_TESTNET, evmTestnet } from "@rayprotocol/core/chains";
 import type { EvmChainName } from "@rayprotocol/core/chains";
 import { createIris } from "@rayprotocol/circle/iris";
 import { EvmRpcError } from "@rayprotocol/core/withdrawals";
-import type { EvmChainClient, LegOutcome, StellarClient } from "@rayprotocol/core/withdrawals";
+import { stellarReceivingAddress, walletId } from "@rayprotocol/core/wallets";
+import type {
+  ContractEvent,
+  EvmChainClient,
+  LegOutcome,
+  StellarClient,
+} from "@rayprotocol/core/withdrawals";
 import {
   feeBump,
   inspectWithdrawal,
@@ -24,6 +30,7 @@ const DELIVERY = `0x${"de".repeat(32)}` as const;
 
 export type Script = {
   balances: Record<EvmChainName, bigint>;
+  stellarBalance: bigint;
   failedDeliveries: Record<EvmChainName, number>;
   outcomes: Partial<Record<EvmChainName, LegOutcome>>;
 };
@@ -46,6 +53,7 @@ export function testWorld() {
   let clock = START;
   const script: Script = {
     balances: { "base-sepolia": 49_000_000n, "arbitrum-sepolia": 0n, "arc-testnet": 0n },
+    stellarBalance: 30_000_000n,
     failedDeliveries: { "base-sepolia": 0, "arbitrum-sepolia": 0, "arc-testnet": 0 },
     outcomes: {},
   };
@@ -87,6 +95,38 @@ export function testWorld() {
       ),
   });
 
+  const stellarReceiving: ReadonlySet<string> = new Set(
+    [0, 1, 2].map((index) => stellarReceivingAddress(walletId(owner, index))),
+  );
+
+  const eventsOf = (innerXdr: string): ReadonlyArray<ContractEvent> => {
+    const call = inspectWithdrawal(innerXdr).unwrap();
+    if (call.contract !== "RayController") {
+      return [];
+    }
+    const topics = [call.owner, call.index];
+    return call.stellarAmount > script.stellarBalance
+      ? [
+          {
+            contract: STELLAR_TESTNET.rayController,
+            topics: ["stellar_leg_failed", ...topics],
+            data: {
+              amount: call.stellarAmount,
+              balance: script.stellarBalance,
+              reason: ["AboveBalance"],
+              recipient: call.recipient,
+            },
+          },
+        ]
+      : [
+          {
+            contract: STELLAR_TESTNET.rayController,
+            topics: ["stellar_leg_sent", ...topics],
+            data: { amount: call.stellarAmount, recipient: call.recipient },
+          },
+        ];
+  };
+
   const stellar: StellarClient = {
     feeSource: FEE_ACCOUNT.publicKey(),
     buildWithdrawal: (call, expiresAt) => {
@@ -111,11 +151,13 @@ export function testWorld() {
     submit: (bumpedXdr) => {
       submitted.push(bumpedXdr);
       const bumped = TransactionBuilder.fromXDR(bumpedXdr, NETWORK);
-      return Promise.resolve(Result.ok({ hash: hex(bumped.hash()), ledger: 7 }));
+      const events = "innerTransaction" in bumped ? eventsOf(bumped.innerTransaction.toXDR()) : [];
+      return Promise.resolve(Result.ok({ hash: hex(bumped.hash()), ledger: 7, events }));
     },
     mintAndForward: () => Promise.resolve(Result.ok({ hash: "mint-hash", ledger: 8 })),
     xlmBalance: () => Promise.resolve(Result.ok(100n)),
-    usdcBalance: () => Promise.resolve(Result.ok(0n)),
+    usdcBalance: (address) =>
+      Promise.resolve(Result.ok(stellarReceiving.has(address) ? script.stellarBalance : 0n)),
   };
 
   const ports = (): Ports => ({
@@ -161,8 +203,10 @@ export function testWorld() {
       env,
     );
 
-  const quoted = async (index = 0): Promise<string> => {
-    const body = await (await post("/quotes", { owner, index })).json<{ transaction: string }>();
+  const quoted = async (index = 0, legs?: ReadonlyArray<unknown>): Promise<string> => {
+    const body = await (
+      await post("/quotes", { owner, index, legs })
+    ).json<{ transaction: string }>();
     return signTransaction(body.transaction, ownerKey).unwrap();
   };
 

@@ -29,6 +29,7 @@ const REFUSED: ReadonlySet<string> = new Set([
   "InvalidRecipientError",
   "NothingToWithdrawError",
   "LegAmountError",
+  "MixedWithdrawalError",
   "NoRayFactoryError",
   "NotAWithdrawalError",
   "TransactionXdrError",

@@ -1,4 +1,4 @@
-import { EVM_TESTNETS, evmTestnet, isEvmChainName } from "@rayprotocol/core/chains";
+import { RAY_CHAINS, isRayChainName, rayChain } from "@rayprotocol/core/chains";
 import type { LegRequest } from "@rayprotocol/core/withdrawals";
 import { Result, TaggedError } from "better-result";
 
@@ -22,7 +22,7 @@ export function parseLegArgs(
       : Result.err(
           new LegArgumentError({
             arg: args[repeated] ?? "",
-            message: `--leg ${args[repeated] ?? ""} names ${evmTestnet(request.chain).name} a second time, and a Withdrawal has one Leg per chain`,
+            message: `--leg ${args[repeated] ?? ""} names ${rayChain(request.chain).name} a second time, and a Withdrawal has one Leg per chain`,
           }),
         );
   });
@@ -30,11 +30,11 @@ export function parseLegArgs(
 
 function parseLegArg(arg: string): Result<LegRequest, LegArgumentError> {
   const [, name = "", amount] = LEG_ARG.exec(arg) ?? [];
-  if (!isEvmChainName(name)) {
+  if (!isRayChainName(name)) {
     return Result.err(
       new LegArgumentError({
         arg,
-        message: `--leg ${arg} isn't a Ray chain with an optional amount in USDC subunits, such as arc-testnet=5000000. The chains are ${EVM_TESTNETS.map((chain) => chain.slug).join(", ")}`,
+        message: `--leg ${arg} isn't a Ray chain with an optional amount in USDC subunits, such as arc-testnet=5000000. The chains are ${RAY_CHAINS.testnet.map((chain) => chain.slug).join(", ")}`,
       }),
     );
   }

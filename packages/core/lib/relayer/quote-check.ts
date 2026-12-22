@@ -20,7 +20,22 @@ type Call = {
   readonly owner: string;
   readonly index: number;
   readonly recipient: string;
+  readonly stellarAmount: bigint;
   readonly legs: ReadonlyArray<{ domain: number; amount: bigint; max_fee: bigint }>;
+};
+
+type Withdraw = { readonly contract: string; readonly name: string; readonly arguments: number };
+
+const RAY_ROUTER_WITHDRAW: Withdraw = {
+  contract: STELLAR_TESTNET.rayRouter,
+  name: "RayRouter.withdraw",
+  arguments: 4,
+};
+
+const RAY_CONTROLLER_WITHDRAW: Withdraw = {
+  contract: STELLAR_TESTNET.rayController,
+  name: "RayController.withdraw",
+  arguments: 5,
 };
 
 const mismatch = (reason: string) => Result.err(new QuoteMismatchError({ reason }));
@@ -47,7 +62,7 @@ function parse(transactionXdr: string): Result<Transaction, QuoteMismatchError> 
   );
 }
 
-function callOf(transaction: Transaction): Result<Call, QuoteMismatchError> {
+function callOf(transaction: Transaction, expected: Withdraw): Result<Call, QuoteMismatchError> {
   const [operation, ...others] = transaction.operations;
   if (operation?.type !== "invokeHostFunction" || others.length > 0) {
     return mismatch("isn't one contract call");
@@ -57,36 +72,33 @@ function callOf(transaction: Transaction): Result<Call, QuoteMismatchError> {
   }
   const invoked = operation.func.invokeContract();
   if (
-    Address.fromScAddress(invoked.contractAddress()).toString() !== STELLAR_TESTNET.rayRouter ||
+    Address.fromScAddress(invoked.contractAddress()).toString() !== expected.contract ||
     invoked.functionName().toString() !== "withdraw"
   ) {
-    return mismatch("doesn't call RayRouter.withdraw");
+    return mismatch(`doesn't call ${expected.name}`);
   }
-  const [ownerArg, indexArg, recipientArg, legsArg] = invoked.args();
-  if (
-    ownerArg === undefined ||
-    indexArg === undefined ||
-    recipientArg === undefined ||
-    legsArg === undefined
-  ) {
-    return mismatch("lacks an argument of RayRouter.withdraw");
+  const args = invoked.args();
+  if (args.length !== expected.arguments) {
+    return mismatch(`doesn't have the arguments of ${expected.name}`);
   }
-  const owner: unknown = scValToNative(ownerArg);
-  const index: unknown = scValToNative(indexArg);
-  const recipient: unknown = scValToNative(recipientArg);
-  const legs: unknown = scValToNative(legsArg);
+  const values: ReadonlyArray<unknown> = args.map(scValToNative);
+  const [owner, index, recipient] = values;
+  const stellarAmount = expected.arguments === 5 ? values[3] : 0n;
+  const legs = values.at(-1);
   return typeof owner === "string" &&
     typeof index === "number" &&
     typeof recipient === "string" &&
+    typeof stellarAmount === "bigint" &&
     Array.isArray(legs) &&
     legs.every(isLeg)
-    ? Result.ok({ owner, index, recipient, legs })
-    : mismatch("has arguments that RayRouter.withdraw doesn't take");
+    ? Result.ok({ owner, index, recipient, stellarAmount, legs })
+    : mismatch(`has arguments that ${expected.name} doesn't take`);
 }
 
 export function checkQuote(quote: Readonly<QuoteView>): Result<QuoteView, QuoteMismatchError> {
+  const expected = quote.stellarLeg === undefined ? RAY_ROUTER_WITHDRAW : RAY_CONTROLLER_WITHDRAW;
   return parse(quote.transaction)
-    .andThen((transaction) => callOf(transaction).map((call) => ({ transaction, call })))
+    .andThen((transaction) => callOf(transaction, expected).map((call) => ({ transaction, call })))
     .andThen(({ transaction, call }) => {
       const sameLegs =
         call.legs.length === quote.legs.length &&
@@ -107,6 +119,9 @@ export function checkQuote(quote: Readonly<QuoteView>): Result<QuoteView, QuoteM
       }
       if (call.recipient !== quote.recipient) {
         return mismatch("sends to another recipient");
+      }
+      if (call.stellarAmount.toString() !== (quote.stellarLeg?.amount ?? "0")) {
+        return mismatch("moves another amount on Stellar than the quote shows");
       }
       if (!sameLegs) {
         return mismatch("moves other amounts or fees than the quote shows");

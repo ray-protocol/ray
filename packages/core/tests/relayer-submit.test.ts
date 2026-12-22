@@ -138,3 +138,90 @@ describe("the limit of 10 Withdrawals per Unified Wallet per day", () => {
     expect((await world.relayer.submit(signed)).isOk()).toBe(true);
   });
 });
+
+const STELLAR_LEG = [{ chain: "stellar-testnet", amount: 25_000_000n }] as const;
+
+describe("submitting a signed quote with a Stellar Leg", () => {
+  it("accepts one RayController.withdraw with no EVM Leg, fee-bumps it, and starts it In progress", async () => {
+    const { relayer, quotedAndSigned } = relayerWorld();
+
+    const view = (
+      await relayer.submit(await quotedAndSigned(quoteRequest({ legs: STELLAR_LEG })))
+    ).unwrap();
+
+    expect(view).toMatchObject({
+      id: "bumped-1",
+      status: "In progress",
+      legs: [],
+      stellarLeg: { chain: "stellar-testnet", amount: "25000000", status: "Sending" },
+    });
+  });
+
+  it("refuses a RayController.withdraw with an EVM Leg, and saves nothing", async () => {
+    const { relayer, quotedAndSigned, sent } = relayerWorld();
+    const signed = await quotedAndSigned(quoteRequest({ legs: STELLAR_LEG }), {
+      legs: [{ domain: 6, amount: "1000000", maxFee: "156" }],
+    });
+
+    const submitted = await relayer.submit(signed);
+
+    expect(submitted.isErr() && submitted.error._tag).toBe("NotAWithdrawalError");
+    expect((await relayer.history(OWNER, 0)).unwrap()).toEqual([]);
+    expect(sent()).toEqual([]);
+  });
+
+  it("refuses a RayController.withdraw that moves nothing on Stellar", async () => {
+    const { relayer, quotedAndSigned } = relayerWorld();
+    const signed = await quotedAndSigned(quoteRequest({ legs: STELLAR_LEG }), {
+      stellarAmount: "0",
+    });
+
+    const submitted = await relayer.submit(signed);
+
+    expect(submitted.isErr() && submitted.error._tag).toBe("NotAWithdrawalError");
+  });
+
+  it("refuses a quote older than 5 minutes", async () => {
+    const { relayer, quotedAndSigned, advanceClock } = relayerWorld();
+    const signed = await quotedAndSigned(quoteRequest({ legs: STELLAR_LEG }));
+
+    advanceClock(5 * MINUTE + 1000);
+    const submitted = await relayer.submit(signed);
+
+    expect(submitted.isErr() && submitted.error._tag).toBe("QuoteLapsedError");
+  });
+
+  it("refuses a transaction that stays valid for longer than a quote does", async () => {
+    const { relayer, quotedAndSigned } = relayerWorld();
+    const signed = await quotedAndSigned(quoteRequest({ legs: STELLAR_LEG }), {
+      expiresAt: (START + 60 * MINUTE) / 1000,
+    });
+
+    const submitted = await relayer.submit(signed);
+
+    expect(submitted.isErr() && submitted.error._tag).toBe("QuoteTooLongError");
+  });
+
+  it("refuses a transaction that RayController would refuse, before Ray pays for it", async () => {
+    const { relayer, quotedAndSigned, script, sent } = relayerWorld();
+    const signed = await quotedAndSigned(quoteRequest({ legs: STELLAR_LEG }));
+    script.simulationFailure = true;
+
+    const submitted = await relayer.submit(signed);
+
+    expect(submitted.isErr() && submitted.error._tag).toBe("WithdrawalSimulationError");
+    expect(sent()).toEqual([]);
+  });
+
+  it("counts toward the limit of 10 Withdrawals per Unified Wallet per day", async () => {
+    const world = relayerWorld();
+    const lateSigned = await world.quotedAndSigned(quoteRequest({ legs: STELLAR_LEG }));
+    await world.submitMany(10);
+
+    const quote = await world.relayer.quote(quoteRequest({ legs: STELLAR_LEG }));
+    const submitted = await world.relayer.submit(lateSigned);
+
+    expect(quote.isErr() && quote.error._tag).toBe("DailyLimitError");
+    expect(submitted.isErr() && submitted.error._tag).toBe("DailyLimitError");
+  });
+});

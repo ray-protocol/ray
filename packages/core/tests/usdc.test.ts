@@ -12,18 +12,29 @@ describe("parseUsdc", () => {
     ["007.50", 7_500_000n],
     [" 12.34 ", 12_340_000n],
   ])("reads %j as %s USDC subunits", (text, units) => {
-    expect(parseUsdc(text)).toBe(units);
+    expect(parseUsdc(text, 6)).toBe(units);
   });
 
   it.each(["", "  ", "-1", "1.0000001", "1,5", "1e6", ".5", "5.", "abc", "1 000", "0x10"])(
     "refuses %j, because it isn't an exact amount of USDC",
     (text) => {
-      expect(parseUsdc(text)).toBeUndefined();
+      expect(parseUsdc(text, 6)).toBeUndefined();
     },
   );
 
   it("is the inverse of usdcDecimal", () => {
-    expect(parseUsdc(usdcDecimal(usdcOn("base-sepolia", "49123456")))).toBe(49_123_456n);
+    expect(parseUsdc(usdcDecimal(usdcOn("base-sepolia", "49123456")), 6)).toBe(49_123_456n);
+  });
+
+  it.each([
+    ["25", 250_000_000n],
+    ["1.0000001", 10_000_001n],
+  ])("reads %s as %s Stellar USDC units, with 7 decimals", (text, units) => {
+    expect(parseUsdc(text, 7)).toBe(units);
+  });
+
+  it("refuses an 8th decimal on Stellar", () => {
+    expect(parseUsdc("1.00000001", 7)).toBeUndefined();
   });
 });
 
@@ -41,6 +52,10 @@ describe("usdcTrimmed", () => {
 
   it("trims a Stellar amount with 7 places", () => {
     expect(usdcTrimmed(usdcOn("stellar-testnet", "10000001"))).toBe("1.0000001");
+  });
+
+  it("trims Stellar's 7-decimal units", () => {
+    expect(usdcTrimmed(usdcOn("stellar-testnet", "30000001"))).toBe("3.0000001");
   });
 });
 

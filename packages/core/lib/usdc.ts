@@ -3,8 +3,6 @@ import type { RayChainName } from "./chains.ts";
 
 const USDC_DECIMALS = 6;
 
-const UNIT = 10n ** BigInt(USDC_DECIMALS);
-
 export type UsdcAmount = { readonly units: string; readonly decimals: number };
 
 export function usdcDecimalsOn(chain: RayChainName): number {
@@ -30,13 +28,13 @@ export function sumUsdc(amounts: ReadonlyArray<UsdcAmount>): UsdcAmount {
   return { units: units.toString(), decimals };
 }
 
-const AMOUNT = /^(\d+)(?:\.(\d{1,6}))?$/;
+const AMOUNT = /^(\d+)(?:\.(\d+))?$/;
 
-export function parseUsdc(text: string): bigint | undefined {
+export function parseUsdc(text: string, decimals: number): bigint | undefined {
   const [, whole, fraction = ""] = AMOUNT.exec(text.trim()) ?? [];
-  return whole === undefined
+  return whole === undefined || fraction.length > decimals
     ? undefined
-    : BigInt(whole) * UNIT + BigInt(fraction.padEnd(USDC_DECIMALS, "0"));
+    : BigInt(whole) * 10n ** BigInt(decimals) + BigInt(fraction.padEnd(decimals, "0"));
 }
 
 export function usdcTrimmed(amount: UsdcAmount): string {

@@ -1,5 +1,23 @@
 # Recorded runs
 
+## Dec 22, 2026: a Withdrawal of a Unified Wallet's Stellar USDC, through the Relayer
+
+The Relayer carried a Withdrawal with one Stellar Leg on Dec 22, 2026 at 11:10 UTC, for [issue #39](https://github.com/ray-protocol/ray/issues/39). It ran from branch `feat/withdraw-stellar` (commit `a0f80fb`), with the Relayer Worker in `vp run dev` on `localhost:8788` and a script that did what the Withdraw screen does: `POST /quotes` through `@rayprotocol/relayer-client`, `checkQuote`, the Owner's signature, `POST /withdrawals`, then `GET /withdrawals/:id` until the Withdrawal ended.
+
+| Step                                 | Ledger    | Transaction                                                                                                                    |
+| ------------------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| USDC `transfer`, 2 USDC              | 6,382,830 | [`92dc517b…f690`](https://stellar.expert/explorer/testnet/tx/92dc517b7e39163fa81f4ecec2b60e8f94e0186195058793d1902635abbef690) |
+| `RayController.withdraw`, fee-bumped | 6,382,840 | [`84c3b4b9…8e9d`](https://stellar.expert/explorer/testnet/tx/84c3b4b902a9a7766d57de0effebd420e287bd09d1ffce3dd640a60aae6f8e9d) |
+
+- The Owner is `GCKMTHJQTXYBOFF36LW7QZCFFQFSQLSWQZA4B4IE2CVDICNJYV2KTUDT`. It is also the recipient.
+- The Unified Wallet is number 1, `ray_h2o73to7qfvyart2msstekhfyq7nsfm5`. Its Stellar Receiving address is [`CB2Q5YGE3MXXWHIFQQIDRXB4NNAWHAQSFPDXDVMMGHN6OQV4VONZ3SM7`](https://stellar.expert/explorer/testnet/contract/CB2Q5YGE3MXXWHIFQQIDRXB4NNAWHAQSFPDXDVMMGHN6OQV4VONZ3SM7). Before the run it had no contract (`stellar contract info interface` answered `Contract not found`) and held 100,001. The Owner paid it 20,000,000 (2 USDC) first.
+- The quote held one Stellar Leg, `{ amount: "20000000", balance: "20100001" }`, no EVM Leg and no max fee. `checkQuote` accepted the transaction, one `RayController.withdraw(owner, 1, recipient, 20000000, [])`.
+- The Relayer's fee account `GDSZTNUL7OB56SKPZJEDVBZ4RTLF7OPMDS5CBNN4S4JVKD574QAIF2UO` fee-bumped the Owner's transaction and paid 7,779,952 stroops. The Owner paid no fee.
+
+In that one transaction, `RayController` deployed the `RayAccount` at the Stellar Receiving address, and the `RayAccount` sent 20,000,000 to the recipient. The transaction emitted one USDC `transfer` event from the Stellar Receiving address to the recipient and one `stellar_leg_sent` event with topics `[stellar_leg_sent, owner, 1]`. The Relayer read that event and ended the Withdrawal Done, with the Stellar Leg Arrived, on its first run. It called no Circle step. After the run, the Stellar Receiving address holds 100,001 and has the `RayAccount` code, with `pay` as its only function.
+
+The test fixture `packages/stellar/tests/fixtures/stellar-leg-transactions.json` also holds a failed Stellar Leg: [`9e426141…2fe9`](https://stellar.expert/explorer/testnet/tx/9e426141696728e16312cc45d14865d67f6deb14e8dd398f4f7a946ad6252fe9) (ledger 6,382,702), sent by the Owner without the Relayer, asked for 20,000,000 from Unified Wallet 0, which held 0. It emitted `stellar_leg_failed` with reason `AboveBalance`, and nothing moved.
+
 ## Dec 22, 2026: the first payment to a new Stellar Receiving address, through Ray's Stellar settlement
 
 `createStellarSettlement` from `@rayprotocol/stellar` settled a stock x402 Stellar payment on Dec 22, 2026 at 10:28 UTC, for [issue #37](https://github.com/ray-protocol/ray/issues/37). It ran from branch `feat/facilitator-stellar`, in Node, with core's `settlementOf` and no Worker. The Buyer was `@x402/stellar` 2.34.0's client, unmodified.

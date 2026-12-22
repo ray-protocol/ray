@@ -1,4 +1,9 @@
-import type { LegView, TransactionLink, WithdrawalView } from "@rayprotocol/core/relayer";
+import type {
+  LegView,
+  StellarLegView,
+  TransactionLink,
+  WithdrawalView,
+} from "@rayprotocol/core/relayer";
 import type { ReactNode } from "react";
 import { ChainName, StellarIcon, UsdcIcon } from "@/components/brand/marks";
 import { Badge } from "@/components/ui/badge";
@@ -62,7 +67,13 @@ export function HashLink({
   );
 }
 
-function Leg({ leg }: { readonly leg: LegView }) {
+function LegRow({
+  leg,
+  links,
+}: {
+  readonly leg: Pick<LegView | StellarLegView, "chain" | "amount" | "status" | "failure">;
+  readonly links?: ReactNode;
+}) {
   return (
     <li className="flex flex-col gap-1 py-3">
       <div className="flex min-h-8 items-center justify-between gap-3">
@@ -75,28 +86,39 @@ function Leg({ leg }: { readonly leg: LegView }) {
           <LegStatusBadge status={leg.status} />
         </span>
       </div>
-      {leg.receiveMessage === undefined && leg.mintAndForward === undefined ? null : (
-        <div className="flex flex-wrap gap-x-4 text-sm">
-          {leg.receiveMessage === undefined ? null : (
-            <HashLink link={leg.receiveMessage} label="Delivery" />
-          )}
-          {leg.mintAndForward === undefined ? null : (
-            <HashLink
-              link={leg.mintAndForward}
-              label={
-                <>
-                  <StellarIcon />
-                  Mint on Stellar
-                </>
-              }
-            />
-          )}
-        </div>
-      )}
+      {links}
       {leg.failure === undefined ? null : (
         <p className="text-sm text-pretty text-muted-foreground">{leg.failure}</p>
       )}
     </li>
+  );
+}
+
+function Leg({ leg }: { readonly leg: LegView }) {
+  return (
+    <LegRow
+      leg={leg}
+      links={
+        leg.receiveMessage === undefined && leg.mintAndForward === undefined ? null : (
+          <div className="flex flex-wrap gap-x-4 text-sm">
+            {leg.receiveMessage === undefined ? null : (
+              <HashLink link={leg.receiveMessage} label="Delivery" />
+            )}
+            {leg.mintAndForward === undefined ? null : (
+              <HashLink
+                link={leg.mintAndForward}
+                label={
+                  <>
+                    <StellarIcon />
+                    Mint on Stellar
+                  </>
+                }
+              />
+            )}
+          </div>
+        )
+      }
+    />
   );
 }
 
@@ -121,6 +143,7 @@ export function WithdrawalDetails({ withdrawal }: { readonly withdrawal: Withdra
         {withdrawal.legs.map((leg) => (
           <Leg key={leg.chain} leg={leg} />
         ))}
+        {withdrawal.stellarLeg === undefined ? null : <LegRow leg={withdrawal.stellarLeg} />}
       </ul>
       {withdrawal.note === undefined ? null : (
         <p role="status" className="border-t pt-3 text-sm text-pretty text-muted-foreground">
