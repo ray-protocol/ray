@@ -4,16 +4,24 @@ import type { Hex } from "viem";
 import { EVM_TESTNETS, STELLAR_TESTNET } from "../chains.ts";
 import type { EvmChainName } from "../chains.ts";
 import { maxFeeFor } from "../cctp/fees.ts";
-import { receivingAddress, walletId } from "../wallets.ts";
+import { receivingAddress, stellarReceivingAddress, walletId } from "../wallets.ts";
 import { checkBurnToStellar, matchLegMessages } from "./messages.ts";
-import { legStatus, planLegs } from "./plan.ts";
-import type { LegProgress, LegRequest } from "./plan.ts";
+import { legStatus, planLegs, planStellarLeg, splitRequests } from "./plan.ts";
+import type {
+  EvmLegRequest,
+  LegProgress,
+  LegRequest,
+  StellarLegProgress,
+  StellarLegRequest,
+} from "./plan.ts";
 import type {
   CctpAttestations,
   EvmChainClient,
   StellarClient,
   TransactionSigner,
+  WithdrawContract,
 } from "./ports.ts";
+import { stellarLegOutcome } from "./stellar-leg.ts";
 
 export type WithdrawalRequest = {
   readonly owner: string;
@@ -29,6 +37,7 @@ type Quote = {
   readonly receivingAddress: Hex;
   readonly recipient: string;
   readonly legs: ReadonlyArray<LegProgress>;
+  readonly stellarLeg: StellarLegProgress | undefined;
 };
 
 export type SignedWithdrawal = {
@@ -148,17 +157,23 @@ const sumOfBalances = (balances: ReadonlyArray<readonly [EvmChainName, bigint]>)
 });
 
 export function isSameWithdrawal(
-  progress: Pick<WithdrawalProgress, "legs" | "recipient">,
+  progress: Pick<WithdrawalProgress, "legs" | "recipient" | "stellarLeg">,
   request: { readonly legs: ReadonlyArray<LegRequest>; readonly recipient: string | undefined },
 ): boolean {
-  const { legs } = progress;
+  const { legs, stellarLeg } = progress;
+  const shown: ReadonlyArray<{ readonly chain: string; readonly amount: string }> = [
+    ...(stellarLeg === undefined
+      ? []
+      : [{ chain: STELLAR_TESTNET.slug, amount: stellarLeg.amount }]),
+    ...legs,
+  ];
   const sameLegs =
     request.legs.length === 0 ||
-    (request.legs.length === legs.length &&
+    (request.legs.length === shown.length &&
       request.legs.every(
         (wanted, at) =>
-          legs[at]?.chain === wanted.chain &&
-          (wanted.amount === undefined || wanted.amount.toString() === legs[at]?.amount),
+          shown[at]?.chain === wanted.chain &&
+          (wanted.amount === undefined || wanted.amount.toString() === shown[at]?.amount),
       ));
   return sameLegs && (request.recipient === undefined || request.recipient === progress.recipient);
 }
@@ -177,6 +192,10 @@ function stopsLeg(leg: LegProgress) {
   return (error: Readonly<{ message: string }>): LegStoppedError =>
     LegStoppedError.is(error) ? error : stopped(leg, error.message, leg, error);
 }
+
+export const withdrawContractOf = (
+  progress: Pick<WithdrawalProgress, "stellarLeg">,
+): WithdrawContract => (progress.stellarLeg === undefined ? "RayRouter" : "RayController");
 
 export type WithdrawalService = ReturnType<typeof createWithdrawalService>;
 
@@ -230,10 +249,8 @@ export function createWithdrawalService({
       return Result.ok(trustline === undefined);
     });
 
-  const planQuote = ({ owner, index, recipient, legs: requests }: WithdrawalRequest) =>
+  const planEvmLegs = (receiving: Hex, requests: ReadonlyArray<EvmLegRequest>) =>
     Result.gen(async function* () {
-      const id = walletId(owner, index);
-      const receiving = receivingAddress(id);
       const balances = yield* Result.all(
         await Promise.all(
           EVM_TESTNETS.map(async ({ slug }) =>
@@ -242,8 +259,29 @@ export function createWithdrawalService({
         ),
       );
       const planned = yield* planLegs(sumOfBalances(balances), requests);
-      const noTrustline = yield* Result.await(lacksTrustline(recipient));
       const legs = yield* Result.all(await Promise.all(planned.map(quoteLeg)));
+      return Result.ok(legs);
+    });
+
+  const planStellar = (holder: string, request: StellarLegRequest) =>
+    Result.gen(async function* () {
+      const balance = yield* Result.await(stellar.usdcBalance(holder));
+      const quoted = yield* planStellarLeg(balance ?? 0n, request);
+      return Result.ok<StellarLegProgress>({ ...quoted, stage: "sending" });
+    });
+
+  const planQuote = ({ owner, index, recipient, legs: requests }: WithdrawalRequest) =>
+    Result.gen(async function* () {
+      const id = walletId(owner, index);
+      const receiving = receivingAddress(id);
+      const split = yield* splitRequests(requests);
+      const legs =
+        split.kind === "evm" ? yield* Result.await(planEvmLegs(receiving, split.legs)) : [];
+      const stellarLeg =
+        split.kind === "stellar"
+          ? yield* Result.await(planStellar(stellarReceivingAddress(id), split.leg))
+          : undefined;
+      const noTrustline = yield* Result.await(lacksTrustline(recipient));
       const progress: QuotedProgress = {
         stage: "quoted",
         owner,
@@ -252,6 +290,7 @@ export function createWithdrawalService({
         receivingAddress: receiving,
         recipient,
         legs,
+        stellarLeg,
       };
       return Result.ok({ progress, noTrustline });
     });
@@ -268,6 +307,8 @@ export function createWithdrawalService({
     return stellar
       .buildWithdrawal(
         {
+          contract: withdrawContractOf(progress),
+          stellarAmount: BigInt(progress.stellarLeg?.amount ?? "0"),
           owner: progress.owner,
           index: progress.index,
           recipient: progress.recipient,
@@ -284,7 +325,7 @@ export function createWithdrawalService({
 
   const signQuote = (progress: QuotedProgress, sign: TransactionSigner) =>
     Result.gen(async function* () {
-      log("1. Build the unsigned RayRouter.withdraw transaction");
+      log(`1. Build the unsigned ${withdrawContractOf(progress)}.withdraw transaction`);
       const { xdr: unsignedXdr } = yield* Result.await(buildUnsigned(progress));
       log(`   ${unsignedXdr}`);
       log(`2. The Owner ${progress.owner} signs it`);
@@ -311,9 +352,22 @@ export function createWithdrawalService({
       log(`   and submits ${withdrawal.hash}`);
       const found = yield* Result.await(stellar.findTransaction(withdrawal.hash));
       const landed = found ?? (yield* Result.await(stellar.submit(withdrawal.feeBumpXdr)));
+      const stellarLeg =
+        progress.stellarLeg?.stage === "sending"
+          ? yield* stellarLegOutcome(landed.events, {
+              hash: landed.hash,
+              owner: progress.owner,
+              index: progress.index,
+              leg: progress.stellarLeg,
+            })
+          : progress.stellarLeg;
+      if (stellarLeg !== undefined) {
+        log(`   Stellar Leg ${stellarLeg.stage}`);
+      }
       const ownerXlmAfter = yield* Result.await(stellar.xlmBalance(progress.owner));
       return Result.ok<SubmittedProgress>({
         ...progress,
+        stellarLeg,
         stage: "submitted",
         withdrawal: {
           ...withdrawal,

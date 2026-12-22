@@ -63,11 +63,31 @@ const transaction = (changes: Changes = {}) =>
     .build()
     .toXDR();
 
+const controllerTransaction = (changes: Changes & { readonly stellarAmount?: bigint } = {}) =>
+  new TransactionBuilder(new Account(changes.source ?? OWNER, "41"), {
+    fee: "100",
+    networkPassphrase: STELLAR_TESTNET.networkPassphrase,
+  })
+    .addOperation(
+      new Contract(changes.contract ?? STELLAR_TESTNET.rayController).call(
+        changes.functionName ?? "withdraw",
+        Address.fromString(changes.owner ?? OWNER).toScVal(),
+        nativeToScVal(changes.index ?? 1, { type: "u32" }),
+        nativeToScVal(changes.recipient ?? OWNER, { type: "string" }),
+        nativeToScVal(changes.stellarAmount ?? 25_000_000n, { type: "i128" }),
+        xdr.ScVal.scvVec([...(changes.legs ?? [])]),
+      ),
+    )
+    .setTimebounds(0, changes.expiresAt ?? EXPIRES_AT)
+    .build()
+    .toXDR();
+
 const quote = (changes: Partial<QuoteView> = {}): QuoteView => ({
   owner: OWNER,
   index: 1,
   walletId: "ray_x",
   receivingAddress: "0x0000000000000000000000000000000000000001",
+  stellarReceivingAddress: "CCUGMDWP72NNV4YQFLVBBJ66EFWJCTILGD2R3GHK6QL3D6MEFHQCID6W",
   recipient: OWNER,
   transaction: transaction(),
   expiresAt: EXPIRES_AT * 1000,
@@ -91,9 +111,23 @@ const quote = (changes: Partial<QuoteView> = {}): QuoteView => ({
       balance: "3000000",
     },
   ],
+  stellarLeg: undefined,
   warnings: [],
   ...changes,
 });
+
+const stellarQuote = (changes: Partial<QuoteView> = {}): QuoteView =>
+  quote({
+    transaction: controllerTransaction(),
+    legs: [],
+    stellarLeg: {
+      chain: "stellar-testnet",
+      name: "Stellar testnet",
+      amount: "25000000",
+      balance: "30000000",
+    },
+    ...changes,
+  });
 
 describe("checking a quote before the Owner signs it", () => {
   it("accepts a transaction that withdraws exactly what the quote shows", () => {
@@ -130,8 +164,37 @@ describe("checking a quote before the Owner signs it", () => {
     ["another contract", { transaction: transaction({ contract: STELLAR_TESTNET.usdc }) }],
     ["another function", { transaction: transaction({ functionName: "other" }) }],
     ["text that isn't XDR", { transaction: "not xdr" }],
+    ["a RayController.withdraw call", { transaction: controllerTransaction() }],
   ])("refuses a transaction with %s", (_, changes) => {
     const checked = checkQuote(quote(changes));
+
+    expect(checked.isErr() && checked.error._tag).toBe("QuoteMismatchError");
+  });
+});
+
+describe("checking a quote with a Stellar Leg before the Owner signs it", () => {
+  it("accepts one RayController.withdraw that sends exactly the Stellar Leg the quote shows", () => {
+    expect(checkQuote(stellarQuote()).isOk()).toBe(true);
+  });
+
+  it.each([
+    ["another Stellar amount", { stellarAmount: 25_000_001n }],
+    ["an EVM Leg next to the Stellar Leg", { legs: [leg(6, 25_000_000n, 3900n)] }],
+    ["another recipient", { recipient: OTHER }],
+    ["another Unified Wallet number", { index: 2 }],
+    ["another Owner in the call", { owner: OTHER }],
+    ["another source account", { source: OTHER }],
+    ["another time limit", { expiresAt: EXPIRES_AT + 3600 }],
+    ["another contract", { contract: STELLAR_TESTNET.usdc }],
+    ["another function", { functionName: "other" }],
+  ])("refuses a RayController.withdraw with %s", (_, changes) => {
+    const checked = checkQuote(stellarQuote({ transaction: controllerTransaction(changes) }));
+
+    expect(checked.isErr() && checked.error._tag).toBe("QuoteMismatchError");
+  });
+
+  it("refuses a RayRouter.withdraw call", () => {
+    const checked = checkQuote(stellarQuote({ transaction: transaction() }));
 
     expect(checked.isErr() && checked.error._tag).toBe("QuoteMismatchError");
   });

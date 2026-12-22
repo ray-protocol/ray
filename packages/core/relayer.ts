@@ -23,6 +23,8 @@ export type {
   QuoteView,
   QuoteWarning,
   QuotedLeg,
+  QuotedStellarLeg,
+  StellarLegView,
   TransactionLink,
   WithdrawalView,
 } from "./lib/relayer/views.ts";

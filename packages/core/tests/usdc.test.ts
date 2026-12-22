@@ -25,6 +25,17 @@ describe("parseUsdc", () => {
   it("is the inverse of usdcDecimal", () => {
     expect(parseUsdc(usdcDecimal(usdcOn("base-sepolia", "49123456")))).toBe(49_123_456n);
   });
+
+  it.each([
+    ["25", 250_000_000n],
+    ["1.0000001", 10_000_001n],
+  ])("reads %s as %s Stellar USDC units, with 7 decimals", (text, units) => {
+    expect(parseUsdc(text, 7)).toBe(units);
+  });
+
+  it("refuses an 8th decimal on Stellar", () => {
+    expect(parseUsdc("1.00000001", 7)).toBeUndefined();
+  });
 });
 
 describe("usdcTrimmed", () => {
@@ -41,6 +52,10 @@ describe("usdcTrimmed", () => {
 
   it("trims a Stellar amount with 7 places", () => {
     expect(usdcTrimmed(usdcOn("stellar-testnet", "10000001"))).toBe("1.0000001");
+  });
+
+  it("trims Stellar's 7-decimal units", () => {
+    expect(usdcTrimmed(usdcOn("stellar-testnet", "30000001"))).toBe("3.0000001");
   });
 });
 

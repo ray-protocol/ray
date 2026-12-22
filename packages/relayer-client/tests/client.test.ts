@@ -11,10 +11,12 @@ const QUOTE: QuoteView = {
   index: 1,
   walletId: "ray_x",
   receivingAddress: "0x0000000000000000000000000000000000000001",
+  stellarReceivingAddress: "CCUGMDWP72NNV4YQFLVBBJ66EFWJCTILGD2R3GHK6QL3D6MEFHQCID6W",
   recipient: OWNER,
   transaction: "AAAA",
   expiresAt: 1_800_000_300_000,
   legs: [],
+  stellarLeg: undefined,
   warnings: [],
 };
 
@@ -24,11 +26,13 @@ const WITHDRAWAL: WithdrawalView = {
   index: 1,
   walletId: "ray_x",
   receivingAddress: "0x0000000000000000000000000000000000000001",
+  stellarReceivingAddress: "CCUGMDWP72NNV4YQFLVBBJ66EFWJCTILGD2R3GHK6QL3D6MEFHQCID6W",
   recipient: OWNER,
   createdAt: 1_800_000_000_000,
   status: "In progress",
   withdraw: { hash: "abc", url: "https://stellar.expert/explorer/testnet/tx/abc" },
   legs: [],
+  stellarLeg: undefined,
   note: undefined,
 };
 

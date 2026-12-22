@@ -1,6 +1,6 @@
 import { Result } from "better-result";
 import { describe, expect, it } from "vite-plus/test";
-import { evmTestnet } from "../chains.ts";
+import { STELLAR_TESTNET, evmTestnet } from "../chains.ts";
 import type { EvmChainName } from "../chains.ts";
 import {
   EvmRpcError,
@@ -13,6 +13,7 @@ import type {
   EvmChainClient,
   LegOutcome,
   StellarClient,
+  WithdrawCall,
   WithdrawalProgress,
 } from "../withdrawals.ts";
 import { attestedIn } from "./attested.ts";
@@ -60,22 +61,42 @@ function fakeChain(name: EvmChainName, script: ChainScript): EvmChainClient {
   };
 }
 
+const STELLAR_LEG_SENT = [
+  {
+    contract: STELLAR_TESTNET.rayController,
+    topics: ["stellar_leg_sent", OWNER, 0],
+    data: { amount: 25_000_000n, recipient: OWNER },
+  },
+];
+
 function fakeStellar(): StellarClient {
   let recipientUsdc = 0n;
+  let built: WithdrawCall | undefined;
   return {
     feeSource: "GFEE",
-    buildWithdrawal: () => Promise.resolve(Result.ok("unsigned")),
+    buildWithdrawal: (call) => {
+      built = call;
+      return Promise.resolve(Result.ok("unsigned"));
+    },
     inspectWithdrawal: () => Result.err(new NotAWithdrawalError({ reason: "this is a fake" })),
     simulateWithdrawal: () => Promise.resolve(Result.ok(undefined)),
     feeBump: (signed) => Result.ok({ xdr: `${signed}+bumped`, hash: "withdraw-hash" }),
     findTransaction: () => Promise.resolve(Result.ok(undefined)),
-    submit: () => Promise.resolve(Result.ok({ hash: "withdraw-hash", ledger: 7 })),
+    submit: () =>
+      Promise.resolve(
+        Result.ok({
+          hash: "withdraw-hash",
+          ledger: 7,
+          events: built?.contract === "RayController" ? STELLAR_LEG_SENT : [],
+        }),
+      ),
     mintAndForward: () => {
       recipientUsdc += 49_000_000n;
       return Promise.resolve(Result.ok({ hash: "mint-hash", ledger: 8 }));
     },
     xlmBalance: () => Promise.resolve(Result.ok(100n)),
-    usdcBalance: () => Promise.resolve(Result.ok(recipientUsdc)),
+    usdcBalance: (address) =>
+      Promise.resolve(Result.ok(address.startsWith("C") ? 30_000_000n : recipientUsdc)),
   };
 }
 
@@ -182,5 +203,39 @@ describe("a Withdrawal", () => {
     });
 
     expect(quoted.isErr() && quoted.error._tag).toBe("NothingToWithdrawError");
+  });
+});
+
+describe("a Withdrawal of Stellar USDC", () => {
+  it("is one RayController.withdraw that ends with its Stellar Leg sent, with no Circle step", async () => {
+    const service = withdrawals({ balance: 0n });
+    const quoted = (
+      await service.quote({
+        owner: OWNER,
+        index: 0,
+        recipient: OWNER,
+        legs: [{ chain: "stellar-testnet", amount: 25_000_000n }],
+      })
+    ).unwrap();
+
+    const relayed = (
+      await service.run(quoted, {
+        sign: (xdr) => Result.ok(`${xdr}+signed`),
+        save: () => undefined,
+      })
+    ).unwrap();
+
+    expect(quoted.stellarLeg).toEqual({
+      stage: "sending",
+      amount: "25000000",
+      balance: "30000000",
+    });
+    expect(relayed.progress.stellarLeg).toEqual({
+      stage: "sent",
+      amount: "25000000",
+      balance: "30000000",
+    });
+    expect(relayed.progress.legs).toEqual([]);
+    expect(withdrawalStatus(relayed.progress.legs, relayed.progress.stellarLeg)).toBe("Done");
   });
 });

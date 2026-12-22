@@ -22,6 +22,18 @@ describe("a quote request", () => {
     });
   });
 
+  it("reads a Stellar Leg's exact amount in 7-decimal units", () => {
+    const parsed = parseQuoteRequest({
+      owner: OWNER,
+      index: 0,
+      legs: [{ chain: "stellar-testnet", amount: "25000000" }],
+    });
+
+    expect(parsed.isOk() && parsed.value.legs).toEqual([
+      { chain: "stellar-testnet", amount: 25_000_000n },
+    ]);
+  });
+
   it("sends to the Owner and takes every chain's balance when it names no recipient and no Leg", () => {
     const parsed = parseQuoteRequest({ owner: OWNER, index: 0 });
 

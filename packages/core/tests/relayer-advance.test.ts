@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { OWNER, relayerWorld } from "./relayer-world.ts";
+import { OWNER, quoteRequest, relayerWorld } from "./relayer-world.ts";
+import type { StellarLegResult } from "./relayer-world.ts";
 
 const FAILED_LEG = { status: "failed", amount: 49_000_000n, balance: 1n } as const;
 
@@ -275,5 +276,68 @@ describe("mint_and_forward on Stellar", () => {
     expect(first.view.status).toBe("In progress");
     expect(first.retryAfterMs).toBe(2000);
     expect(second.view.status).toBe("Done");
+  });
+});
+
+const submitStellar = async (amount: bigint, stellarLeg: StellarLegResult = "sent") => {
+  const world = relayerWorld();
+  world.script.stellarLeg = stellarLeg;
+  const signed = await world.quotedAndSigned(
+    quoteRequest({ legs: [{ chain: "stellar-testnet", amount }] }),
+  );
+  const { id } = (await world.relayer.submit(signed)).unwrap();
+  return { world, id };
+};
+
+describe("a Withdrawal of Stellar USDC", () => {
+  it("ends Done after its one transaction, with no Circle step, from RayController's event", async () => {
+    const { world, id } = await submitStellar(25_000_000n);
+
+    const advanced = (await world.relayer.advance(id)).unwrap();
+
+    expect(advanced.retryAfterMs).toBeUndefined();
+    expect(advanced.view).toMatchObject({
+      status: "Done",
+      withdraw: { hash: "bumped-1" },
+      legs: [],
+      stellarLeg: {
+        chain: "stellar-testnet",
+        amount: "25000000",
+        status: "Arrived",
+        failure: undefined,
+      },
+      note: undefined,
+    });
+    expect(world.sent().map(({ what }) => what)).toEqual(["submit"]);
+    expect((await world.relayer.advance(id)).unwrap().view).toEqual(advanced.view);
+    expect(world.sent()).toHaveLength(1);
+  });
+
+  it("reads Failed when the Stellar Leg asks for more than the balance, and says nothing moved", async () => {
+    const { world, id } = await submitStellar(40_000_000n, "aboveBalance");
+
+    const advanced = (await world.relayer.advance(id)).unwrap();
+
+    expect(advanced.view).toMatchObject({
+      status: "Failed",
+      stellarLeg: {
+        status: "Failed",
+        failure:
+          "Nothing moved. The Stellar Receiving address held 3.00 USDC and the Leg asked for 4.00 USDC, so the money stays in your Unified Wallet.",
+      },
+    });
+  });
+
+  it("stops and says so when the transaction holds no Stellar Leg event", async () => {
+    const { world, id } = await submitStellar(25_000_000n, "noEvent");
+
+    const advanced = (await world.relayer.advance(id)).unwrap();
+
+    expect(advanced.retryAfterMs).toBeUndefined();
+    expect(advanced.view).toMatchObject({
+      status: "In progress",
+      stellarLeg: { status: "Sending" },
+      note: expect.stringContaining("stellar_leg_sent"),
+    });
   });
 });

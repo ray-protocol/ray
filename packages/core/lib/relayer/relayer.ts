@@ -2,7 +2,12 @@ import { StrKey } from "@stellar/stellar-base";
 import { Result } from "better-result";
 import { STELLAR_TESTNET } from "../chains.ts";
 import type { Database, DatabaseError } from "../database.ts";
-import { UNIFIED_WALLETS_PER_OWNER, receivingAddress, walletId } from "../wallets.ts";
+import {
+  UNIFIED_WALLETS_PER_OWNER,
+  receivingAddress,
+  stellarReceivingAddress,
+  walletId,
+} from "../wallets.ts";
 import { QUOTE_SECONDS, createWithdrawalService } from "../withdrawals/withdrawals.ts";
 import type {
   SignedProgress,
@@ -12,9 +17,10 @@ import type {
   WithdrawalRequest,
   WithdrawalServiceDeps,
 } from "../withdrawals/withdrawals.ts";
-import { legStatus } from "../withdrawals/plan.ts";
-import type { LegProgress } from "../withdrawals/plan.ts";
-import type { StellarLeg } from "../withdrawals/ports.ts";
+import { legStatus, stellarLegStatus } from "../withdrawals/plan.ts";
+import type { LegProgress, StellarLegProgress } from "../withdrawals/plan.ts";
+import { NotAWithdrawalError } from "../withdrawals/ports.ts";
+import type { InspectedWithdrawal, StellarLeg } from "../withdrawals/ports.ts";
 import {
   DailyLimitError,
   InvalidRecipientError,
@@ -26,7 +32,7 @@ import {
   WithdrawalNotFoundError,
 } from "./errors.ts";
 import { DAY_MS, createWithdrawalStore } from "./store.ts";
-import { chainOfDomain, quotedLeg, withdrawalView } from "./views.ts";
+import { chainOfDomain, quotedLeg, quotedStellarLeg, withdrawalView } from "./views.ts";
 import type { QuoteView, QuoteWarning, WithdrawalView } from "./views.ts";
 
 const CLOCK_SKEW_MS = 30_000;
@@ -102,8 +108,32 @@ function sendingLeg({
       });
 }
 
+function stellarLegOf(
+  call: InspectedWithdrawal,
+): Result<StellarLegProgress | undefined, NotAWithdrawalError> {
+  if (call.contract === "RayRouter") {
+    return Result.ok(undefined);
+  }
+  if (call.legs.length > 0) {
+    return Result.err(
+      new NotAWithdrawalError({
+        reason: "a RayController.withdraw call with EVM Legs isn't taken yet",
+      }),
+    );
+  }
+  return call.stellarAmount > 0n
+    ? Result.ok({ stage: "sending", amount: call.stellarAmount.toString() })
+    : Result.err(
+        new NotAWithdrawalError({
+          reason: "a RayController.withdraw call must move a Stellar amount above 0",
+        }),
+      );
+}
+
 const isEnded = (progress: SignedProgress | SubmittedProgress): boolean =>
-  progress.stage === "submitted" && progress.legs.every((leg) => legStatus(leg) !== "Sending");
+  progress.stage === "submitted" &&
+  progress.legs.every((leg) => legStatus(leg) !== "Sending") &&
+  (progress.stellarLeg === undefined || stellarLegStatus(progress.stellarLeg) !== "Sending");
 
 function noteFor(
   messages: ReadonlyArray<string>,
@@ -156,10 +186,13 @@ export function createRelayerService(deps: RelayerServiceDeps) {
         index: progress.index,
         walletId: progress.walletId,
         receivingAddress: progress.receivingAddress,
+        stellarReceivingAddress: stellarReceivingAddress(progress.walletId),
         recipient: progress.recipient,
         transaction: xdr,
         expiresAt,
         legs: progress.legs.map(quotedLeg),
+        stellarLeg:
+          progress.stellarLeg === undefined ? undefined : quotedStellarLeg(progress.stellarLeg),
         warnings,
       });
     });
@@ -171,6 +204,7 @@ export function createRelayerService(deps: RelayerServiceDeps) {
       if (!isWithdrawalRecipient(call.recipient)) {
         return Result.err(new InvalidRecipientError({ recipient: call.recipient }));
       }
+      const stellarLeg = yield* stellarLegOf(call);
       const legs = yield* Result.all(call.legs.map(sendingLeg));
       const bumped = yield* deps.stellar.feeBump(signedXdr);
       const known = yield* Result.await(store.find(bumped.hash));
@@ -196,6 +230,7 @@ export function createRelayerService(deps: RelayerServiceDeps) {
         receivingAddress: receivingAddress(id),
         recipient: call.recipient,
         legs,
+        stellarLeg,
         withdrawal: {
           signedXdr,
           feeBumpXdr: bumped.xdr,

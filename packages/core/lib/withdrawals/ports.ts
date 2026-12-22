@@ -51,10 +51,14 @@ export type StellarLeg = {
   readonly maxFee: bigint;
 };
 
+export type WithdrawContract = "RayRouter" | "RayController";
+
 export type WithdrawCall = {
+  readonly contract: WithdrawContract;
   readonly owner: string;
   readonly index: number;
   readonly recipient: string;
+  readonly stellarAmount: bigint;
   readonly legs: ReadonlyArray<StellarLeg>;
 };
 
@@ -64,6 +68,14 @@ export type InspectedWithdrawal = WithdrawCall & {
 };
 
 export type Landed = { readonly hash: string; readonly ledger: number };
+
+export type ContractEvent = {
+  readonly contract: string;
+  readonly topics: ReadonlyArray<unknown>;
+  readonly data: unknown;
+};
+
+export type SentTransaction = Landed & { readonly events: ReadonlyArray<ContractEvent> };
 
 export type FeeBumped = { readonly xdr: string; readonly hash: string };
 
@@ -109,7 +121,7 @@ export class NotAWithdrawalError extends TaggedError("NotAWithdrawalError")<{
   constructor(args: Readonly<{ reason: string }>) {
     super({
       ...args,
-      message: `Ray only sends an Owner's signed RayRouter.withdraw call, and ${args.reason}.`,
+      message: `Ray only sends an Owner's signed RayRouter.withdraw or RayController.withdraw call, and ${args.reason}.`,
     });
   }
 }
@@ -136,8 +148,10 @@ export type StellarClient = {
   readonly feeBump: (
     signedXdr: string,
   ) => Result<FeeBumped, TransactionXdrError | AlreadyFeeBumpedError | FeeBumpError>;
-  readonly findTransaction: (hash: string) => Promise<Result<Landed | undefined, StellarError>>;
-  readonly submit: (transactionXdr: string) => Promise<Result<Landed, StellarError>>;
+  readonly findTransaction: (
+    hash: string,
+  ) => Promise<Result<SentTransaction | undefined, StellarError>>;
+  readonly submit: (transactionXdr: string) => Promise<Result<SentTransaction, StellarError>>;
   readonly mintAndForward: (burn: AttestedMessage) => Promise<Result<Landed, StellarError>>;
   readonly xlmBalance: (account: string) => Promise<Result<bigint, StellarRpcError>>;
   readonly usdcBalance: (address: string) => Promise<Result<bigint | undefined, StellarRpcError>>;
