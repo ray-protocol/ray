@@ -1,6 +1,6 @@
 export {
-  createEvmSettlement,
-  settlementWith,
+  createEvmSchemes,
+  evmSchemesWith,
   type EvmSettlementOptions,
   type RpcUrls,
   type SettlementChain,

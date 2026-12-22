@@ -1,7 +1,6 @@
 import { EVM_TESTNETS } from "@rayprotocol/core/chains";
 import type { EvmChainName, EvmTestnet } from "@rayprotocol/core/chains";
-import type { Settlement } from "@rayprotocol/core/payments";
-import { x402Facilitator } from "@x402/core/facilitator";
+import type { SettlementScheme } from "@rayprotocol/core/payments";
 import { toFacilitatorEvmSigner } from "@x402/evm";
 import type { FacilitatorEvmSigner } from "@x402/evm";
 import { ExactEvmScheme } from "@x402/evm/exact/facilitator";
@@ -30,28 +29,24 @@ export type EvmSettlementOptions = {
   readonly rpcUrls: RpcUrls;
 };
 
-export function settlementWith(
+export function evmSchemesWith(
   signerFor: (chain: SettlementChain) => FacilitatorEvmSigner,
   rpcUrls: RpcUrls,
-): Settlement {
-  return EVM_TESTNETS.reduce(
-    (facilitator, testnet) =>
-      facilitator.register(
-        testnet.network,
-        new ExactEvmScheme(
-          signerFor({ testnet, chain: VIEM_CHAINS[testnet.slug], rpcUrl: rpcUrls[testnet.slug] }),
-        ),
-      ),
-    new x402Facilitator(),
-  );
+): ReadonlyArray<SettlementScheme> {
+  return EVM_TESTNETS.map((testnet) => ({
+    network: testnet.network,
+    scheme: new ExactEvmScheme(
+      signerFor({ testnet, chain: VIEM_CHAINS[testnet.slug], rpcUrl: rpcUrls[testnet.slug] }),
+    ),
+  }));
 }
 
-export function createEvmSettlement({
+export function createEvmSchemes({
   privateKey: key,
   rpcUrls,
-}: EvmSettlementOptions): Result<Settlement, PrivateKeyError> {
+}: EvmSettlementOptions): Result<ReadonlyArray<SettlementScheme>, PrivateKeyError> {
   return privateKey("FACILITATOR_PRIVATE_KEY", key).map((hex) =>
-    settlementWith(({ chain, rpcUrl }) => signer(hex, chain, rpcUrl), rpcUrls),
+    evmSchemesWith(({ chain, rpcUrl }) => signer(hex, chain, rpcUrl), rpcUrls),
   );
 }
 
