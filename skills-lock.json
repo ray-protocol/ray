@@ -140,6 +140,13 @@
       "source": "stellar/stellar-dev-skill",
       "sourceType": "github"
     },
+    "data-formatting": {
+      "commit": "63f63a8ae0d8cafcf26c31509aab0cf95c485395",
+      "computedHash": "6828849a91229fffee80ad7c3e2ac4f211de116e49ec9e1f2f3c0ad8b541af9c",
+      "skillPath": "skills/data-formatting/SKILL.md",
+      "source": "batuhankarasakal/Skills",
+      "sourceType": "github"
+    },
     "design-taste-frontend": {
       "commit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
       "computedHash": "b10eab0a9684cd09cf34c31ef04a3bf530a5f4404422f9c520d42372d670c7fc",
@@ -420,6 +427,13 @@
       "computedHash": "4342a07c9ebe0696713ec93a883c46e56503a587a34d824fabab5ca61e3bdfbb",
       "skillPath": "skills/engineering/triage/SKILL.md",
       "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "typography-details": {
+      "commit": "63f63a8ae0d8cafcf26c31509aab0cf95c485395",
+      "computedHash": "41bc960e20ac2866301fd3f9c210f9b97de5491887269734210fd61082ddb100",
+      "skillPath": "skills/typography-details/SKILL.md",
+      "source": "batuhankarasakal/Skills",
       "sourceType": "github"
     },
     "ux-writing": {
