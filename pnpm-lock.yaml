@@ -249,6 +249,9 @@ catalogs:
     '@x402/hono':
       specifier: 2.34.0
       version: 2.34.0
+    '@x402/stellar':
+      specifier: 2.34.0
+      version: 2.34.0
     better-result:
       specifier: ^3.0.1
       version: 3.0.1
@@ -590,6 +593,9 @@ importers:
 
   examples/buyer:
     dependencies:
+      '@stellar/stellar-sdk':
+        specifier: 'catalog:'
+        version: 17.5.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       '@x402/core':
         specifier: 'catalog:'
         version: 2.34.0
@@ -599,6 +605,12 @@ importers:
       '@x402/fetch':
         specifier: 'catalog:'
         version: 2.34.0
+      '@x402/stellar':
+        specifier: 'catalog:'
+        version: 2.34.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+      better-result:
+        specifier: 'catalog:'
+        version: 3.0.1
       viem:
         specifier: 'catalog:'
         version: 2.58.14(bufferutil@4.2.0)(typescript@7.1.2)(utf-8-validate@6.1.0)(zod@4.6.7)
@@ -620,6 +632,9 @@ importers:
       '@x402/hono':
         specifier: 'catalog:'
         version: 2.34.0(bufferutil@4.2.0)(hono@4.13.27)(typescript@7.1.2)(utf-8-validate@6.1.0)
+      '@x402/stellar':
+        specifier: 'catalog:'
+        version: 2.34.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       hono:
         specifier: 'catalog:'
         version: 4.13.27
@@ -3818,6 +3833,10 @@ packages:
     peerDependenciesMeta:
       '@x402/paywall':
         optional: true
+
+  '@x402/stellar@2.34.0':
+    resolution: {integrity: sha512-fO69gJ9McljytC48sMoFQJU6MOVyE7UtCjc24ekW9d6DrBYRB3Cd/62Nr7J1XV5EfOGZEMJVxMJltbRtnXpnqA==}
+    engines: {node: '>=22.12.0'}
 
   '@yuku-toolchain/darwin-arm64@0.30.1':
     resolution: {integrity: sha512-Z5HPRP/iE8PX60dhwCchXBrlX8uHEVKQoBGt9kpJhy0e0iuA00B4vvMabbiL3/DH17wVJoasEFnXGdH30T0/Qw==}
@@ -10125,6 +10144,14 @@ snapshots:
       - mppx
       - typescript
       - utf-8-validate
+
+  '@x402/stellar@2.34.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)':
+    dependencies:
+      '@stellar/stellar-sdk': 17.5.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+      '@x402/core': 2.34.0
+    transitivePeerDependencies:
+      - debug
+      - supports-color
 
   '@yuku-toolchain/darwin-arm64@0.30.1':
     optional: true

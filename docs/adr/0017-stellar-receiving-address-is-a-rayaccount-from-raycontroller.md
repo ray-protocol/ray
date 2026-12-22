@@ -12,7 +12,7 @@ On Stellar, each Unified Wallet is paid at its own C… address: the contract ID
 
 ## Consequences
 
-- A stock x402 facilitator accepts a C… `payTo`, so x402.org's and CDP's can settle Stellar payments too.
+- A stock x402 facilitator accepts a C… `payTo`, so x402.org's and CDP's can settle Stellar payments too, once the address has a USDC balance entry. They refuse the first payment to a new Stellar Receiving address: that payment creates the entry, and its fee is above their limit. Send any USDC amount to the address once from a funded account first.
 - A contract holds USDC without a trustline.
 - The Stellar Leg moves USDC with no Circle step and no `maxFee`. One under $1 or above the balance fails on its own, with an event, and the EVM Legs still run.
 - The Relayer and `checkQuote` accept one `RayController.withdraw` call in place of `RayRouter.withdraw`.

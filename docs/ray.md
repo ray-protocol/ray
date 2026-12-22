@@ -23,6 +23,7 @@ Most x402 buyers pay with USDC on Base, where about 45% of x402 transactions set
    import { accepts, createFacilitator } from "@rayprotocol/x402";
    import { ExactEvmScheme } from "@x402/evm/exact/server";
    import { paymentMiddleware, x402ResourceServer } from "@x402/hono";
+   import { ExactStellarScheme } from "@x402/stellar/exact/server";
 
    const facilitator = createFacilitator({ apiKey: process.env.RAY_API_KEY });
 
@@ -37,13 +38,17 @@ Most x402 buyers pay with USDC on Base, where about 45% of x402 transactions set
      },
    };
 
-   const server = new x402ResourceServer(facilitator).register("eip155:*", new ExactEvmScheme());
+   const server = new x402ResourceServer(facilitator)
+     .register("eip155:*", new ExactEvmScheme())
+     .register("stellar:*", new ExactStellarScheme());
    app.use(paymentMiddleware(routes, server));
    ```
 
-   `accepts()` returns one USDC payment option per chain that both Ray and the Seller's facilitators support, and all the options pay the same Receiving address. If the Seller passes CDP's facilitator and CDP only supports Base, the Seller is paid only on Base. To be paid on every chain, the Seller uses Ray's Facilitator.
+   `accepts()` returns one USDC payment option per chain that both Ray and the Seller's facilitators support. The EVM options all pay the same Receiving address, and the `stellar:testnet` option pays the Unified Wallet's Stellar Receiving address. Both come from the Wallet ID alone. If the Seller passes CDP's facilitator and CDP only supports Base, the Seller is paid only on Base. To be paid on every chain, the Seller uses Ray's Facilitator.
 
-5. **Get paid.** A Buyer's x402 client picks its chain and signs an EIP-3009 payment. The facilitator settles it, and USDC lands at the Receiving address, even before anything is deployed there.
+   The server must register a scheme for each network that `accepts()` returns. `x402ResourceServer` refuses to start with an option on a network that has no scheme, so a server that registers only `eip155:*` fails when a facilitator supports `stellar:testnet`. Install `@x402/stellar` and register `stellar:*`, as above.
+
+5. **Get paid.** A Buyer's x402 client picks its chain and signs an EIP-3009 payment. The facilitator settles it, and USDC lands at the Receiving address, even before anything is deployed there. On Stellar, the first payment to a Stellar Receiving address also creates its USDC balance entry. That payment costs more in fees than x402.org's and CDP's facilitators allow, so they refuse it. Send any USDC amount to the address once from a funded account first ([examples/README.md](../examples/README.md)).
 6. **Withdraw to Stellar.** The Seller picks an amount for each chain and a Stellar recipient (by default the Owner). It then approves one Stellar transaction in its wallet. Ray's Stellar contract sends one Circle message per chain. On each chain, `RayFactory` receives the message and burns the USDC through CCTP to Stellar. Ray's Relayer carries each step and pays the gas.
 
 ## Wallet ID and the Receiving address

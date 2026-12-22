@@ -1,13 +1,15 @@
 import { existsSync } from "node:fs";
 import { serve } from "@hono/node-server";
 import { accepts, createFacilitator } from "@rayprotocol/x402";
-import { x402ResourceServer } from "@x402/core/server";
+import { HTTPFacilitatorClient, x402ResourceServer } from "@x402/core/server";
 import { ExactEvmScheme } from "@x402/evm/exact/server";
 import { paymentMiddleware } from "@x402/hono";
+import { ExactStellarScheme } from "@x402/stellar/exact/server";
 import { Hono } from "hono";
 
 const ENV_FILE = new URL(".env", import.meta.url);
 const PORT = 4021;
+const X402_ORG_FACILITATOR = "https://x402.org/facilitator";
 
 if (existsSync(ENV_FILE)) {
   process.loadEnvFile(ENV_FILE);
@@ -22,10 +24,13 @@ function need(name: string): string {
   return value;
 }
 
-const facilitator = createFacilitator({
-  apiKey: need("RAY_API_KEY"),
-  url: process.env.FACILITATOR_URL ?? "http://localhost:8787",
-});
+const facilitator =
+  process.env.FACILITATOR === "x402.org"
+    ? new HTTPFacilitatorClient({ url: X402_ORG_FACILITATOR })
+    : createFacilitator({
+        apiKey: need("RAY_API_KEY"),
+        url: process.env.FACILITATOR_URL ?? "http://localhost:8787",
+      });
 
 const routes = {
   "GET /weather": {
@@ -40,7 +45,9 @@ const routes = {
   },
 };
 
-const server = new x402ResourceServer(facilitator).register("eip155:*", new ExactEvmScheme());
+const server = new x402ResourceServer(facilitator)
+  .register("eip155:*", new ExactEvmScheme())
+  .register("stellar:*", new ExactStellarScheme());
 
 const app = new Hono()
   .use(paymentMiddleware(routes, server))

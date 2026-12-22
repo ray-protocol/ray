@@ -10,6 +10,7 @@
     "@x402/core": "catalog:",
     "@x402/evm": "catalog:",
     "@x402/hono": "catalog:",
+    "@x402/stellar": "catalog:",
     "hono": "catalog:"
   },
   "engines": {

@@ -12,6 +12,7 @@ export { RAY_CHAINS, type RayChain, type RayEnv } from "@rayprotocol/core/chains
 export { RAY_FACTORY } from "@rayprotocol/core/ray-factory";
 export {
   receivingAddress,
+  stellarReceivingAddress,
   walletId,
   WalletIdError,
   type WalletId,

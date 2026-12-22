@@ -2,7 +2,7 @@
   "name": "@rayprotocol/x402",
   "version": "0.0.0",
   "private": true,
-  "description": "Accept x402 payments on every EVM chain into one Ray Receiving address",
+  "description": "Accept x402 payments on every Ray chain into one Unified Wallet",
   "type": "module",
   "exports": {
     ".": "./index.ts"

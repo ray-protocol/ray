@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   isStellarContractId,
   receivingAddress,
+  receivingAddressOn,
   stellarReceivingAddress,
   walletId,
   WalletIdError,
@@ -100,5 +101,14 @@ describe("shared test vectors", () => {
     expect(walletId(v.owner, v.index)).toBe(v.walletId);
     expect(receivingAddress(v.walletId)).toBe(v.receivingAddress);
     expect(stellarReceivingAddress(v.walletId)).toBe(v.stellarReceivingAddress);
+  });
+});
+
+describe("receivingAddressOn", () => {
+  it.for([
+    ["evm", SPIKE_RECEIVING_ADDRESS],
+    ["stellar", SPIKE_STELLAR_RECEIVING_ADDRESS],
+  ] as const)("gives the Receiving address on an %s chain", ([kind, address]) => {
+    expect(receivingAddressOn(kind, SPIKE_WALLET_ID)).toBe(address);
   });
 });

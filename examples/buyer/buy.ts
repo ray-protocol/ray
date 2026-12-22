@@ -1,9 +1,24 @@
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import {
+  Address as StellarAddress,
+  BASE_FEE,
+  Contract,
+  Keypair,
+  Networks,
+  StrKey,
+  TransactionBuilder,
+  rpc,
+  scValToNative,
+} from "@stellar/stellar-sdk";
 import { decodePaymentRequiredHeader } from "@x402/core/http";
+import type { PaymentRequirements } from "@x402/core/types";
 import { ExactEvmScheme } from "@x402/evm/exact/client";
 import { decodePaymentResponseHeader, wrapFetchWithPayment, x402Client } from "@x402/fetch";
+import { ExactStellarScheme, createEd25519Signer } from "@x402/stellar";
+import { Result } from "better-result";
 import { createPublicClient, erc20Abi, http, isAddress, isHex } from "viem";
 import type { Address, Chain, Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
@@ -29,7 +44,20 @@ const CHAINS = {
   },
 } as const satisfies Record<string, { network: string; chain: Chain; explorer: string }>;
 
-type ChainName = keyof typeof CHAINS;
+const STELLAR_TESTNET = {
+  name: "stellar-testnet",
+  title: "Stellar testnet",
+  network: "stellar:testnet",
+  rpcUrl: "https://soroban-testnet.stellar.org",
+  passphrase: Networks.TESTNET,
+  explorer: "https://stellar.expert/explorer/testnet/tx/",
+} as const;
+
+const stellarRpc = new rpc.Server(STELLAR_TESTNET.rpcUrl);
+
+type EvmChainName = keyof typeof CHAINS;
+
+type ChainName = EvmChainName | typeof STELLAR_TESTNET.name;
 
 type Payment = Readonly<{
   network: string;
@@ -44,6 +72,23 @@ type Payment = Readonly<{
   balanceAfter: string;
   transaction: Hex;
   blockNumber: string;
+  explorer: string;
+  paidAt: string;
+}>;
+
+type StellarPayment = Readonly<{
+  network: string;
+  url: string;
+  buyer: string;
+  payTo: string;
+  asset: string;
+  amount: string;
+  contractBefore: string | null;
+  contractAfter: string | null;
+  balanceBefore: string;
+  balanceAfter: string;
+  transaction: string;
+  ledger: number;
   explorer: string;
   paidAt: string;
 }>;
@@ -66,30 +111,67 @@ function fail(message: string): never {
   return process.exit(1);
 }
 
-const isChainName = (name: string): name is ChainName => Object.hasOwn(CHAINS, name);
+const isEvmChainName = (name: string): name is EvmChainName => Object.hasOwn(CHAINS, name);
 
-const key = process.env.BUYER_PRIVATE_KEY ?? "";
-const account = isHex(key, { strict: true })
-  ? privateKeyToAccount(key)
-  : fail("BUYER_PRIVATE_KEY is not a 0x private key. Put it in examples/buyer/.env.");
+const CHAIN_NAMES = [...Object.keys(CHAINS), STELLAR_TESTNET.name];
 
-const chains = (args.chain ?? Object.keys(CHAINS)).map((name) =>
-  isChainName(name)
+const chains = (args.chain ?? Object.keys(CHAINS)).map((name): ChainName =>
+  isEvmChainName(name) || name === STELLAR_TESTNET.name
     ? name
-    : fail(`--chain must be one of ${Object.keys(CHAINS).join(", ")}, got ${name}`),
+    : fail(`--chain must be one of ${CHAIN_NAMES.join(", ")}, got ${name}`),
 );
 
-async function pay(name: ChainName): Promise<Payment> {
-  const { network, chain, explorer } = CHAINS[name];
-  const reader = createPublicClient({ chain, transport: http() });
+function evmAccount() {
+  const key = process.env.BUYER_PRIVATE_KEY ?? "";
+  return isHex(key, { strict: true })
+    ? privateKeyToAccount(key)
+    : fail("BUYER_PRIVATE_KEY is not a 0x private key. Put it in examples/buyer/.env.");
+}
 
+function stellarSecret(): string {
+  const secret = process.env.BUYER_STELLAR_SECRET ?? "";
+  return StrKey.isValidEd25519SecretSeed(secret)
+    ? secret
+    : fail("BUYER_STELLAR_SECRET is not an S… secret key. Put it in examples/buyer/.env.");
+}
+
+async function offerOn(network: string, title: string): Promise<PaymentRequirements> {
   const unpaid = await fetch(args.url);
   const header = unpaid.headers.get("PAYMENT-REQUIRED");
   if (unpaid.status !== 402 || header === null) {
     return fail(`${args.url} answered ${unpaid.status}, not 402 with a PAYMENT-REQUIRED header`);
   }
   const option = decodePaymentRequiredHeader(header).accepts.find((o) => o.network === network);
-  if (option === undefined || !isAddress(option.payTo) || !isAddress(option.asset)) {
+  if (option === undefined) {
+    return fail(`${args.url} offers no way to pay on ${title}`);
+  }
+  if (!/^[0-9]+$/.test(option.amount)) {
+    return fail(`${args.url} asks for ${option.amount} on ${title}, which isn't a USDC amount`);
+  }
+  return option;
+}
+
+async function payWith(paidFetch: typeof fetch): Promise<string> {
+  const paid = await paidFetch(args.url);
+  const receipt = paid.headers.get("PAYMENT-RESPONSE");
+  if (!paid.ok || receipt === null) {
+    return fail(`The paid request answered ${paid.status}: ${await paid.text()}`);
+  }
+  const settled = decodePaymentResponseHeader(receipt);
+  if (!settled.success || settled.transaction === "") {
+    return fail(`The payment didn't settle: ${JSON.stringify(settled)}`);
+  }
+  console.log(`  ${paid.status} ${await paid.text()}`);
+  return settled.transaction;
+}
+
+async function pay(name: EvmChainName): Promise<Payment> {
+  const { network, chain, explorer } = CHAINS[name];
+  const reader = createPublicClient({ chain, transport: http() });
+  const account = evmAccount();
+
+  const option = await offerOn(network, chain.name);
+  if (!isAddress(option.payTo) || !isAddress(option.asset)) {
     return fail(`${args.url} offers no way to pay on ${chain.name}`);
   }
   const { payTo, asset, amount } = option;
@@ -101,9 +183,6 @@ async function pay(name: ChainName): Promise<Payment> {
       args: [payTo],
     });
 
-  if (!/^[0-9]+$/.test(amount)) {
-    return fail(`${args.url} asks for ${amount} on ${chain.name}, which isn't a USDC amount`);
-  }
   const codeBefore = (await reader.getCode({ address: payTo })) ?? "0x";
   if (codeBefore !== "0x" && !args["allow-code"]) {
     return fail(
@@ -116,26 +195,20 @@ async function pay(name: ChainName): Promise<Payment> {
   );
 
   const client = new x402Client().register(network, new ExactEvmScheme(account));
-  const paid = await wrapFetchWithPayment(fetch, client)(args.url);
-  const receipt = paid.headers.get("PAYMENT-RESPONSE");
-  if (!paid.ok || receipt === null) {
-    return fail(`The paid request answered ${paid.status}: ${await paid.text()}`);
+  const transaction = await payWith(wrapFetchWithPayment(fetch, client));
+  if (!isHex(transaction)) {
+    return fail(`The payment settled in ${transaction}, which isn't a transaction hash`);
   }
-  const settled = decodePaymentResponseHeader(receipt);
-  if (!settled.success || !isHex(settled.transaction)) {
-    return fail(`The payment didn't settle: ${JSON.stringify(settled)}`);
-  }
-  console.log(`  ${paid.status} ${await paid.text()}`);
 
-  const mined = await reader.waitForTransactionReceipt({ hash: settled.transaction });
+  const mined = await reader.waitForTransactionReceipt({ hash: transaction });
   const balanceAfter = await balanceOf();
   const codeAfter = (await reader.getCode({ address: payTo })) ?? "0x";
   if (mined.status !== "success" || balanceAfter - balanceBefore !== BigInt(amount)) {
     return fail(
-      `${settled.transaction} has status ${mined.status} and moved ${balanceAfter - balanceBefore}, not ${amount}`,
+      `${transaction} has status ${mined.status} and moved ${balanceAfter - balanceBefore}, not ${amount}`,
     );
   }
-  console.log(`  settled in ${explorer}${settled.transaction}`);
+  console.log(`  settled in ${explorer}${transaction}`);
 
   return {
     network,
@@ -148,9 +221,99 @@ async function pay(name: ChainName): Promise<Payment> {
     codeAfter,
     balanceBefore: balanceBefore.toString(),
     balanceAfter: balanceAfter.toString(),
-    transaction: settled.transaction,
+    transaction,
     blockNumber: mined.blockNumber.toString(),
-    explorer: `${explorer}${settled.transaction}`,
+    explorer: `${explorer}${transaction}`,
+    paidAt: new Date().toISOString(),
+  };
+}
+
+async function contractWasmHash(address: string): Promise<string | null> {
+  const wasm = await stellarRpc.getContractWasmByContractId(address).then(
+    (code) => Result.ok(code),
+    (error: unknown) => Result.err(error),
+  );
+  if (wasm.isOk()) {
+    return createHash("sha256").update(wasm.value).digest("hex");
+  }
+  const { error } = wasm;
+  if (typeof error === "object" && error !== null && "code" in error && error.code === 404) {
+    return null;
+  }
+  return fail(`The contract at ${address} couldn't be read: ${JSON.stringify(error)}`);
+}
+
+async function stellarBalance(source: string, asset: string, address: string): Promise<bigint> {
+  const read = new TransactionBuilder(await stellarRpc.getAccount(source), {
+    fee: BASE_FEE,
+    networkPassphrase: STELLAR_TESTNET.passphrase,
+  })
+    .addOperation(new Contract(asset).call("balance", new StellarAddress(address).toScVal()))
+    .setTimeout(30)
+    .build();
+  const simulated = await stellarRpc.simulateTransaction(read);
+  if (!rpc.Api.isSimulationSuccess(simulated) || simulated.result === undefined) {
+    return fail(`The USDC balance of ${address} couldn't be read on ${STELLAR_TESTNET.title}`);
+  }
+  const balance: unknown = scValToNative(simulated.result.retval);
+  return typeof balance === "bigint"
+    ? balance
+    : fail(`The USDC balance of ${address} is ${String(balance)}, not a number`);
+}
+
+async function payOnStellar(): Promise<StellarPayment> {
+  const { network, title, explorer } = STELLAR_TESTNET;
+  const secret = stellarSecret();
+  const buyer = Keypair.fromSecret(secret).publicKey();
+
+  const option = await offerOn(network, title);
+  if (!StrKey.isValidContract(option.payTo) || !StrKey.isValidContract(option.asset)) {
+    return fail(`${args.url} offers no C… payTo and USDC contract on ${title}`);
+  }
+  const { payTo, asset, amount } = option;
+  const contractBefore = await contractWasmHash(payTo);
+  if (contractBefore !== null && !args["allow-code"]) {
+    return fail(
+      `${payTo} already has a contract on ${title}. Pass --allow-code to pay it anyway, or pay a Stellar Receiving address with none`,
+    );
+  }
+  const balanceBefore = await stellarBalance(buyer, asset, payTo);
+  console.log(
+    `\n${title}: paying ${amount} to ${payTo}, which has ${contractBefore === null ? "no contract" : "a contract"}`,
+  );
+
+  const client = new x402Client().register(
+    network,
+    new ExactStellarScheme(createEd25519Signer(secret, network)),
+  );
+  const transaction = await payWith(wrapFetchWithPayment(fetch, client));
+
+  const landed = await stellarRpc.pollTransaction(transaction, { attempts: 30 });
+  const balanceAfter = await stellarBalance(buyer, asset, payTo);
+  if (
+    landed.status !== rpc.Api.GetTransactionStatus.SUCCESS ||
+    balanceAfter - balanceBefore !== BigInt(amount)
+  ) {
+    return fail(
+      `${transaction} has status ${landed.status} and moved ${balanceAfter - balanceBefore}, not ${amount}`,
+    );
+  }
+  console.log(`  settled in ${explorer}${transaction}`);
+
+  return {
+    network,
+    url: args.url,
+    buyer,
+    payTo,
+    asset,
+    amount,
+    contractBefore,
+    contractAfter: await contractWasmHash(payTo),
+    balanceBefore: balanceBefore.toString(),
+    balanceAfter: balanceAfter.toString(),
+    transaction,
+    ledger: landed.ledger,
+    explorer: `${explorer}${transaction}`,
     paidAt: new Date().toISOString(),
   };
 }
@@ -160,7 +323,7 @@ mkdirSync(dirname(resultsFile), { recursive: true });
 const saved: unknown = existsSync(resultsFile) ? JSON.parse(readFileSync(resultsFile, "utf8")) : {};
 const results = typeof saved === "object" && saved !== null ? { ...saved } : {};
 for (const name of chains) {
-  const payment = await pay(name);
+  const payment = name === STELLAR_TESTNET.name ? await payOnStellar() : await pay(name);
   Object.assign(results, { [name]: payment });
   writeFileSync(resultsFile, `${JSON.stringify(results, null, 2)}\n`);
 }
