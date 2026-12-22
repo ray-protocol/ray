@@ -109,6 +109,7 @@ async function payOnStellar(settlements: SettlementsFor, payTo: string = WALLET_
 
 describe("a Buyer's first payment to the Owner's Stellar Receiving address", () => {
   it("verifies, settles with the Facilitator paying the fee, and adds the payment once", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(Date.now());
     expect(stellarReceivingAddress(walletId(OWNER, 1))).toBe(WALLET_1);
     const { post, sent } = await payOnStellar(raySettlements);
 
