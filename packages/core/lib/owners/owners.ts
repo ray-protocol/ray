@@ -13,11 +13,14 @@ import {
   apiKeyHint,
   ownerNamedIn,
 } from "./api-keys.ts";
+import { parseWalletName } from "./wallet-names.ts";
+import type { WalletNameError } from "./wallet-names.ts";
 
 export const API_KEYS_PER_OWNER = 10;
 
 export type UnifiedWallet = {
   readonly index: number;
+  readonly name: string;
   readonly walletId: WalletId;
   readonly receivingAddress: Address;
 };
@@ -47,6 +50,19 @@ export class UnifiedWalletsFullError extends TaggedError("UnifiedWalletsFullErro
     super({
       ...args,
       message: `An Owner has at most ${UNIFIED_WALLETS_PER_OWNER} Unified Wallets.`,
+    });
+  }
+}
+
+export class UnifiedWalletNotFoundError extends TaggedError("UnifiedWalletNotFoundError")<{
+  owner: string;
+  index: number;
+  message: string;
+}> {
+  constructor(args: Readonly<{ owner: string; index: number }>) {
+    super({
+      ...args,
+      message: `You have no Unified Wallet with the number ${args.index}. Open it from your Unified Wallets.`,
     });
   }
 }
@@ -83,9 +99,9 @@ export class UnknownApiKeyError extends TaggedError("UnknownApiKeyError")<{
 
 export type OwnerService = ReturnType<typeof createOwnerService>;
 
-function unifiedWallet(owner: string, index: number): UnifiedWallet {
+function unifiedWallet(owner: string, index: number, name: string): UnifiedWallet {
   const id = walletId(owner, index);
-  return { index, walletId: id, receivingAddress: receivingAddress(id) };
+  return { index, name, walletId: id, receivingAddress: receivingAddress(id) };
 }
 
 export function createOwnerService({ db, now, randomBytes, newId }: OwnerServiceDeps) {
@@ -94,29 +110,61 @@ export function createOwnerService({ db, now, randomBytes, newId }: OwnerService
       (
         await query("list the Unified Wallets", () =>
           db
-            .select({ walletIndex: unifiedWallets.walletIndex })
+            .select({ walletIndex: unifiedWallets.walletIndex, name: unifiedWallets.name })
             .from(unifiedWallets)
             .where(eq(unifiedWallets.owner, owner))
             .orderBy(asc(unifiedWallets.walletIndex)),
         )
       ).map((rows) => ({
-        items: rows.map(({ walletIndex }) => unifiedWallet(owner, walletIndex)),
+        items: rows.map(({ walletIndex, name }) => unifiedWallet(owner, walletIndex, name)),
         limit: UNIFIED_WALLETS_PER_OWNER,
       })),
 
     createUnifiedWallet: async (
       owner: string,
-    ): Promise<Result<UnifiedWallet, UnifiedWalletsFullError | DatabaseError>> => {
+      name: string,
+    ): Promise<
+      Result<UnifiedWallet, WalletNameError | UnifiedWalletsFullError | DatabaseError>
+    > => {
+      const parsed = parseWalletName(name);
+      if (parsed.isErr()) {
+        return parsed;
+      }
       const countFor = sql`(SELECT count(*) FROM ${unifiedWallets} WHERE owner = ${owner})`;
       const created = await query("create a Unified Wallet", () =>
         db.values<[number]>(
-          sql`INSERT INTO ${unifiedWallets} (owner, wallet_index, created_at) SELECT ${owner}, ${countFor}, ${now()} WHERE ${countFor} < ${UNIFIED_WALLETS_PER_OWNER} RETURNING wallet_index`,
+          sql`INSERT INTO ${unifiedWallets} (owner, wallet_index, name, created_at) SELECT ${owner}, ${countFor}, ${parsed.value}, ${now()} WHERE ${countFor} < ${UNIFIED_WALLETS_PER_OWNER} RETURNING wallet_index`,
         ),
       );
       return created.andThen(([row]) =>
         row === undefined
           ? Result.err(new UnifiedWalletsFullError({ owner }))
-          : Result.ok(unifiedWallet(owner, row[0])),
+          : Result.ok(unifiedWallet(owner, row[0], parsed.value)),
+      );
+    },
+
+    renameUnifiedWallet: async (
+      owner: string,
+      index: number,
+      name: string,
+    ): Promise<
+      Result<UnifiedWallet, WalletNameError | UnifiedWalletNotFoundError | DatabaseError>
+    > => {
+      const parsed = parseWalletName(name);
+      if (parsed.isErr()) {
+        return parsed;
+      }
+      const renamed = await query("rename the Unified Wallet", () =>
+        db
+          .update(unifiedWallets)
+          .set({ name: parsed.value })
+          .where(and(eq(unifiedWallets.owner, owner), eq(unifiedWallets.walletIndex, index)))
+          .returning({ walletIndex: unifiedWallets.walletIndex }),
+      );
+      return renamed.andThen((rows) =>
+        rows.length === 0
+          ? Result.err(new UnifiedWalletNotFoundError({ owner, index }))
+          : Result.ok(unifiedWallet(owner, index, parsed.value)),
       );
     },
 
