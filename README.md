@@ -4,37 +4,47 @@
   <h1 style="margin-top:20px;">Ray Protocol</h1>
 </div>
 
-Ray lets a Seller with only a Stellar wallet take [x402](https://x402.org) payments in USDC on EVM chains. The Seller then moves the money to Stellar with one signature.
+**Get paid in any stablecoin, on any chain. Keep the money on Stellar.**
 
-Ray is for a Seller that sells access to an API and keeps its money on Stellar. Most x402 Buyers pay on Base and other EVM chains. Without Ray, the Seller needs an EVM wallet and a facilitator on each chain, and must bridge the money by hand.
+Ray lets merchants and API providers accept agentic payments natively on any chain and settle them to one Stellar wallet. No extra wallets, no gas, no manual bridging. Buyers pay natively with the client they already use, with no plugin or extension.
 
-1. The Seller signs in to Ray's website with its Stellar wallet. That wallet is the **Owner**. The Owner gets a **Unified Wallet** with one **Receiving address** for all EVM chains.
-2. The Seller adds `@rayprotocol/x402` to its x402 server. Buyers pay on their own chain, and Ray's Facilitator pays the gas.
-3. To withdraw, the Owner signs one Stellar transaction. Circle CCTP carries the USDC from each chain to Stellar, and Ray's Relayer pays every fee.
+## Why
 
-Ray never holds the money. The contracts have no admin and no upgrade function, and an Owner can finish a Withdrawal without Ray. The design is in [`docs/ray.md`](docs/ray.md).
+Most agentic payments happen on EVM chains, and only a few on Stellar ([x402stats](https://x402stats.io/), [Rail402 Explorer](https://explorer.rail402.dev/)). A provider that accepts only Stellar misses most buyers. To accept the rest, it needs a wallet with gas, a facilitator and a bridge on every chain. Ray replaces all three.
 
-## Try it on testnet
+## How it works
 
-Ray runs on testnet at [testnet-app.useray.xyz](https://testnet-app.useray.xyz). Its Facilitator is `https://testnet-facilitator.useray.xyz`.
+1. **Sign in** with a Stellar wallet and get a payment address on every chain Ray supports.
+2. **Accept payments.** Add the Ray SDK to your server. Buyers pay with their own client, and Ray pays the gas.
+3. **Withdraw** with one Stellar signature. Ray bridges every balance to Stellar and pays every fee.
 
-1. Sign in at [testnet-app.useray.xyz](https://testnet-app.useray.xyz) with a Stellar wallet set to Testnet, such as Freighter. Add a USDC trustline to the account, because Withdrawals pay USDC to it.
-2. Create a Unified Wallet and an API key. Copy the key when the app shows it: Ray shows it only once.
-3. Install the SDK in your x402 server and give it the Facilitator's URL and your key:
+Ray is non-custodial. The contracts have no admin and no upgrade path, and you can finish a withdrawal without Ray.
 
-   ```sh
-   npm i @rayprotocol/x402
-   ```
+Try it on testnet at [testnet-app.useray.xyz](https://testnet-app.useray.xyz).
 
-   Each Unified Wallet's page has the code to copy, with its Wallet ID and the Facilitator's URL. [`examples/paid-api`](examples/paid-api) is a working server, and [`examples/buyer`](examples/buyer) pays it with stock x402 clients on Base Sepolia, Arbitrum Sepolia, Arc testnet and Stellar testnet. [`examples/README.md`](examples/README.md) tells how to run them.
+## Development
 
-4. On the Withdraw page, choose the Unified Wallet, review the amounts and sign once. Each chain must hold at least 1 USDC to be in the Withdrawal.
+Needs Node 23.6 or later and [Vite+](https://viteplus.dev) (`vp`). The contracts also need [Foundry](https://getfoundry.sh) and the [Stellar CLI](https://developers.stellar.org/docs/tools/cli).
 
-[`docs/recorded-runs.md`](docs/recorded-runs.md) links each transaction of the recorded runs, including a run on the live site. To run Ray on your own computer, read [`docs/development.md`](docs/development.md).
+```sh
+vp install                 # install dependencies
+vp run ready               # run every TypeScript check that CI runs
+vp run db:migrate:local    # create the local database
+examples/fund-testnets.sh  # create and fund the testnet keys, except the Relayer's
+```
+
+Start the Facilitator (port 8787) and the app (port 5173), each in its own terminal:
+
+```sh
+cd apps/facilitator && vp run dev
+cd apps/app && vp run dev
+```
+
+[`docs/development.md`](docs/development.md) lists every environment variable. [`examples/README.md`](examples/README.md) runs a paid API and a buyer against it. Design: [`docs/ray.md`](docs/ray.md). Terms: [`GLOSSARY.md`](GLOSSARY.md). Decisions: [`docs/adr`](docs/adr).
 
 ## Contracts
 
-The two EVM contracts have the same address on each chain. [`docs/contracts.md`](docs/contracts.md) gives the deploy transactions and Circle's contracts.
+Testnet deployments. Each EVM contract has the same address on every chain. Deploy transactions: [`docs/contracts.md`](docs/contracts.md).
 
 | Contract                    | Address                                                                                                                                                                                                                                                                                                                                            |
 | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -42,22 +52,22 @@ The two EVM contracts have the same address on each chain. [`docs/contracts.md`]
 | `RayFactory`                | `0x79aD1053391E3aDff27206E4dF113AdBfbf166D3` on [Base Sepolia](https://sepolia.basescan.org/address/0x79aD1053391E3aDff27206E4dF113AdBfbf166D3), [Arbitrum Sepolia](https://sepolia.arbiscan.io/address/0x79aD1053391E3aDff27206E4dF113AdBfbf166D3), [Arc testnet](https://testnet.arcscan.app/address/0x79aD1053391E3aDff27206E4dF113AdBfbf166D3) |
 | `RayAccount` implementation | `0x987C3C47f5DDd3D9cf677f2A9210A5E7bC4b157a` on [Base Sepolia](https://sepolia.basescan.org/address/0x987C3C47f5DDd3D9cf677f2A9210A5E7bC4b157a), [Arbitrum Sepolia](https://sepolia.arbiscan.io/address/0x987C3C47f5DDd3D9cf677f2A9210A5E7bC4b157a), [Arc testnet](https://testnet.arcscan.app/address/0x987C3C47f5DDd3D9cf677f2A9210A5E7bC4b157a) |
 
-## Not finished
+## Roadmap
 
-- Ray runs on testnet only. It has no mainnet addresses, and the contracts have had no audit.
-- The Withdraw page can show a Leg as not arrived when its USDC did arrive. The live run's Arbitrum Sepolia Leg was minted, but the Relayer did not save the mint ([#67](https://github.com/ray-protocol/ray/issues/67)).
-- The app serves no `stellar.toml`. Sign-in on the app's own page works, but a wallet that looks for the file does not find it.
-- The docs site is in [`apps/docs`](apps/docs), a Mintlify project. It is not published at `docs.useray.xyz` yet.
-- Most of the website's pages have no automated tests. The app's tests cover its withdrawal server functions, the Relayer's Durable Object and how the Withdraw page shows a Withdrawal.
+Goal: any buyer pays in any stablecoin, on any chain, over any agentic payment protocol. Ray settles it all to one Stellar wallet.
 
-Nothing in the recorded runs is mocked. They use the real chains, Circle's Iris sandbox and the contracts above. Only the automated tests use fakes.
+**Today, on testnet:** x402 payments in USDC on Base, Arbitrum, Arc and Stellar, bridged with Circle CCTP. Nothing in it is mocked.
 
-## More
+**Next:**
 
-- [`docs/development.md`](docs/development.md): how to run each part, and the environment variables
-- [`apps/docs`](apps/docs): the docs site
-- [`docs/recorded-runs.md`](docs/recorded-runs.md): the transactions of each recorded run
-- [`docs/contracts.md`](docs/contracts.md): the contracts and their deploys
-- [`docs/ray.md`](docs/ray.md): the design
-- [`GLOSSARY.md`](GLOSSARY.md): the terms
-- [`docs/adr`](docs/adr): the decisions
+- **Protocols:** [MPP](https://developers.stellar.org/docs/build/agentic-payments/mpp), next to x402.
+- **Stablecoins:** USDT0, USDe, PYUSD, EURC and more.
+- **Bridges:** LayerZero and Axelar, next to Circle CCTP.
+- **Chains:** more EVM chains, and chains beyond EVM.
+- **Mainnet,** after an audit of the contracts.
+
+Open work is in [GitHub Issues](https://github.com/ray-protocol/ray/issues).
+
+## License
+
+No license yet. Until a `LICENSE` file is added, the code is public but not open source.

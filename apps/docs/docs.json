@@ -3,7 +3,7 @@
   "theme": "mint",
   "version": 2,
   "name": "Ray",
-  "description": "Ray lets a Seller with a Stellar wallet take agentic payments in USDC on EVM chains and on Stellar, into one Unified Wallet, and withdraw to Stellar with one signature.",
+  "description": "Get paid in any stablecoin, on any chain. Keep the money on Stellar.",
   "colors": {
     "primary": "#171717",
     "light": "#ededed",

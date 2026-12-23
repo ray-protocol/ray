@@ -259,7 +259,7 @@ components:
           type: string
     PaymentRequirements:
       type: object
-      description: One payment option from the Seller's 402 answer.
+      description: One payment option from the provider's 402 answer.
       required: [scheme, network, asset, amount, payTo, maxTimeoutSeconds, extra]
       properties:
         scheme:

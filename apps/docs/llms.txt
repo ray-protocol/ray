@@ -1,6 +1,8 @@
 # Ray
 
-> Ray lets a Seller with only a Stellar wallet take agentic payments in USDC on EVM chains and on Stellar, into one Unified Wallet. Buyers, often AI agents, pay per request with stock x402 clients on their own chain. Ray supports the x402 protocol now, and MPP comes later. The Owner moves the USDC from every chain to Stellar with one signature, through Circle CCTP V2. Ray never holds the money.
+> Ray lets merchants and API providers accept agentic payments natively on any chain and settle them to one Stellar wallet. No extra wallets, no gas, no manual bridging. Buyers, often AI agents, pay natively with the client they already use, with no plugin or extension. Ray is non-custodial.
+
+Today Ray settles x402 payments in USDC, bridged with Circle CCTP V2. MPP, more stablecoins, more bridges and more chains are next.
 
 Ray runs on testnet only. The contracts have had no audit.
 
@@ -10,7 +12,7 @@ Key facts:
 - Facilitator: https://testnet-facilitator.useray.xyz (stock x402 v2, Bearer API key, USDC only, `exact` scheme only)
 - Chains: Base Sepolia `eip155:84532`, Arbitrum Sepolia `eip155:421614`, Arc testnet `eip155:5042002`, Stellar testnet `stellar:testnet`
 - SDK: `npm i @rayprotocol/x402` (ESM, 0.1.0). It exports `accepts()`, `walletId()`, `receivingAddress()`, `stellarReceivingAddress()`, `RAY_CHAINS`, `RAY_FACTORY` and 4 error classes.
-- Seller code: build the stock `HTTPFacilitatorClient` with `url: "https://testnet-facilitator.useray.xyz"` and `createAuthHeaders` that sends `Authorization: Bearer <API key>` on `verify`, `settle` and `supported`. Put `await accepts({ walletId, price, env: "testnet", facilitator })` in each route's `accepts`. Register `eip155:*` with `ExactEvmScheme` and `stellar:*` with `ExactStellarScheme`.
+- Provider code: build the stock `HTTPFacilitatorClient` with `url: "https://testnet-facilitator.useray.xyz"` and `createAuthHeaders` that sends `Authorization: Bearer <API key>` on `verify`, `settle` and `supported`. Put `await accepts({ walletId, price, env: "testnet", facilitator })` in each route's `accepts`. Register `eip155:*` with `ExactEvmScheme` and `stellar:*` with `ExactStellarScheme`.
 - Always set `url`. Without it, `HTTPFacilitatorClient` sends the API key to https://x402.org/facilitator.
 - With `@x402/hono` 2.35, install `hono@4`.
 - A Wallet ID (`ray_` + 32 base32 characters) is public. An API key (`ray_sk_…`) is secret and belongs to the Owner, not to one Unified Wallet.
@@ -18,13 +20,13 @@ Key facts:
 - Ray's Facilitator settles a payment only when `payTo` is a Receiving address of the API key's Owner.
 - A Withdrawal has one Leg per chain. Each Leg moves at least 1 USDC. The recipient is one Stellar address, by default the Owner's account, and a `G…` recipient needs a USDC trustline.
 
-Terms: agentic payment, Seller, Buyer, Owner, Unified Wallet, Wallet name, Wallet ID, Receiving address, API key, Facilitator, Environment, Withdrawal, Leg. Definitions: https://docs.useray.xyz/reference/glossary.md
+Terms: agentic payment, Provider, Buyer, Owner, Unified Wallet, Wallet name, Wallet ID, Receiving address, API key, Facilitator, Environment, Withdrawal, Leg. Definitions: https://docs.useray.xyz/reference/glossary.md
 
 ## Get started
 
 - [Introduction](https://docs.useray.xyz/index.md): What Ray is.
 - [Quickstart](https://docs.useray.xyz/quickstart.md): Sign in, create a Unified Wallet and an API key, add accepts() to a Hono or Express server, and take a payment.
-- [Pay a Ray Seller](https://docs.useray.xyz/quickstart-buyers.md): Buyer code for EVM chains and Stellar.
+- [Pay a provider](https://docs.useray.xyz/quickstart-buyers.md): Buyer code for EVM chains and Stellar.
 - [How Ray works](https://docs.useray.xyz/how-it-works.md): The payment path and the Withdrawal path.
 
 ## Concepts

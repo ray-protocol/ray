@@ -1,11 +1,11 @@
 ---
 name: ray
-description: Add Ray to a TypeScript x402 server so it takes agentic payments in USDC on Base Sepolia, Arbitrum Sepolia, Arc testnet and Stellar testnet into one Unified Wallet, or pay a Ray Seller from a Buyer. Use when code imports @rayprotocol/x402, when a user mentions Ray, a Unified Wallet, a Wallet ID (ray_…) or testnet-facilitator.useray.xyz, or wants x402 payments that end up on Stellar.
+description: Add Ray to a TypeScript x402 server so it takes agentic payments in USDC on Base Sepolia, Arbitrum Sepolia, Arc testnet and Stellar testnet into one Unified Wallet, or pay a Ray provider from a Buyer. Use when code imports @rayprotocol/x402, when a user mentions Ray, a Unified Wallet, a Wallet ID (ray_…) or testnet-facilitator.useray.xyz, or wants x402 payments that end up on Stellar.
 ---
 
 # Ray
 
-Ray lets a Seller with only a Stellar wallet take agentic payments in USDC on EVM chains and on Stellar. Ray supports the x402 protocol now, and MPP comes later. Buyers use stock x402 clients. The Owner withdraws to Stellar with one signature in the app. Ray runs on testnet only.
+Ray lets merchants and API providers accept agentic payments natively on any chain and settle them to one Stellar wallet. No extra wallets, no gas, no manual bridging. Today Ray settles x402 payments in USDC, and MPP is next. Buyers pay with stock x402 clients, with no plugin or extension. The Owner withdraws to Stellar with one signature in the app. Ray runs on testnet only.
 
 Docs: https://docs.useray.xyz/llms.txt
 
@@ -88,7 +88,7 @@ serve({ fetch: app.fetch, port: 4021 });
 
 `curl -i http://localhost:4021/weather` must answer `402` with a `PAYMENT-REQUIRED` header. It lists 4 options: 3 EVM chains with the same `0x…` `payTo`, and Stellar with a `C…` `payTo`. `receivingAddress(walletId)` and `stellarReceivingAddress(walletId)` from `@rayprotocol/x402` give the expected values.
 
-## Pay a Ray Seller
+## Pay a provider
 
 A Buyer needs nothing from Ray. Use `@x402/fetch`:
 

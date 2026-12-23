@@ -1,21 +1,23 @@
 ---
 title: "Ray"
 sidebarTitle: "Introduction"
-description: "Agentic payments on every chain, kept on Stellar."
-keywords: ["Ray", "agentic payments", "x402", "Stellar", "USDC"]
+description: "Get paid in any stablecoin, on any chain. Keep the money on Stellar."
+keywords: ["Ray", "agentic payments", "x402", "MPP", "Stellar", "stablecoin"]
 ---
 
-Ray lets a Seller with a Stellar wallet take agentic payments in USDC on Base, Arbitrum, Arc and Stellar. The USDC from every chain lands in one Unified Wallet, and one signature moves it to Stellar. Ray supports x402 now, and MPP comes later.
+Ray lets merchants and API providers accept agentic payments natively on any chain and settle them to one Stellar wallet. No extra wallets, no gas, no manual bridging. Buyers pay natively with the client they already use, with no plugin or extension.
 
-Ray never holds your money, and nobody can change its contracts.
+Ray is non-custodial. The contracts have no admin and no upgrade path.
 
-<Info>Ray runs on testnet only. Use test USDC.</Info>
+<Info>
+  Ray runs on testnet. Today it settles x402 payments in USDC. See [Testnet](/reference/testnet).
+</Info>
 
 <Columns cols={2}>
   <Card title="Quickstart" href="/quickstart">
     Take your first payment.
   </Card>
-  <Card title="Pay a Ray Seller" href="/quickstart-buyers">
+  <Card title="Pay a provider" href="/quickstart-buyers">
     Pay with a stock x402 client.
   </Card>
   <Card title="How Ray works" href="/how-it-works">
@@ -25,3 +27,11 @@ Ray never holds your money, and nobody can change its contracts.
     The one function your server adds.
   </Card>
 </Columns>
+
+## Roadmap
+
+- **Protocols:** MPP, next to x402.
+- **Stablecoins:** USDT0, USDe, PYUSD, EURC and more.
+- **Bridges:** LayerZero and Axelar, next to Circle CCTP.
+- **Chains:** more EVM chains, and chains beyond EVM.
+- **Mainnet,** after an audit of the contracts.
