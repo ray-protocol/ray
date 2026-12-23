@@ -8,50 +8,18 @@ keywords: ["x402 server", "middleware", "accepts", "test"]
 Your middleware, routes and handlers stay the same.
 
 ```sh
-npm i @rayprotocol/x402 @x402/stellar
+npm i @rayprotocol/x402 @x402/core @x402/evm @x402/stellar @x402/hono hono@4 @hono/node-server
 ```
 
+Add `"type": "module"` to `package.json`. Use `hono@4`, because `@x402/hono` 2.35 refuses Hono 5.
+
+The highlighted lines are what Ray adds:
+
 1. Point the facilitator client at Ray, with your API key.
-
-   ```diff
-   - const facilitator = new HTTPFacilitatorClient({ url: "https://x402.org/facilitator" });
-   + const headers = { Authorization: `Bearer ${process.env.RAY_API_KEY}` };
-   + const facilitator = new HTTPFacilitatorClient({
-   +   url: "https://testnet-facilitator.useray.xyz",
-   +   createAuthHeaders: async () => ({ verify: headers, settle: headers, supported: headers }),
-   + });
-   ```
-
-2. Replace each route’s `accepts` list.
-
-   ```diff
-     "GET /weather": {
-   -   accepts: [
-   -     { scheme: "exact", price: "$0.01", network: "eip155:84532", payTo: "0xYourAddress" },
-   -   ],
-   +   accepts: await accepts({
-   +     walletId: process.env.WALLET_ID!,
-   +     price: "$0.01",
-   +     env: "testnet",
-   +     facilitator,
-   +   }),
-       description: "Today's weather",
-       mimeType: "application/json",
-     },
-   ```
-
+2. Replace each route’s `accepts` list with `accepts()`.
 3. Register a scheme for each kind of chain.
 
-   ```diff
-     const server = new x402ResourceServer(facilitator)
-   -   .register("eip155:84532", new ExactEvmScheme());
-   +   .register("eip155:*", new ExactEvmScheme())
-   +   .register("stellar:*", new ExactStellarScheme());
-   ```
-
-## 2 routes, 2 Unified Wallets
-
-```ts server.ts
+```ts server.ts {2,6,9-13,17-22,29-30}
 import { serve } from "@hono/node-server";
 import { accepts } from "@rayprotocol/x402";
 import { HTTPFacilitatorClient, x402ResourceServer } from "@x402/core/server";
@@ -66,18 +34,15 @@ const facilitator = new HTTPFacilitatorClient({
   createAuthHeaders: async () => ({ verify: headers, settle: headers, supported: headers }),
 });
 
-const pay = (walletId: string, price: string) =>
-  accepts({ walletId, price, env: "testnet", facilitator });
-
 const routes = {
   "GET /weather": {
-    accepts: await pay(process.env.WEATHER_WALLET_ID!, "$0.01"),
+    accepts: await accepts({
+      walletId: process.env.WALLET_ID!,
+      price: "$0.01",
+      env: "testnet",
+      facilitator,
+    }),
     description: "Today's weather",
-    mimeType: "application/json",
-  },
-  "GET /forecast": {
-    accepts: await pay(process.env.FORECAST_WALLET_ID!, "$0.05"),
-    description: "The forecast for 7 days",
     mimeType: "application/json",
   },
 };
@@ -88,8 +53,7 @@ const server = new x402ResourceServer(facilitator)
 
 const app = new Hono()
   .use(paymentMiddleware(routes, server))
-  .get("/weather", (c) => c.json({ forecast: "sunny" }))
-  .get("/forecast", (c) => c.json({ days: ["sunny", "rain"] }));
+  .get("/weather", (c) => c.json({ forecast: "sunny" }));
 
 serve({ fetch: app.fetch, port: 4021 });
 ```

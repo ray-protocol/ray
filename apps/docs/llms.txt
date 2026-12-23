@@ -36,7 +36,7 @@ Terms: agentic payment, Seller, Buyer, Owner, Unified Wallet, Wallet name, Walle
 
 ## Guides
 
-- [Add Ray to an x402 server](https://docs.useray.xyz/guides/x402-server.md): Three diffs, a two-route server and a script that checks the 402 answer.
+- [Add Ray to an x402 server](https://docs.useray.xyz/guides/x402-server.md): A full server with the lines Ray adds highlighted, and a script that checks the 402 answer.
 - [Use another Facilitator](https://docs.useray.xyz/guides/other-facilitators.md): x402.org alone or next to Ray's, and the first Stellar payment.
 - [Troubleshooting](https://docs.useray.xyz/guides/troubleshooting.md): Each error message and its fix.
 - [Run the examples](https://docs.useray.xyz/guides/examples.md): The repository's paid API and Buyer.
