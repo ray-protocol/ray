@@ -21,7 +21,6 @@ export default defineConfig(({ command }) => ({
   run: {
     tasks: {
       dev: { command: "cf dev --port 8787", cache: false },
-      deploy: { command: "cf deploy", cache: false },
     },
   },
 }));
