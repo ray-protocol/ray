@@ -8,14 +8,14 @@ db  ←  core  ←  evm · stellar · circle  ←  apps
         x402
 ```
 
-| Package                | Entry points                                                                                                                      | What it holds                                                                           |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `@rayprotocol/db`      | `schema`, `migrations`                                                                                                            | The D1 tables, and the migrations drizzle-kit writes for them. No logic                 |
-| `@rayprotocol/core`    | `chains`, `wallets`, `legs`, `ray-factory`, `cctp`, `owners`, `sign-in`, `payments`, `activity`, `usdc`, `withdrawals`, `relayer` | The business logic, as services, and the ports that adapters implement                  |
-| `@rayprotocol/evm`     | `settlement`, `chain-client`, `usdc`                                                                                              | x402 settlement, the relayer's calls and USDC reads on each EVM chain, through viem     |
-| `@rayprotocol/stellar` | `client`, `transactions`, `settlement`, `usdc`                                                                                    | The relayer's Stellar transactions, x402 settlement and USDC reads, through Stellar RPC |
-| `@rayprotocol/circle`  | `iris`                                                                                                                            | Fast Transfer fees and message attestations from Circle's Iris                          |
-| `@rayprotocol/x402`    | `.`                                                                                                                               | The Seller's SDK: `accepts()`, and the chain and address helpers                        |
+| Package                | Entry points                                                                                                                      | What it holds                                                                              |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `@rayprotocol/db`      | `schema`, `migrations`                                                                                                            | The D1 tables, and the migrations drizzle-kit writes for them. No logic                    |
+| `@rayprotocol/core`    | `chains`, `wallets`, `legs`, `ray-factory`, `cctp`, `owners`, `sign-in`, `payments`, `activity`, `usdc`, `withdrawals`, `relayer` | The business logic, as services, and the ports that adapters implement                     |
+| `@rayprotocol/evm`     | `settlement`, `chain-client`, `usdc`                                                                                              | x402 settlement, the relayer's calls and USDC reads on each EVM chain, through viem        |
+| `@rayprotocol/stellar` | `client`, `transactions`, `settlement`, `usdc`                                                                                    | The relayer's Stellar transactions, x402 settlement and USDC reads, through Stellar RPC    |
+| `@rayprotocol/circle`  | `iris`                                                                                                                            | Fast Transfer fees and message attestations from Circle's Iris                             |
+| `@rayprotocol/x402`    | `.`                                                                                                                               | The Seller's SDK on npm, with core bundled: `accepts()`, and the chain and address helpers |
 
 ## Layers
 
@@ -45,7 +45,7 @@ packages/
     tests/       ← tests and fixtures, private to the package.
 ```
 
-A package's root files are its entry points. Its `package.json` `exports` lists them as TypeScript source (`"./owners": "./owners.ts"`), so a workspace import such as `@rayprotocol/core/owners` resolves to the entry point itself. Give each concern its own entry point, not one barrel `index.ts`. `@rayprotocol/x402` is the exception: its `index.ts` is the API that Sellers install.
+A package's root files are its entry points. Its `package.json` `exports` lists them as TypeScript source (`"./owners": "./owners.ts"`), so a workspace import such as `@rayprotocol/core/owners` resolves to the entry point itself. Give each concern its own entry point, not one barrel `index.ts`. `@rayprotocol/x402` is the exception: its `index.ts` is the API that Sellers install. It is also the only package that is published. `vp pack` bundles the parts of core that it uses into `dist/`, as ESM with type declarations, and `publishConfig.exports` points the published package at `dist/`. So `@rayprotocol/core` is only a dev dependency, and the other dependencies stay npm dependencies. `vp run check:x402` installs the packed tarball in plain Node and imports it.
 
 - **Entry points only.** Code outside a package imports only the package's root files.
 - **Freedom inside a package.** A package's own files import each other freely.
