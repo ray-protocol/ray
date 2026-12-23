@@ -295,6 +295,14 @@
       "source": "emilkowalski/skills",
       "sourceType": "github"
     },
+    "mintlify": {
+      "commit": "6d3433c78148a848f439c92edc6087d32338d3ea",
+      "computedHash": "7925b5f9bd56129c75415ca2ba0bdaf8625aeb92d6649f5d12063e58e8ad4a93",
+      "ref": "main",
+      "skillPath": "agent-context/context/skills/mintlify/SKILL.md",
+      "source": "mintlify/docs",
+      "sourceType": "github"
+    },
     "mobile-native": {
       "commit": "8660acef2380863cd8a6f40febd208e4f396d0d2",
       "computedHash": "5a0abd703e9dbe3fa2da28e839097454bafeaac60a6d804be372af5c92f72768",
