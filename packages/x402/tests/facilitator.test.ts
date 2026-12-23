@@ -1,68 +1,80 @@
-import { once } from "node:events";
-import { createServer } from "node:http";
-import type { PaymentPayload, PaymentRequirements } from "@x402/core/types";
 import { HTTPFacilitatorClient } from "@x402/core/server";
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
-import { createFacilitator } from "../index.ts";
-import x402OrgSupported from "./fixtures/x402-org-supported.json" with { type: "json" };
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { accepts } from "../index.ts";
+import raySupported from "./fixtures/ray-testnet-supported.json" with { type: "json" };
 
-type Seen = { readonly method: string; readonly path: string; readonly authorization: string };
+const TESTNET_FACILITATOR_URL = "https://testnet-facilitator.useray.xyz";
+const API_KEY = "ray_sk_test";
+const SPIKE_WALLET_ID = "ray_rdh2aj4khsfpktd6epzdntgfszuklo5a";
+const SPIKE_RECEIVING_ADDRESS = "0xe807138d58d3fdD0fF9Fab6bcf0751bB291878FB";
+const SPIKE_STELLAR_RECEIVING_ADDRESS = "CD4T2BQ4TBMGOWHY5D6VHRJP2VOZ5ZYYBPHZPHIS4FY55IRZRYOT23OL";
+
+type Seen = { readonly method: string; readonly url: string; readonly authorization: string };
 
 const seen: Array<Seen> = [];
 
-const server = createServer((request, response) => {
-  seen.push({
-    method: request.method ?? "",
-    path: request.url ?? "",
-    authorization: request.headers.authorization ?? "",
-  });
-  response.setHeader("content-type", "application/json");
-  const body =
-    request.url === "/supported"
-      ? x402OrgSupported
-      : request.url === "/verify"
-        ? { isValid: true, payer: "0x0000000000000000000000000000000000000002" }
-        : { success: true, transaction: "0x01", network: "eip155:84532" };
-  response.end(JSON.stringify(body));
+const rayTestnetFacilitator = vi.fn<typeof fetch>((input, init) => {
+  const request = new Request(input, init);
+  const authorization = request.headers.get("authorization") ?? "";
+  seen.push({ method: request.method, url: request.url, authorization });
+  const known =
+    request.url === `${TESTNET_FACILITATOR_URL}/supported` && authorization === `Bearer ${API_KEY}`;
+  return Promise.resolve(
+    known ? Response.json(raySupported) : Response.json({ error: "unauthorized" }, { status: 401 }),
+  );
 });
 
-const requirements: PaymentRequirements = {
-  scheme: "exact",
-  network: "eip155:84532",
-  asset: "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
-  amount: "10000",
-  payTo: "0xe807138d58d3fdD0fF9Fab6bcf0751bB291878FB",
-  maxTimeoutSeconds: 300,
-  extra: { name: "USDC", version: "2" },
-};
-const payload: PaymentPayload = { x402Version: 2, accepted: requirements, payload: {} };
-
-let url = "";
-
-beforeAll(async () => {
-  server.listen(0, "127.0.0.1");
-  await once(server, "listening");
-  const address = server.address();
-  url = `http://127.0.0.1:${typeof address === "object" && address !== null ? address.port : 0}`;
+beforeEach(() => {
+  seen.length = 0;
+  vi.stubGlobal("fetch", rayTestnetFacilitator);
 });
 
-afterAll(() => {
-  server.close();
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
-describe("createFacilitator", () => {
-  it("returns a stock HTTPFacilitatorClient that sends the API key as a Bearer token", async () => {
-    const facilitator = createFacilitator({ apiKey: "ray_sk_test", url });
+describe("a stock Facilitator client", () => {
+  it("offers every Ray testnet chain from Ray's testnet Facilitator, asked with the API key as a Bearer header", async () => {
+    const headers = { Authorization: `Bearer ${API_KEY}` };
+    const facilitator = new HTTPFacilitatorClient({
+      url: TESTNET_FACILITATOR_URL,
+      createAuthHeaders: () =>
+        Promise.resolve({ verify: headers, settle: headers, supported: headers }),
+    });
 
-    await facilitator.getSupported();
-    await facilitator.verify(payload, requirements);
-    await facilitator.settle(payload, requirements);
+    const options = await accepts({
+      walletId: SPIKE_WALLET_ID,
+      price: "$0.01",
+      env: "testnet",
+      facilitator,
+    });
 
-    expect(facilitator).toBeInstanceOf(HTTPFacilitatorClient);
     expect(seen).toEqual([
-      { method: "GET", path: "/supported", authorization: "Bearer ray_sk_test" },
-      { method: "POST", path: "/verify", authorization: "Bearer ray_sk_test" },
-      { method: "POST", path: "/settle", authorization: "Bearer ray_sk_test" },
+      {
+        method: "GET",
+        url: `${TESTNET_FACILITATOR_URL}/supported`,
+        authorization: `Bearer ${API_KEY}`,
+      },
     ]);
+    expect(options).toEqual([
+      { scheme: "exact", network: "eip155:84532", price: "$0.01", payTo: SPIKE_RECEIVING_ADDRESS },
+      { scheme: "exact", network: "eip155:421614", price: "$0.01", payTo: SPIKE_RECEIVING_ADDRESS },
+      {
+        scheme: "exact",
+        network: "eip155:5042002",
+        price: "$0.01",
+        payTo: SPIKE_RECEIVING_ADDRESS,
+      },
+      {
+        scheme: "exact",
+        network: "stellar:testnet",
+        price: "$0.01",
+        payTo: SPIKE_STELLAR_RECEIVING_ADDRESS,
+      },
+    ]);
+  });
+
+  it("is the Seller's to build, so the SDK has no createFacilitator", async () => {
+    expect(Object.keys(await import("../index.ts"))).not.toContain("createFacilitator");
   });
 });

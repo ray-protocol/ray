@@ -20,12 +20,17 @@ Most x402 buyers pay with USDC on Base, where about 45% of x402 transactions set
 4. **Accept payments.** The Seller adds a few lines to its stock x402 server:
 
    ```ts
-   import { accepts, createFacilitator } from "@rayprotocol/x402";
+   import { accepts } from "@rayprotocol/x402";
+   import { HTTPFacilitatorClient } from "@x402/core/server";
    import { ExactEvmScheme } from "@x402/evm/exact/server";
    import { paymentMiddleware, x402ResourceServer } from "@x402/hono";
    import { ExactStellarScheme } from "@x402/stellar/exact/server";
 
-   const facilitator = createFacilitator({ apiKey: process.env.RAY_API_KEY });
+   const headers = { Authorization: `Bearer ${process.env.RAY_API_KEY}` };
+   const facilitator = new HTTPFacilitatorClient({
+     url: "https://testnet-facilitator.useray.xyz",
+     createAuthHeaders: async () => ({ verify: headers, settle: headers, supported: headers }),
+   });
 
    const routes = {
      "GET /weather": {
@@ -43,6 +48,8 @@ Most x402 buyers pay with USDC on Base, where about 45% of x402 transactions set
      .register("stellar:*", new ExactStellarScheme());
    app.use(paymentMiddleware(routes, server));
    ```
+
+   The Facilitator client is the stock `HTTPFacilitatorClient`, with the API key as a Bearer header. Always set `url`. Without it, the client sends the key to `https://x402.org/facilitator` ([ADR 0020](adr/0020-each-environment-has-its-own-hosts-workers-and-database.md)).
 
    `accepts()` returns one USDC payment option per chain that both Ray and the Seller's facilitators support. The EVM options all pay the same Receiving address, and the `stellar:testnet` option pays the Unified Wallet's Stellar Receiving address. Both come from the Wallet ID alone. If the Seller passes CDP's facilitator and CDP only supports Base, the Seller is paid only on Base. To be paid on every chain, the Seller uses Ray's Facilitator.
 
@@ -73,7 +80,7 @@ address   = CREATE2(RayFactory, salt = bytes32(walletId), init code = ERC-1167 c
 | Component              | Runs on         | What it does                                                                                                                                                                                                         |
 | ---------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Website                | Web             | Wallet sign-in (SEP-10), Unified Wallets, API keys, balances and payments per chain, Withdrawals                                                                                                                     |
-| `@rayprotocol/x402`    | Seller's server | `createFacilitator({ apiKey })` and `accepts({ walletId, price, env, facilitator })`                                                                                                                                 |
+| `@rayprotocol/x402`    | Seller's server | `accepts({ walletId, price, env, facilitator })`, with a stock `HTTPFacilitatorClient` as `facilitator`                                                                                                              |
 | Facilitator            | Ray infra       | Stock `@x402/core` facilitator with the EVM and Stellar exact schemes, for USDC on every Ray chain. Needs an API key, and settles only to Receiving addresses of that key's Owner. Pays the gas and the Stellar fees |
 | `RayRouter`            | Stellar         | Ray's Soroban contract. Checks the Owner's approval and the recipient, then sends one Circle message per Leg. No admin, no upgrade                                                                                   |
 | `RayController`        | Stellar         | Deploys each Stellar Receiving address, a `RayAccount`, and pays the Stellar Leg from it. Calls `RayRouter.withdraw` for the EVM Legs under the same Owner approval. No admin, no upgrade                            |

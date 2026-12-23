@@ -16,7 +16,7 @@ db  ←  core  ←  evm · stellar · circle · relayer-client  ←  apps
 | `@rayprotocol/stellar`        | `client`, `transactions`, `settlement`, `usdc`                                                                                    | The relayer's Stellar transactions, x402 settlement and USDC reads, through Stellar RPC |
 | `@rayprotocol/circle`         | `iris`                                                                                                                            | Fast Transfer fees and message attestations from Circle's Iris                          |
 | `@rayprotocol/relayer-client` | `client`                                                                                                                          | The website's calls to the Relayer's quote, submit and status routes                    |
-| `@rayprotocol/x402`           | `.`                                                                                                                               | The Seller's SDK: `accepts()` and `createFacilitator()`                                 |
+| `@rayprotocol/x402`           | `.`                                                                                                                               | The Seller's SDK: `accepts()`, and the chain and address helpers                        |
 
 ## Layers
 

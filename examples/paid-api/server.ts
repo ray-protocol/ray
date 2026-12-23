@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { serve } from "@hono/node-server";
-import { accepts, createFacilitator } from "@rayprotocol/x402";
+import { accepts } from "@rayprotocol/x402";
 import { HTTPFacilitatorClient, x402ResourceServer } from "@x402/core/server";
 import { ExactEvmScheme } from "@x402/evm/exact/server";
 import { paymentMiddleware } from "@x402/hono";
@@ -24,13 +24,18 @@ function need(name: string): string {
   return value;
 }
 
+function rayFacilitator(apiKey: string, url: string): HTTPFacilitatorClient {
+  const headers = { Authorization: `Bearer ${apiKey}` };
+  return new HTTPFacilitatorClient({
+    url,
+    createAuthHeaders: async () => ({ verify: headers, settle: headers, supported: headers }),
+  });
+}
+
 const facilitator =
   process.env.FACILITATOR === "x402.org"
     ? new HTTPFacilitatorClient({ url: X402_ORG_FACILITATOR })
-    : createFacilitator({
-        apiKey: need("RAY_API_KEY"),
-        url: process.env.FACILITATOR_URL ?? "http://localhost:8787",
-      });
+    : rayFacilitator(need("RAY_API_KEY"), process.env.FACILITATOR_URL ?? "http://localhost:8787");
 
 const routes = {
   "GET /weather": {
