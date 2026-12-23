@@ -16,6 +16,8 @@ The app composes core in [`src/server/ray.ts`](src/server/ray.ts) and calls it f
 
 The routes are files in `src/routes`. The build writes `src/routeTree.gen.ts` from them; commit it after you add or move a route. A visit to a dashboard page without a session goes to `/sign-in?redirect=…`.
 
+Two more routes are for wallets, not for people ([ADR 0022](../../docs/adr/0022-the-app-serves-sep-10-over-http-beside-its-cookie-session.md)): `/.well-known/stellar.toml` holds the SEP-10 endpoint and the public signing key, and `/auth` is the SEP-10 endpoint. `GET /auth?account=G…` gives a challenge, and `POST /auth` gives a token for a signed one. The token is the session's token. `/auth` sets no cookie.
+
 ```sh
 vp run db:migrate:local   # at the root, once and after each new migration
 vp run dev                # http://localhost:5173, with secrets from .dev.vars
@@ -45,4 +47,4 @@ The Withdraw page picks a Unified Wallet, then lets the Owner choose an amount p
 
 Chain and USDC logos are the issuers' own artwork in `src/assets/logos` (see `SOURCES.md` there).
 
-Components in `src/components/ui` come from the shadcn CLI (`components.json`, Base UI, the Lyra style), and the lint skips them. `vp -C apps/app test` runs the Withdrawal tests in workerd with a D1 database (`test/`). They call the plain functions and the Durable Object with the fake chain and Circle ports of `test/world.ts`, and render a Done, a Partly done and a Failed Withdrawal as the Withdraw page shows them. Core's tests cover sign-in, Unified Wallets, API keys, balances and payments.
+Components in `src/components/ui` come from the shadcn CLI (`components.json`, Base UI, the Lyra style), and the lint skips them. `vp -C apps/app test` runs the Withdrawal tests in workerd with a D1 database (`test/`). They call the plain functions and the Durable Object with the fake chain and Circle ports of `test/world.ts`, and render a Done, a Partly done and a Failed Withdrawal as the Withdraw page shows them. The same tests run a SEP-10 client against `/auth` and the TOML (`test/web-auth.test.ts`). Core's tests cover sign-in, Unified Wallets, API keys, balances and payments.

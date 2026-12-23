@@ -241,6 +241,20 @@ export function isSignInChallenge(
   );
 }
 
+function webAuthEndpoint({ webAuthDomain }: Readonly<SignInConfig>): string {
+  const [host] = webAuthDomain.split(":");
+  return `${host === "localhost" ? "http" : "https"}://${webAuthDomain}/auth`;
+}
+
+function stellarToml(config: Readonly<SignInConfig>): string {
+  const lines = [
+    ["NETWORK_PASSPHRASE", NETWORK_PASSPHRASE],
+    ["WEB_AUTH_ENDPOINT", webAuthEndpoint(config)],
+    ["SIGNING_KEY", Keypair.fromSecret(config.signingKey).publicKey()],
+  ].map(([key, value]) => `${key} = ${JSON.stringify(value)}`);
+  return `${lines.join("\n")}\n`;
+}
+
 export type SignInService = ReturnType<typeof createSignInService>;
 
 export function createSignInService({ now, randomBytes, ...config }: Readonly<SignInDeps>) {
@@ -260,11 +274,13 @@ export function createSignInService({ now, randomBytes, ...config }: Readonly<Si
       return Result.ok({ owner: owner.value, token: await sessionFor(config, owner.value, now()) });
     },
 
+    stellarToml: (): string => stellarToml(config),
+
     ownerOfSession: (token: string | undefined): Promise<string | undefined> =>
       token === undefined ? Promise.resolve(undefined) : ownerOfSession(config, token, now()),
   };
 }
 
-function issuer({ webAuthDomain }: Readonly<SignInConfig>): string {
-  return `https://${webAuthDomain}/auth`;
+function issuer(config: Readonly<SignInConfig>): string {
+  return webAuthEndpoint(config);
 }

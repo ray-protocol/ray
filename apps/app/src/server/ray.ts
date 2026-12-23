@@ -10,6 +10,21 @@ import { liveRelayer } from "./relayer.ts";
 
 const randomBytes = (length: number) => crypto.getRandomValues(new Uint8Array(length));
 
+const signInService = () =>
+  createSignInService({
+    signingKey: env.SEP10_SIGNING_KEY,
+    sessionSecret: env.SESSION_SECRET,
+    homeDomain: env.HOME_DOMAIN,
+    webAuthDomain: env.WEB_AUTH_DOMAIN,
+    now: () => Date.now(),
+    randomBytes,
+  });
+
+export const webAuth = createServerOnlyFn(() => ({
+  signIn: signInService(),
+  homeDomain: env.HOME_DOMAIN,
+}));
+
 export const ray = createServerOnlyFn(() => {
   const db = drizzle(env.DB);
   return {
@@ -19,14 +34,7 @@ export const ray = createServerOnlyFn(() => {
       randomBytes,
       newId: () => crypto.randomUUID(),
     }),
-    signIn: createSignInService({
-      signingKey: env.SEP10_SIGNING_KEY,
-      sessionSecret: env.SESSION_SECRET,
-      homeDomain: env.HOME_DOMAIN,
-      webAuthDomain: env.WEB_AUTH_DOMAIN,
-      now: () => Date.now(),
-      randomBytes,
-    }),
+    signIn: signInService(),
     activity: createActivityService({
       db,
       readers: {
