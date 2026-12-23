@@ -3,7 +3,7 @@
   "theme": "mint",
   "version": 2,
   "name": "Ray",
-  "description": "Ray lets a Seller with a Stellar wallet take x402 payments in USDC on EVM chains and on Stellar, into one Unified Wallet.",
+  "description": "Ray lets a Seller with a Stellar wallet take agentic payments in USDC on EVM chains and on Stellar, into one Unified Wallet, and withdraw to Stellar with one signature.",
   "colors": {
     "primary": "#171717",
     "light": "#fafafa",
@@ -17,13 +17,89 @@
   "fonts": {
     "family": "Geist"
   },
+  "icons": {
+    "library": "lucide"
+  },
   "navigation": {
-    "groups": [
+    "tabs": [
       {
-        "group": "Get started",
-        "pages": ["quickstart", "testnet"]
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get started",
+            "pages": ["index", "quickstart", "quickstart-buyers", "how-it-works"]
+          },
+          {
+            "group": "Concepts",
+            "pages": [
+              "concepts/owners",
+              "concepts/unified-wallets",
+              "concepts/receiving-addresses",
+              "concepts/api-keys",
+              "concepts/environments",
+              "concepts/payments",
+              "concepts/withdrawals",
+              "concepts/security"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/x402-server",
+              "guides/other-facilitators",
+              "guides/withdraw",
+              "guides/test-your-integration",
+              "guides/troubleshooting",
+              "guides/examples"
+            ]
+          },
+          {
+            "group": "Reference",
+            "pages": [
+              "reference/testnet",
+              "reference/contracts",
+              "reference/glossary",
+              "reference/faq",
+              "reference/ai"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "SDK",
+        "groups": [
+          {
+            "group": "@rayprotocol/x402",
+            "pages": ["sdk/index", "sdk/accepts", "sdk/errors", "sdk/wallets", "sdk/chains"]
+          }
+        ]
+      },
+      {
+        "tab": "Facilitator API",
+        "groups": [
+          {
+            "group": "Facilitator API",
+            "openapi": "api-reference/openapi.yaml",
+            "pages": [
+              "api-reference/index",
+              "GET /supported",
+              "POST /verify",
+              "POST /settle",
+              "GET /health"
+            ]
+          }
+        ]
       }
     ]
+  },
+  "redirects": [
+    {
+      "source": "/testnet",
+      "destination": "/reference/testnet"
+    }
+  ],
+  "contextual": {
+    "options": ["copy", "view", "chatgpt", "claude", "cursor", "mcp"]
   },
   "navbar": {
     "links": [

@@ -1,0 +1,48 @@
+---
+title: "Environments: testnet now, mainnet after the audit"
+sidebarTitle: "Environments"
+description: "An Environment is one whole copy of Ray with its own hosts, API keys and chains. Learn what the testnet Environment holds and how env selects it."
+keywords: ["Environment", "testnet", "mainnet", "env", "hosts"]
+---
+
+An **Environment** is one whole copy of Ray. Each Environment has its own hosts, API keys, Unified Wallet data and chains. Ray has one Environment now: testnet. A mainnet Environment comes after the contracts have an audit.
+
+## Testnet
+
+| Item             | Value                                                        |
+| ---------------- | ------------------------------------------------------------ |
+| `env` in the SDK | `"testnet"`                                                  |
+| App              | `https://testnet-app.useray.xyz`                             |
+| Facilitator      | `https://testnet-facilitator.useray.xyz`                     |
+| Chains           | Base Sepolia, Arbitrum Sepolia, Arc testnet, Stellar testnet |
+| Asset            | Circle’s testnet USDC                                        |
+
+The [Testnet reference](/reference/testnet) lists every address.
+
+## Why Environments are separate
+
+Test data and real money must never mix. So:
+
+- An API key works in one Environment only.
+- Each Environment keeps its own Wallet names, API keys and Withdrawals.
+- Each Environment has its own sign-in host.
+
+## How the SDK selects an Environment
+
+`accepts()` takes `env`. It offers only the chains of that Environment. If the Facilitator supports none of them, `accepts()` throws `NoRayChainError`. So a testnet Facilitator URL with another `env` stops your server at startup.
+
+Set the Facilitator URL and `env` together, from one config value:
+
+```ts
+const RAY = {
+  testnet: { env: "testnet", facilitator: "https://testnet-facilitator.useray.xyz" },
+} as const;
+
+const { env, facilitator: url } = RAY.testnet;
+```
+
+The SDK has no Facilitator URL in it. You always give the URL to `HTTPFacilitatorClient`.
+
+## Mainnet
+
+There is no mainnet Environment yet. These docs will list its hosts and addresses when it exists. Until then, `env` accepts `"testnet"` only, and other values throw `UnknownEnvError`.

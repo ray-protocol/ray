@@ -1,0 +1,56 @@
+---
+title: "Unified Wallets and Wallet IDs"
+sidebarTitle: "Unified Wallets"
+description: "A Unified Wallet is one receiving identity of a Seller, paid on every chain. Learn its Wallet ID, its Wallet name, its number and the limit per Owner."
+keywords: ["Unified Wallet", "Wallet ID", "Wallet name", "index", "ray_"]
+---
+
+A **Unified Wallet** is one receiving identity of a Seller. Buyers on every Ray chain pay into it. Only its Owner can move what it holds. It has no key of its own.
+
+## What a Unified Wallet has
+
+| Field                     | Example                                                    | Who sees it             | Can it change? |
+| ------------------------- | ---------------------------------------------------------- | ----------------------- | -------------- |
+| Number                    | `1`                                                        | The Owner               | No             |
+| Wallet ID                 | `ray_4xh5sosff2irjcy6nmstriqvmz2u7adc`                     | Anyone. Put it in code. | No             |
+| EVM Receiving address     | `0x4CE7c2CE88cA777b611B949Bfc27825dd6Cf73bD`               | Anyone                  | No             |
+| Stellar Receiving address | `CAUV7WNGDHXJCFUSLPJPPN4PSWWIPI2NDZDLKKLUM4UMAEEXNHM7C4MZ` | Anyone                  | No             |
+| Wallet name               | `Weather API`                                              | The Owner only          | Yes            |
+
+## Number
+
+Each Owner numbers its Unified Wallets 0, 1 and 2, in the order it creates them. The SDK and the contracts call the number `index`. The Owner and the number together fix the Wallet ID.
+
+An Owner can have up to 3 Unified Wallets on testnet.
+
+## Wallet ID
+
+The Wallet ID is the public ID of a Unified Wallet. Put it in your x402 server. It is safe to publish.
+
+A Wallet ID has 36 characters: `ray_` and then 32 characters from `a` to `z` and `2` to `7`. The last part is a checksum. The SDK refuses a Wallet ID with a typo and throws `WalletIdError`.
+
+The Wallet ID fixes the Owner and both Receiving addresses. It never changes. To compute it yourself, use [`walletId(owner, index)`](/sdk/wallets).
+
+## Wallet name
+
+The Wallet name is a label for you. It helps you find the Unified Wallet in the app.
+
+- Only the Owner sees it.
+- It can have up to 32 characters.
+- Two Unified Wallets can have the same Wallet name.
+- Changing it does not change the Wallet ID or the Receiving addresses.
+
+To change it, open the Unified Wallet and select **Rename Unified Wallet**.
+
+## When to use more than one
+
+Use one Unified Wallet per product or per API if you want to see their payments apart. One API key works for all of an Owner’s Unified Wallets.
+
+## In the app
+
+Each Unified Wallet’s page shows:
+
+- its balance on each chain,
+- its payments,
+- its Wallet ID and Receiving addresses,
+- the code to copy into your x402 server.

@@ -1,0 +1,121 @@
+---
+title: "Ray glossary: Owner, Unified Wallet, Wallet ID and more"
+sidebarTitle: "Glossary"
+description: "The terms Ray uses in its app, SDK and docs, from Seller and Buyer to Unified Wallet, Receiving address, Withdrawal and Leg, with the words to avoid."
+keywords:
+  [
+    "glossary",
+    "terms",
+    "Seller",
+    "Buyer",
+    "Owner",
+    "Unified Wallet",
+    "Wallet ID",
+    "Receiving address",
+    "Leg",
+  ]
+---
+
+Ray uses one word for each idea, in the app, the SDK and these docs. This page defines each word. The words to avoid mean something else, or nothing exact, in Ray.
+
+## Parties
+
+### Seller
+
+A person or company that sells access to an API and is paid through one or more Unified Wallets.
+
+_Avoid_: provider, merchant, user.
+
+### Buyer
+
+A person or AI agent that pays a Seller’s API per request over x402.
+
+_Avoid_: customer, client, payer.
+
+### Owner
+
+The one Stellar account that controls a Seller’s Unified Wallets. Only the Owner can approve a Withdrawal or issue an API key.
+
+_Avoid_: signer, admin.
+
+## Money
+
+### Agentic payment
+
+A payment that a Buyer, often an AI agent, makes per request to a Seller’s API, with no human step. Ray supports one protocol for it now: x402. MPP comes later.
+
+_Avoid_: x402 payment (for the product), micropayment.
+
+### Unified Wallet
+
+One receiving identity of a Seller, with its own Receiving addresses. Buyers on every Ray chain pay into it. Only its Owner can move what it holds. It has no key of its own. Each Owner numbers its Unified Wallets 0, 1, 2. Code calls the number `index`.
+
+_Avoid_: account, vault.
+
+### Wallet name
+
+The label that an Owner gives a Unified Wallet, to find it in the app. Only the Owner sees it. The Owner can change it. It never changes the Wallet ID or the Receiving addresses.
+
+### Wallet ID
+
+The public ID of a Unified Wallet, such as `ray_4xh5sosff2irjcy6nmstriqvmz2u7adc`. It is safe to put in code. It fixes the Owner and the Receiving addresses, and it never changes.
+
+### Receiving address
+
+The address where Buyers pay one Unified Wallet on one chain. It is the same on every EVM chain. Stellar has its own. It can receive USDC before anything is deployed there. In x402, it is the `payTo`.
+
+_Avoid_: deposit address, smart account.
+
+### Withdrawal
+
+Moving USDC from one Unified Wallet, on one or more chains, to one Stellar address, with one approval by the Owner.
+
+_Avoid_: sweep, payout, cash out.
+
+### Leg
+
+The part of a Withdrawal that runs on one chain. Each Leg succeeds or fails on its own.
+
+_Avoid_: transfer, step.
+
+## Integration
+
+### Environment
+
+One whole copy of Ray, with its own hosts, API keys and chains. Ray has a testnet Environment. A mainnet Environment comes after the audit. An API key works in one Environment only.
+
+_Avoid_: network, stage, mode.
+
+### API key
+
+A secret that an Owner issues for its servers to send to Ray’s Facilitator. It belongs to the Owner, not to a Unified Wallet.
+
+_Avoid_: token, access key.
+
+### Facilitator
+
+The service that checks and settles a Buyer’s payment on the Buyer’s own chain and pays its gas. A Seller can use Ray’s Facilitator or another one. The chains a Seller is paid on are the chains its facilitators support.
+
+_Avoid_: settler, payment server.
+
+## x402 and chain terms
+
+### x402
+
+An open standard for payments over HTTP. A server answers `402 Payment Required` with payment options. The client signs a payment and sends the request again. See [x402.org](https://x402.org).
+
+### `exact` scheme
+
+The x402 scheme where the Buyer pays exactly the price. Ray uses only this scheme.
+
+### CAIP-2 network
+
+The ID of a chain in x402, such as `eip155:84532` or `stellar:testnet`.
+
+### Circle CCTP V2
+
+Circle’s Cross-Chain Transfer Protocol. It burns USDC on one chain and mints it on another. Ray uses its Fast Transfer to move each EVM Leg to Stellar.
+
+### Trustline
+
+A Stellar account’s permission to hold an asset. A `G…` account needs a USDC trustline to receive USDC. A `C…` contract does not.

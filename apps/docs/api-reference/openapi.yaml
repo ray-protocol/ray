@@ -1,0 +1,391 @@
+openapi: 3.1.0
+info:
+  title: Ray Facilitator
+  version: "2"
+  description: >-
+    Ray's x402 v2 Facilitator. It checks and settles exact USDC payments on the Ray chains of its
+    Environment, and pays the gas. It settles a payment only when payTo is a Receiving address of
+    the API key's Owner.
+servers:
+  - url: https://testnet-facilitator.useray.xyz
+    description: Testnet
+security:
+  - apiKey: []
+tags:
+  - name: Payments
+  - name: Status
+paths:
+  /supported:
+    get:
+      tags: [Payments]
+      summary: List the supported chains
+      operationId: getSupported
+      description: >-
+        Returns the x402 kinds that this Facilitator settles, and the accounts that send the
+        transactions. accepts() calls it once per Facilitator client.
+      responses:
+        "200":
+          description: The supported kinds.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportedResponse"
+              example:
+                kinds:
+                  - { x402Version: 2, scheme: exact, network: "eip155:84532" }
+                  - { x402Version: 2, scheme: exact, network: "eip155:421614" }
+                  - { x402Version: 2, scheme: exact, network: "eip155:5042002" }
+                  - x402Version: 2
+                    scheme: exact
+                    network: "stellar:testnet"
+                    extra: { areFeesSponsored: true }
+                extensions: []
+                signers:
+                  "eip155:*": ["0x259B11940A27C28336603604AaA45F158d8cB7C5"]
+                  "stellar:*": ["GAYMI2CDJZ75RNJ7VUBNCMKHBFUTV43TDXC66NJETL7FWIKY7RPWLRIT"]
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /verify:
+    post:
+      tags: [Payments]
+      summary: Verify a payment
+      operationId: verify
+      description: >-
+        Checks a Buyer's signed payment against the payment requirements. Nothing moves on the
+        chain. A refused payment answers 200 with isValid false, except a body that is not x402 v2,
+        which answers 400.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentRequest"
+            examples:
+              baseSepolia:
+                $ref: "#/components/examples/EvmPaymentRequest"
+      responses:
+        "200":
+          description: The payment is valid, or it is refused with a reason.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerifyResponse"
+              examples:
+                valid:
+                  summary: Valid
+                  value:
+                    isValid: true
+                    payer: "0x721b6Cc64636C97ca54abD0E887669Db1F9781D3"
+                wrongRecipient:
+                  summary: payTo of another Owner
+                  value:
+                    isValid: false
+                    invalidReason: invalid_exact_evm_payload_recipient_mismatch
+                    invalidMessage: "payTo 0x0000000000000000000000000000000000000001 isn't a Receiving address of this API key's Owner on Base Sepolia"
+        "400":
+          description: The body is not an x402 v2 payment request.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerifyResponse"
+              example:
+                isValid: false
+                invalidReason: invalid_payload
+                invalidMessage: "The body must be { x402Version, paymentPayload, paymentRequirements } in x402 v2"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "500":
+          $ref: "#/components/responses/Failed"
+  /settle:
+    post:
+      tags: [Payments]
+      summary: Settle a payment
+      operationId: settle
+      description: >-
+        Checks the payment again and sends it on the chain. The Facilitator pays the gas or the
+        Stellar fee. A refused payment answers 200 with success false, except a body that is not
+        x402 v2, which answers 400.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentRequest"
+            examples:
+              baseSepolia:
+                $ref: "#/components/examples/EvmPaymentRequest"
+      responses:
+        "200":
+          description: The payment settled, or it is refused with a reason.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettleResponse"
+              examples:
+                settled:
+                  summary: Settled
+                  value:
+                    success: true
+                    payer: "0x721b6Cc64636C97ca54abD0E887669Db1F9781D3"
+                    transaction: "0xd1be55f40339be1ca753857408b3a691e30e7b7515d536ddab8e82273deab964"
+                    network: "eip155:84532"
+                wrongNetwork:
+                  summary: Not a Ray chain
+                  value:
+                    success: false
+                    errorReason: invalid_network
+                    errorMessage: "Ray's Facilitator settles on Base Sepolia, Arbitrum Sepolia, Arc testnet, Stellar testnet only"
+                    transaction: ""
+                    network: "eip155:1"
+        "400":
+          description: The body is not an x402 v2 payment request.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettleResponse"
+              example:
+                success: false
+                errorReason: invalid_payload
+                errorMessage: "The body must be { x402Version, paymentPayload, paymentRequirements } in x402 v2"
+                transaction: ""
+                network: ""
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "500":
+          $ref: "#/components/responses/Failed"
+  /health:
+    get:
+      tags: [Status]
+      summary: Check the Facilitator
+      operationId: health
+      description: Answers when the Facilitator runs. It needs no API key.
+      security: []
+      responses:
+        "200":
+          description: The Facilitator runs.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    const: ok
+              example:
+                status: ok
+components:
+  securitySchemes:
+    apiKey:
+      type: http
+      scheme: bearer
+      description: Your API key from the Ray app, such as ray_sk_G…_…
+  responses:
+    Unauthorized:
+      description: The API key is missing, wrong or revoked.
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+          example: Bearer realm="Ray Facilitator"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: Unauthorized
+    TooLarge:
+      description: The body is larger than 64 KiB.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: A payment body is at most 64 KiB
+    Failed:
+      description: The Facilitator failed. Try again.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: The Facilitator failed to settle the payment. Try again.
+  examples:
+    EvmPaymentRequest:
+      summary: A payment on Base Sepolia
+      value:
+        x402Version: 2
+        paymentPayload:
+          x402Version: 2
+          payload:
+            authorization:
+              from: "0x721b6Cc64636C97ca54abD0E887669Db1F9781D3"
+              to: "0x4CE7c2CE88cA777b611B949Bfc27825dd6Cf73bD"
+              value: "10000"
+              validAfter: "0"
+              validBefore: "1798021857"
+              nonce: "0x3e7d66856e99e40f7b06382d7f4f120e6c2017e804bac126f481090ccea8aeb5"
+            signature: "0xb861f7249e46dacda225baf2753e4ad9f5be9a5449a3d765706253709b1596d779e87602daf2253f0ed829c88b6e5528a1125cc8757224d572f337e5ef010b171b"
+          resource:
+            url: http://localhost:4021/weather
+            description: ""
+            mimeType: ""
+          accepted:
+            scheme: exact
+            network: "eip155:84532"
+            amount: "10000"
+            asset: "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
+            payTo: "0x4CE7c2CE88cA777b611B949Bfc27825dd6Cf73bD"
+            maxTimeoutSeconds: 300
+            extra: { name: USDC, version: "2" }
+        paymentRequirements:
+          scheme: exact
+          network: "eip155:84532"
+          amount: "10000"
+          asset: "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
+          payTo: "0x4CE7c2CE88cA777b611B949Bfc27825dd6Cf73bD"
+          maxTimeoutSeconds: 300
+          extra: { name: USDC, version: "2" }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+    PaymentRequirements:
+      type: object
+      description: One payment option from the Seller's 402 answer.
+      required: [scheme, network, asset, amount, payTo, maxTimeoutSeconds, extra]
+      properties:
+        scheme:
+          type: string
+          const: exact
+        network:
+          type: string
+          description: A Ray chain as a CAIP-2 ID.
+          enum: ["eip155:84532", "eip155:421614", "eip155:5042002", "stellar:testnet"]
+        asset:
+          type: string
+          description: USDC on that chain.
+        amount:
+          type: string
+          description: The price in USDC subunits. 6 decimals on EVM chains, 7 on Stellar.
+        payTo:
+          type: string
+          description: A Receiving address of the API key's Owner on that chain.
+        maxTimeoutSeconds:
+          type: integer
+        extra:
+          type: object
+          additionalProperties: true
+    PaymentPayload:
+      type: object
+      description: The Buyer's signed payment, from its PAYMENT-SIGNATURE header.
+      required: [x402Version, accepted, payload]
+      properties:
+        x402Version:
+          type: integer
+          const: 2
+        resource:
+          type: object
+          additionalProperties: true
+        accepted:
+          $ref: "#/components/schemas/PaymentRequirements"
+        payload:
+          type: object
+          description: The scheme's signed data. On EVM chains, an EIP-3009 authorization and its signature.
+          additionalProperties: true
+        extensions:
+          type: object
+          additionalProperties: true
+    PaymentRequest:
+      type: object
+      required: [x402Version, paymentPayload, paymentRequirements]
+      properties:
+        x402Version:
+          type: integer
+          const: 2
+        paymentPayload:
+          $ref: "#/components/schemas/PaymentPayload"
+        paymentRequirements:
+          $ref: "#/components/schemas/PaymentRequirements"
+    VerifyResponse:
+      type: object
+      required: [isValid]
+      properties:
+        isValid:
+          type: boolean
+        invalidReason:
+          $ref: "#/components/schemas/RejectionReason"
+        invalidMessage:
+          type: string
+        payer:
+          type: string
+          description: The Buyer's address.
+    SettleResponse:
+      type: object
+      required: [success, transaction, network]
+      properties:
+        success:
+          type: boolean
+        errorReason:
+          $ref: "#/components/schemas/RejectionReason"
+        errorMessage:
+          type: string
+        payer:
+          type: string
+          description: The Buyer's address.
+        transaction:
+          type: string
+          description: The transaction hash. Empty when the payment is refused.
+        network:
+          type: string
+          description: The chain as a CAIP-2 ID. Empty when the body is not x402 v2.
+    SupportedResponse:
+      type: object
+      required: [kinds, extensions, signers]
+      properties:
+        kinds:
+          type: array
+          items:
+            type: object
+            required: [x402Version, scheme, network]
+            properties:
+              x402Version:
+                type: integer
+              scheme:
+                type: string
+              network:
+                type: string
+              extra:
+                type: object
+                additionalProperties: true
+        extensions:
+          type: array
+          items:
+            type: string
+        signers:
+          type: object
+          description: The accounts that send transactions, by network pattern.
+          additionalProperties:
+            type: array
+            items:
+              type: string
+    RejectionReason:
+      type: string
+      description: >-
+        Ray's reasons are below. The stock x402 schemes can also give their own reasons, such as
+        invalid_exact_evm_transaction_failed.
+      examples:
+        - invalid_payload
+        - invalid_x402_version
+        - unsupported_scheme
+        - invalid_network
+        - invalid_payment_requirements
+        - invalid_exact_evm_payload_recipient_mismatch
+        - invalid_exact_stellar_payload_wrong_recipient

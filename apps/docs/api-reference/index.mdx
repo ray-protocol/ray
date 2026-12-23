@@ -1,0 +1,98 @@
+---
+title: "Facilitator API: verify and settle payments with Ray"
+sidebarTitle: "Overview"
+description: "Ray’s Facilitator is a stock x402 v2 facilitator for USDC on Ray chains. Learn its base URL, Bearer API key, routes, answers and every refusal reason."
+keywords:
+  ["Facilitator API", "x402", "verify", "settle", "supported", "Bearer", "API key", "errors"]
+---
+
+Ray’s Facilitator is a stock x402 v2 facilitator. It checks and settles `exact` payments in USDC on the Ray chains of its Environment, and pays the gas. Any x402 server can call it with an API key. With the stock `HTTPFacilitatorClient`, you never call these routes yourself.
+
+## Base URL
+
+```text
+https://testnet-facilitator.useray.xyz
+```
+
+## Authentication
+
+Send your API key as a Bearer token on every route except `/health`:
+
+```sh
+curl https://testnet-facilitator.useray.xyz/supported \
+  -H "Authorization: Bearer $RAY_API_KEY"
+```
+
+A missing, wrong or revoked key gets `401`:
+
+```json
+{ "error": "Unauthorized" }
+```
+
+The answer also has the header `WWW-Authenticate: Bearer realm="Ray Facilitator"`.
+
+## Routes
+
+| Route                                                                 | What it does                                             |
+| --------------------------------------------------------------------- | -------------------------------------------------------- |
+| [`GET /supported`](/api-reference/payments/list-the-supported-chains) | Lists the chains and the accounts that send transactions |
+| [`POST /verify`](/api-reference/payments/verify-a-payment)            | Checks a signed payment. Nothing moves.                  |
+| [`POST /settle`](/api-reference/payments/settle-a-payment)            | Checks the payment again and sends it                    |
+| [`GET /health`](/api-reference/status/check-the-facilitator)          | Answers `{"status":"ok"}`. Needs no key.                 |
+
+`/verify` and `/settle` take the same body, the stock x402 v2 request:
+
+```json
+{
+  "x402Version": 2,
+  "paymentPayload": { "x402Version": 2, "accepted": { … }, "payload": { … } },
+  "paymentRequirements": { "scheme": "exact", "network": "eip155:84532", … }
+}
+```
+
+The body can be up to 64 KiB.
+
+## Answers
+
+| Status | When                                       | Body                                                                               |
+| ------ | ------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `200`  | The payment is valid or settled            | `{"isValid": true, …}` or `{"success": true, …}`                                   |
+| `200`  | Ray or the scheme refused the payment      | `{"isValid": false, "invalidReason": …}` or `{"success": false, "errorReason": …}` |
+| `400`  | The body is not an x402 v2 payment request | Same as a refusal, with reason `invalid_payload`                                   |
+| `401`  | The API key is missing, wrong or revoked   | `{"error": "Unauthorized"}`                                                        |
+| `413`  | The body is larger than 64 KiB             | `{"error": "A payment body is at most 64 KiB"}`                                    |
+| `500`  | The Facilitator failed                     | `{"error": "…Try again."}`                                                         |
+
+## Refusal reasons
+
+Ray checks each payment before the stock x402 scheme does. Ray’s reasons:
+
+| Reason                                          | Cause                                                                             |
+| ----------------------------------------------- | --------------------------------------------------------------------------------- |
+| `invalid_payload`                               | The body is not `{ x402Version, paymentPayload, paymentRequirements }` in x402 v2 |
+| `invalid_x402_version`                          | The request or the payload is not x402 version 2                                  |
+| `unsupported_scheme`                            | The scheme is not `exact`                                                         |
+| `invalid_network`                               | The network is not a Ray chain of this Environment                                |
+| `invalid_payment_requirements`                  | The asset is not USDC on that chain                                               |
+| `invalid_exact_evm_payload_recipient_mismatch`  | On an EVM chain, `payTo` is not a Receiving address of the API key’s Owner        |
+| `invalid_exact_stellar_payload_wrong_recipient` | On Stellar, `payTo` is not a Receiving address of the API key’s Owner             |
+
+After Ray’s checks, the stock `@x402/evm` and `@x402/stellar` schemes check the signature, the amount, the balance and the time. Their reasons start with `invalid_exact_evm_` or `invalid_exact_stellar_`.
+
+Each refusal has a message that says what is wrong:
+
+```json
+{
+  "isValid": false,
+  "invalidReason": "invalid_exact_evm_payload_recipient_mismatch",
+  "invalidMessage": "payTo 0x0000000000000000000000000000000000000001 isn't a Receiving address of this API key's Owner on Base Sepolia"
+}
+```
+
+## Use it from another x402 server
+
+Any x402 v2 server with an HTTP facilitator client can use Ray’s Facilitator. Set the client’s URL to the base URL above, and add the `Authorization` header on `supported`, `verify` and `settle`. Put the Receiving addresses of your Unified Wallet in your payment options.
+
+## Rate limits
+
+The Facilitator has no rate limit by API key on testnet.

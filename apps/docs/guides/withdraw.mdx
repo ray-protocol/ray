@@ -1,0 +1,65 @@
+---
+title: "Withdraw a Unified Wallet’s USDC to Stellar"
+sidebarTitle: "Withdraw to Stellar"
+description: "Move USDC from a Unified Wallet on every chain to a Stellar address on the Withdraw page: choose the amounts and the recipient, review the fees and sign once."
+keywords:
+  ["Withdraw", "Withdrawal", "Stellar", "trustline", "quote", "Circle fee", "Sign and withdraw"]
+---
+
+The Withdraw page moves USDC from one Unified Wallet to one Stellar address. You sign one Stellar transaction. Ray pays the Stellar fee and the gas. [Withdrawals and Legs](/concepts/withdrawals) explains what happens on each chain.
+
+## Before you start
+
+- At least one chain holds 1 USDC or more in the Unified Wallet. A chain with less is not in the Withdrawal.
+- The recipient has a USDC trustline, if it is a `G…` account. Add one to `USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`, for example in [Stellar Lab](https://lab.stellar.org/account/fund?network=test) or in your wallet.
+- Your wallet is set to Testnet.
+
+## Withdraw
+
+<Steps>
+  <Step title="Open the Withdraw page">
+    Sign in at [testnet-app.useray.xyz](https://testnet-app.useray.xyz) and go to **Withdraw**. Pick the Unified Wallet to withdraw from.
+  </Step>
+  <Step title="Choose the amount on each chain">
+    The page shows the balance on each chain. Type an amount for each chain that you want in the Withdrawal. Each amount must be at least 1 USDC and at most the balance.
+  </Step>
+  <Step title="Choose the recipient">
+    Under **Recipient**, keep **Your Stellar address**, or choose **Another address** and type a `G…`, `C…` or `M…` address.
+  </Step>
+  <Step title="Review the Withdrawal">
+    Select **Review withdrawal**. The page shows:
+
+    - the recipient on Stellar,
+    - the amount and the maximum Circle fee for each chain,
+    - the **Minimum received on Stellar**,
+    - the time left on the quote. The quote lapses after 5 minutes.
+
+    If the recipient has no USDC trustline, the page shows a warning. Add the trustline before you sign.
+
+  </Step>
+  <Step title="Sign once">
+    Select **Sign and withdraw**, then approve the transaction in your wallet. The app checks the transaction before your wallet shows it.
+  </Step>
+  <Step title="Follow the Withdrawal">
+    The Withdrawal shows **In progress**, and each Leg shows **Sending**. Each Leg becomes **Arrived** when its USDC is at the recipient. Each Leg links to its transactions.
+  </Step>
+</Steps>
+
+You can close the page. The Withdrawal keeps running. Your past Withdrawals are on the Withdraw page when you sign in again.
+
+## If something goes wrong
+
+| What you see                            | What it means                                                 | What to do                                                  |
+| --------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------- |
+| **Nothing to withdraw yet**             | No chain holds USDC in this Unified Wallet.                   | Take a payment first.                                       |
+| **This quote expired.**                 | 5 minutes passed before you signed.                           | Select **Get a new quote**.                                 |
+| **The recipient has no USDC trustline** | A `G…` recipient cannot receive USDC.                         | Add the trustline, then get a new quote.                    |
+| A Leg is **Failed**                     | That chain’s amount was under 1 USDC or over the balance.     | The USDC is still in the Unified Wallet. Withdraw it again. |
+| The Withdrawal is **Partly done**       | Some Legs arrived, some failed.                               | Check each failed Leg.                                      |
+| An error about 10 Withdrawals           | This Unified Wallet made 10 Withdrawals in the last 24 hours. | Try again later.                                            |
+
+<Note>
+  Known issue: the page can show a Leg as not arrived when its USDC did arrive
+  ([#67](https://github.com/ray-protocol/ray/issues/67)). Check the recipient’s balance on
+  [stellar.expert](https://stellar.expert/explorer/testnet).
+</Note>

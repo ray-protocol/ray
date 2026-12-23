@@ -1,41 +1,46 @@
 ---
-title: "Take your first x402 payment with Ray"
-sidebarTitle: "Quickstart"
-description: "Sign in to Ray with a Stellar wallet, create a Unified Wallet and an API key, add accepts() to an x402 server and take a USDC payment on Base Sepolia."
-keywords: ["x402", "Stellar", "USDC", "Unified Wallet", "API key", "accepts", "testnet"]
+title: "Quickstart for Sellers: take your first agentic payment"
+sidebarTitle: "Quickstart for Sellers"
+description: "Sign in to Ray with a Stellar wallet, create a Unified Wallet and an API key, add accepts() to a Hono or Express x402 server and take a USDC payment."
+keywords:
+  ["quickstart", "Seller", "x402", "accepts", "Hono", "Express", "API key", "Unified Wallet"]
 ---
 
-Ray lets a Seller with a Stellar wallet take x402 payments in USDC on Base Sepolia, Arbitrum Sepolia, Arc testnet and Stellar testnet, into one Unified Wallet. On this page you sign in to the testnet app and create a Unified Wallet and an API key. Then you add `accepts()` from `@rayprotocol/x402` to an x402 server and take a payment from a stock x402 Buyer.
+This guide makes a paid API that takes USDC on 4 chains into one Unified Wallet. You sign in to the testnet app, create a Unified Wallet and an API key, and add `accepts()` to an x402 server. Then a stock x402 Buyer pays it.
 
-Every step on this page was run on Dec 23, 2026 against `testnet-app.useray.xyz`, `testnet-facilitator.useray.xyz` and `@rayprotocol/x402` 0.1.0 from npm. The hosts and the chains are in the [Testnet reference](/testnet).
+Each step was run on Dec 23, 2026 against `testnet-app.useray.xyz`, `testnet-facilitator.useray.xyz` and `@rayprotocol/x402` 0.1.0 from npm.
 
-<Info>
-  You need a Stellar wallet that works in your browser, such as Freighter, set to Testnet, and
-  Node.js 23.6 or later. For the last step you also need a Buyer with testnet USDC on Base Sepolia,
-  from [Circle’s faucet](https://faucet.circle.com/).
-</Info>
+## Prerequisites
+
+- A Stellar wallet in your browser, such as Varial (formerly Freighter), set to Testnet.
+- Node.js 23.6 or later. Node.js runs the `.ts` files in this guide without a build step.
+- For step 6, a Buyer account with testnet USDC on Base Sepolia. [Circle’s faucet](https://faucet.circle.com/) gives it.
 
 <Steps>
   <Step title="Sign in with your Stellar wallet">
-    Open [testnet-app.useray.xyz](https://testnet-app.useray.xyz), select **Connect a Stellar wallet**, pick your wallet and sign the challenge it shows. The challenge names `testnet-app.useray.xyz`, so your wallet can check where it signs.
+    1. Open [testnet-app.useray.xyz](https://testnet-app.useray.xyz).
+    2. Select **Connect a Stellar wallet**, then pick your wallet.
+    3. Sign the challenge in your wallet. The challenge names `testnet-app.useray.xyz`.
 
-    Your wallet’s account is now the **Owner**. Only the Owner can create a Unified Wallet, issue an API key or approve a Withdrawal.
+    Your wallet’s account is now the **Owner**. The account does not need XLM to sign in.
 
   </Step>
 
   <Step title="Create a Unified Wallet">
-    On **Unified Wallets**, select **Create a Unified Wallet** and give it a Wallet name. The name is for you only, and you can change it later.
+    1. Go to **Unified Wallets**.
+    2. Select **Create a Unified Wallet**.
+    3. Type a Wallet name. Only you see it.
 
-    The Unified Wallet gets a **Wallet ID**, such as `ray_4xh5sosff2irjcy6nmstriqvmz2u7adc`, and one **Receiving address** per kind of chain: one `0x…` address on every EVM chain, and one `C…` address on Stellar. Buyers pay those addresses. The Wallet ID is public and safe to put in code. Copy it for step 5.
-
-    An Owner can have up to 3 Unified Wallets.
+    The app shows the **Wallet ID**, for example `ray_4xh5sosff2irjcy6nmstriqvmz2u7adc`. The Wallet ID is public and safe to put in code. Copy it.
 
   </Step>
 
   <Step title="Create an API key">
-    On **API keys**, select **Create an API key**. Copy the key now: Ray shows it once and stores it in a form it cannot read back.
+    1. Go to **API keys**.
+    2. Select **Create an API key**.
+    3. Copy the key now. Ray shows it once.
 
-    The key belongs to the Owner, not to one Unified Wallet, and it works in the testnet Environment only. Put it in a `.env` file next to your server. Do not put it in code.
+    Put the key and the Wallet ID in a `.env` file next to your server. Do not put the key in code.
 
     ```sh .env
     RAY_API_KEY=ray_sk_…
@@ -44,29 +49,35 @@ Every step on this page was run on Dec 23, 2026 against `testnet-app.useray.xyz`
 
   </Step>
 
-  <Step title="Install the SDK">
-    `@rayprotocol/x402` is the only package you install from Ray. The other packages are the stock x402 server packages and Hono.
+  <Step title="Install the packages">
+    `@rayprotocol/x402` is the only package from Ray. The other packages are the stock x402 packages.
 
     <CodeGroup>
 
-    ```sh npm
+    ```sh Hono
     npm i @rayprotocol/x402 @x402/core @x402/evm @x402/stellar @x402/hono hono@4 @hono/node-server
     ```
 
-    ```sh pnpm
-    pnpm add @rayprotocol/x402 @x402/core @x402/evm @x402/stellar @x402/hono hono@4 @hono/node-server
+    ```sh Express
+    npm i @rayprotocol/x402 @x402/core @x402/evm @x402/stellar @x402/express express
     ```
 
     </CodeGroup>
 
-    `@x402/hono` 2.35 needs Hono 4, so the command pins `hono@4`. Set `"type": "module"` in your `package.json`, because every package here is ESM.
+    Add `"type": "module"` to your `package.json`. Every package here is ESM.
+
+    <Note>
+      Use `hono@4`. `@x402/hono` 2.35 does not accept Hono 5, and `npm i hono` installs Hono 5.
+    </Note>
 
   </Step>
 
-  <Step title="Build the server">
-    The Facilitator client is the stock `HTTPFacilitatorClient` from `@x402/core`. It gets the testnet Facilitator’s URL, and your API key as a Bearer header on `verify`, `settle` and `supported`. `accepts()` asks that Facilitator which chains it supports and returns one payment option per supported Ray chain. Each option has the Unified Wallet’s Receiving address on that chain as `payTo`.
+  <Step title="Add Ray to your x402 server">
+    The Facilitator client is the stock `HTTPFacilitatorClient`. Give it the testnet Facilitator URL and your API key as a Bearer header. `accepts()` asks the Facilitator for its chains. It returns one payment option for each Ray chain that the Facilitator supports.
 
-    ```ts server.ts
+    <CodeGroup>
+
+    ```ts server.ts (Hono)
     import { serve } from "@hono/node-server";
     import { accepts } from "@rayprotocol/x402";
     import { HTTPFacilitatorClient, x402ResourceServer } from "@x402/core/server";
@@ -104,13 +115,60 @@ Every step on this page was run on Dec 23, 2026 against `testnet-app.useray.xyz`
     console.log(routes["GET /weather"].accepts);
     ```
 
-    Start it. Node.js runs the TypeScript file as it is.
+    ```ts server.ts (Express)
+    import { accepts } from "@rayprotocol/x402";
+    import { HTTPFacilitatorClient } from "@x402/core/server";
+    import { ExactEvmScheme } from "@x402/evm/exact/server";
+    import { paymentMiddleware, x402ResourceServer } from "@x402/express";
+    import { ExactStellarScheme } from "@x402/stellar/exact/server";
+    import express from "express";
+
+    const headers = { Authorization: `Bearer ${process.env.RAY_API_KEY}` };
+    const facilitator = new HTTPFacilitatorClient({
+      url: "https://testnet-facilitator.useray.xyz",
+      createAuthHeaders: async () => ({ verify: headers, settle: headers, supported: headers }),
+    });
+
+    const server = new x402ResourceServer(facilitator)
+      .register("eip155:*", new ExactEvmScheme())
+      .register("stellar:*", new ExactStellarScheme());
+
+    const app = express();
+
+    app.use(
+      paymentMiddleware(
+        {
+          "GET /weather": {
+            accepts: await accepts({
+              walletId: process.env.WALLET_ID!,
+              price: "$0.01",
+              env: "testnet",
+              facilitator,
+            }),
+            description: "Today's weather",
+            mimeType: "application/json",
+          },
+        },
+        server,
+      ),
+    );
+
+    app.get("/weather", (req, res) => {
+      res.json({ forecast: "sunny" });
+    });
+
+    app.listen(4021, () => console.log("Listening on http://localhost:4021"));
+    ```
+
+    </CodeGroup>
+
+    Start the server:
 
     ```sh
     node --env-file=.env server.ts
     ```
 
-    The server prints the 4 payment options that `accepts()` built. The 3 EVM chains share one Receiving address, and Stellar has its own.
+    The Hono server prints the 4 payment options. The 3 EVM chains share one Receiving address. Stellar has its own.
 
     ```text
     [
@@ -141,28 +199,20 @@ Every step on this page was run on Dec 23, 2026 against `testnet-app.useray.xyz`
     ]
     ```
 
-    A request without a payment gets `402` with a `PAYMENT-REQUIRED` header that lists those options:
+    A request with no payment gets `402 Payment Required`:
 
     ```sh
     curl -i http://localhost:4021/weather
     ```
 
     <Warning>
-      Always set `url`. Without it, `HTTPFacilitatorClient` sends your API key to `https://x402.org/facilitator`, and `accepts()` still succeeds there, because that facilitator supports some of the same chains.
+      Always set `url`. Without it, `HTTPFacilitatorClient` sends your API key to `https://x402.org/facilitator`.
     </Warning>
-
-    `accepts()` throws at startup when something is wrong, so a broken setup never serves a request:
-
-    | Error | When |
-    | --- | --- |
-    | `FacilitatorSupportedError` | The Facilitator did not answer `supported`. A wrong or revoked API key gives `401`. |
-    | `NoRayChainError` | The Facilitator answered, but supports none of the chains of `env`. The URL points at the wrong Facilitator or the wrong Environment. |
-    | `UnknownEnvError` | `env` is not a Ray Environment. On testnet it is `"testnet"`. |
 
   </Step>
 
   <Step title="Take a payment">
-    Any stock x402 Buyer can pay your server. This one pays on Base Sepolia with `@x402/fetch` and `@x402/evm`, from an account that holds testnet USDC. It pays no gas: the Facilitator settles the payment and pays it.
+    Any stock x402 Buyer can pay your server. This Buyer pays on Base Sepolia. It pays no gas, because the Facilitator pays it.
 
     ```sh
     npm i @x402/fetch viem
@@ -186,7 +236,7 @@ Every step on this page was run on Dec 23, 2026 against `testnet-app.useray.xyz`
     BUYER_PRIVATE_KEY=0x… node buyer.ts
     ```
 
-    The Buyer gets `200` and the weather, and the `PAYMENT-RESPONSE` header holds the settlement:
+    The Buyer gets `200` and the data. The `PAYMENT-RESPONSE` header holds the settlement:
 
     ```text
     200 { forecast: 'sunny' }
@@ -198,19 +248,37 @@ Every step on this page was run on Dec 23, 2026 against `testnet-app.useray.xyz`
     }
     ```
 
-    That transaction is [on Base Sepolia](https://sepolia.basescan.org/tx/0xd1be55f40339be1ca753857408b3a691e30e7b7515d536ddab8e82273deab964). Open the Unified Wallet in the app: its balance on Base Sepolia rose by 0.01 USDC and the payment is in its list.
-
-    The same server takes payments on Arbitrum Sepolia and Arc testnet with the same Buyer code and another `network`, and on Stellar testnet with `ExactStellarScheme` from `@x402/stellar`.
+    The transaction is [on Base Sepolia](https://sepolia.basescan.org/tx/0xd1be55f40339be1ca753857408b3a691e30e7b7515d536ddab8e82273deab964). Open the Unified Wallet in the app. Its Base Sepolia balance went up by 0.01 USDC, and the payment is in its list.
 
   </Step>
 </Steps>
 
-## What the Facilitator settles
+## If `accepts()` throws
 
-Ray’s Facilitator settles the `exact` scheme of x402 v2, in USDC, on the 4 testnet chains. It accepts a payment only when `payTo` is a Receiving address of one of your own Unified Wallets. So a wrong Wallet ID in `accepts()` is refused at verification, before anything is settled, with `invalid_exact_evm_payload_recipient_mismatch` or `invalid_exact_stellar_payload_wrong_recipient`.
+`accepts()` throws at startup, so a bad setup never serves a request.
 
-## Next
+| Error                       | Cause                                                                   | Fix                                                          |
+| --------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `FacilitatorSupportedError` | The Facilitator did not answer. A wrong or revoked API key gives `401`. | Check `RAY_API_KEY` and `url`.                               |
+| `NoRayChainError`           | The Facilitator supports none of the chains of `env`.                   | Check that `url` is the Facilitator of the same Environment. |
+| `UnknownEnvError`           | `env` is not a Ray Environment.                                         | Set `env: "testnet"`.                                        |
+| `WalletIdError`             | The Wallet ID is not valid.                                             | Copy the Wallet ID again from the app.                       |
 
-- A Withdrawal moves a Unified Wallet’s USDC from every chain to one Stellar address with one signature, on the app’s **Withdraw** page. The address is your Owner account unless you choose another, and it needs a USDC trustline. Each chain must hold at least 1 USDC to be in the Withdrawal.
-- [`examples/paid-api`](https://github.com/ray-protocol/ray/tree/main/examples/paid-api) and [`examples/buyer`](https://github.com/ray-protocol/ray/tree/main/examples/buyer) are a working Seller and Buyer for all 4 chains.
-- The [Testnet reference](/testnet) lists the hosts, the chains, USDC and the contract addresses.
+[Troubleshooting](/guides/troubleshooting) has more problems and fixes.
+
+## Next steps
+
+<Columns cols={2}>
+  <Card title="Pay on Stellar and other chains" icon="wallet" href="/quickstart-buyers">
+    Buyer code for each chain.
+  </Card>
+  <Card title="Withdraw to Stellar" icon="arrow-down-to-line" href="/guides/withdraw">
+    Move the USDC from every chain with one signature.
+  </Card>
+  <Card title="Test your integration" icon="flask-conical" href="/guides/test-your-integration">
+    Check your 402 answer and each chain.
+  </Card>
+  <Card title="accepts() reference" icon="code" href="/sdk/accepts">
+    Every option and every error.
+  </Card>
+</Columns>

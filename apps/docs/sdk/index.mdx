@@ -1,0 +1,94 @@
+---
+title: "@rayprotocol/x402: the Seller SDK for Ray"
+sidebarTitle: "Overview"
+description: "Install @rayprotocol/x402 and see every export: accepts(), its errors, the Wallet ID and Receiving address helpers, the chain list and the types."
+keywords: ["SDK", "@rayprotocol/x402", "npm", "install", "exports", "TypeScript"]
+---
+
+`@rayprotocol/x402` is the only package that a Seller installs from Ray. It adds one function to a stock x402 server: `accepts()`. It also has helpers for Wallet IDs, Receiving addresses and chains. It has no Facilitator client of its own. You use the stock `HTTPFacilitatorClient`.
+
+## Install
+
+<CodeGroup>
+
+```sh npm
+npm i @rayprotocol/x402
+```
+
+```sh pnpm
+pnpm add @rayprotocol/x402
+```
+
+```sh yarn
+yarn add @rayprotocol/x402
+```
+
+</CodeGroup>
+
+|              |                                                                                |
+| ------------ | ------------------------------------------------------------------------------ |
+| Version      | `0.1.0`                                                                        |
+| Module       | ESM only, with TypeScript types                                                |
+| Node.js      | 20 or later                                                                    |
+| Dependencies | `@x402/core`, `viem`, `@stellar/stellar-base`, `@scure/base`, `better-result`  |
+| Source       | [`packages/x402`](https://github.com/ray-protocol/ray/tree/main/packages/x402) |
+
+## Exports
+
+### Functions
+
+| Export                                                                      | What it does                                                                |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| [`accepts(options)`](/sdk/accepts)                                          | Returns one x402 payment option per Ray chain that the Facilitator supports |
+| [`walletId(owner, index)`](/sdk/wallets#walletid)                           | Computes a Wallet ID from an Owner and a number                             |
+| [`receivingAddress(walletId)`](/sdk/wallets#receivingaddress)               | Computes the EVM Receiving address of a Wallet ID                           |
+| [`stellarReceivingAddress(walletId)`](/sdk/wallets#stellarreceivingaddress) | Computes the Stellar Receiving address of a Wallet ID                       |
+
+### Errors
+
+| Export                                                               | Thrown by                           |
+| -------------------------------------------------------------------- | ----------------------------------- |
+| [`FacilitatorSupportedError`](/sdk/errors#facilitatorsupportederror) | `accepts()`                         |
+| [`NoRayChainError`](/sdk/errors#noraychainerror)                     | `accepts()`                         |
+| [`UnknownEnvError`](/sdk/errors#unknownenverror)                     | `accepts()`                         |
+| [`WalletIdError`](/sdk/errors#walletiderror)                         | `accepts()` and the address helpers |
+
+### Constants
+
+| Export                                   | What it holds                                               |
+| ---------------------------------------- | ----------------------------------------------------------- |
+| [`RAY_CHAINS`](/sdk/chains#ray_chains)   | The chains of each Environment, with USDC and explorer data |
+| [`RAY_FACTORY`](/sdk/chains#ray_factory) | The `RayFactory` address, the same on every EVM chain       |
+
+### Types
+
+| Export             | What it is                                                        |
+| ------------------ | ----------------------------------------------------------------- |
+| `AcceptsOptions`   | The options of `accepts()`                                        |
+| `AcceptsError`     | `UnknownEnvError \| FacilitatorSupportedError \| NoRayChainError` |
+| `RayPaymentOption` | One option that `accepts()` returns                               |
+| `RayChain`         | One chain in `RAY_CHAINS`                                         |
+| `RayEnv`           | An Environment name. Now only `"testnet"`                         |
+| `WalletId`         | A string that starts with `ray_`                                  |
+
+## Minimal use
+
+```ts
+import { accepts } from "@rayprotocol/x402";
+import { HTTPFacilitatorClient } from "@x402/core/server";
+
+const headers = { Authorization: `Bearer ${process.env.RAY_API_KEY}` };
+const facilitator = new HTTPFacilitatorClient({
+  url: "https://testnet-facilitator.useray.xyz",
+  createAuthHeaders: async () => ({ verify: headers, settle: headers, supported: headers }),
+});
+
+const options = await accepts({
+  walletId: "ray_4xh5sosff2irjcy6nmstriqvmz2u7adc",
+  price: "$0.01",
+  env: "testnet",
+  facilitator,
+});
+```
+
+Put `options` in a route’s `accepts`. The [Quickstart for Sellers](/quickstart) shows a full server.

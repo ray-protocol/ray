@@ -47,7 +47,7 @@ The two EVM contracts have the same address on each chain. [`docs/contracts.md`]
 - Ray runs on testnet only. It has no mainnet addresses, and the contracts have had no audit.
 - The Withdraw page can show a Leg as not arrived when its USDC did arrive. The live run's Arbitrum Sepolia Leg was minted, but the Relayer did not save the mint ([#67](https://github.com/ray-protocol/ray/issues/67)).
 - The app serves no `stellar.toml`. Sign-in on the app's own page works, but a wallet that looks for the file does not find it.
-- The docs site is in [`apps/docs`](apps/docs), a Mintlify project with the Quickstart and the Testnet reference. It is not published at `docs.useray.xyz` yet, and Concepts, the SDK reference, the Facilitator API, Withdraw and Examples are not written ([#51](https://github.com/ray-protocol/ray/issues/51)).
+- The docs site is in [`apps/docs`](apps/docs), a Mintlify project. It is not published at `docs.useray.xyz` yet.
 - Most of the website's pages have no automated tests. The app's tests cover its withdrawal server functions, the Relayer's Durable Object and how the Withdraw page shows a Withdrawal.
 
 Nothing in the recorded runs is mocked. They use the real chains, Circle's Iris sandbox and the contracts above. Only the automated tests use fakes.

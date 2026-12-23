@@ -2,7 +2,7 @@
 
 ## Description
 
-Ray lets a Seller with only a Stellar wallet take x402 payments in USDC on EVM chains and on Stellar, into one Unified Wallet, and then move the money to Stellar with one signature. Ray never holds the money.
+Ray lets a Seller with only a Stellar wallet take agentic payments in USDC on EVM chains and on Stellar, into one Unified Wallet, and then move the money to Stellar with one signature. Ray never holds the money.
 
 ## Primary audience
 
@@ -20,7 +20,11 @@ Most x402 Buyers pay on Base and other EVM chains. Without Ray, a Seller on Stel
 
 ## Scope and vocabulary
 
-- The site is written in the words of the repo's `GLOSSARY.md` (Seller, Buyer, Owner, Unified Wallet, Wallet ID, Receiving address, API key, Facilitator, Environment, Withdrawal, Leg).
-- It does not describe the Relayer, which is not a public API (ADR 0019).
-- Issue #59 holds two pages: the Quickstart and the Testnet reference. Concepts, the SDK reference, the Facilitator API, Withdraw and Examples come later (spec #51).
+- The product term is **agentic payments**, not "x402 payments", because Ray will support MPP as well as x402. Say "x402" only where the text is about that protocol, its packages or its servers and clients.
+
+- The site is written in the words of the repo's `GLOSSARY.md` (Seller, Buyer, Owner, Unified Wallet, Wallet name, Wallet ID, Receiving address, API key, Facilitator, Environment, Withdrawal, Leg).
+- It does not name the Relayer, which is not a public API (ADR 0019). Pages say that Ray carries a Withdrawal and pays its fees.
+- Readers are people and AI agents. Prose follows the repo's "Writing for humans" rule: short sentences, one instruction per sentence, active voice. Every page is also served as Markdown, and the root has a custom `llms.txt` and `skill.md`.
+- Code snippets follow docs.x402.org: full, runnable files, with Hono and Express tabs where both apply. Every snippet and every output on the site was run against the live testnet hosts and `@rayprotocol/x402` 0.1.0.
+- Structure: Get started, Concepts, Guides, Reference (Documentation tab); the SDK tab; the Facilitator API tab, generated from `api-reference/openapi.yaml`.
 - Assumption: the site is hosted by Mintlify at `docs.useray.xyz`, and this folder is the docs root that the Mintlify project points at.

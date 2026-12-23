@@ -1,0 +1,41 @@
+---
+title: "Owners: the Stellar account that controls your money"
+sidebarTitle: "Owners and sign-in"
+description: "An Owner is the one Stellar account that controls a Seller’s Unified Wallets. Learn how an Owner signs in with SEP-10 and what only the Owner can do."
+keywords: ["Owner", "sign in", "SEP-10", "Stellar wallet", "Freighter", "session"]
+---
+
+The **Owner** is the one Stellar account that controls a Seller’s Unified Wallets. You become an Owner when you sign in to the Ray app with a Stellar wallet. Ray keeps no password and no other key for you.
+
+## What only the Owner can do
+
+- Create and rename Unified Wallets.
+- Create and revoke API keys.
+- Approve a Withdrawal.
+- See the Unified Wallets’ balances, payments and Withdrawals in the app.
+
+An Owner has one account. To have two Owners, sign in with two Stellar accounts.
+
+## Sign in
+
+1. Open [testnet-app.useray.xyz](https://testnet-app.useray.xyz).
+2. Select **Connect a Stellar wallet** and pick your wallet.
+3. Sign the challenge in your wallet.
+
+The app uses [SEP-10](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0010.md) to prove that you control the account. The challenge names the app’s host, `testnet-app.useray.xyz`, so your wallet can check where it signs. The signature proves control of the account’s master key.
+
+Ray reads nothing from the network to sign you in. An account with no XLM can sign in.
+
+## Wallets
+
+The app uses Stellar Wallets Kit. It lists the Stellar wallets that it supports, such as Varial (formerly Freighter), xBull, LOBSTR, Hana, Albedo and Rabet. Set the wallet to **Testnet**.
+
+## The session
+
+After sign-in, the app keeps a session for 1 hour. When the session ends, the app asks you to sign in again.
+
+A Withdrawal that you approved keeps running when your session ends. Its status is on the Withdraw page when you sign in again.
+
+## Keep the Owner account safe
+
+The Owner account is the only key to your money in Ray. If you lose it, nobody can withdraw from its Unified Wallets. Ray cannot reset it. Use a wallet with a backup of its recovery phrase.

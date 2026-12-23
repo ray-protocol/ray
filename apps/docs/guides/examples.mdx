@@ -1,0 +1,82 @@
+---
+title: "Run Ray’s example paid API and Buyer"
+sidebarTitle: "Run the examples"
+description: "Clone the Ray repository and run its example paid API and Buyer against the live testnet Facilitator, paying on Base Sepolia, Arbitrum Sepolia, Arc and Stellar."
+keywords: ["examples", "paid-api", "buyer", "repository", "vp", "testnet"]
+---
+
+The Ray repository has a working Seller and Buyer. `examples/paid-api` is a Hono x402 server with `accepts()`. `examples/buyer` pays it with stock x402 clients on each chain. It checks each balance before and after.
+
+## What you need
+
+- Node.js 23.6 or later.
+- [Vite+](https://viteplus.dev), the `vp` command. The repository uses it to install and run packages.
+- A Wallet ID and an API key from the [Quickstart for Sellers](/quickstart).
+- A Buyer with testnet USDC on each chain that you want to pay on.
+
+## Set up
+
+```sh
+git clone https://github.com/ray-protocol/ray.git
+cd ray
+vp install
+cp examples/paid-api/.env.example examples/paid-api/.env
+cp examples/buyer/.env.example examples/buyer/.env
+```
+
+Fill in `examples/paid-api/.env`:
+
+```sh examples/paid-api/.env
+RAY_API_KEY=ray_sk_…
+WALLET_ID=ray_…
+FACILITATOR=ray
+FACILITATOR_URL=https://testnet-facilitator.useray.xyz
+PRICE=$0.01
+```
+
+Fill in `examples/buyer/.env`:
+
+```sh examples/buyer/.env
+BUYER_PRIVATE_KEY=0x…
+BUYER_STELLAR_SECRET=S…
+API_URL=http://localhost:4021/weather
+```
+
+`examples/fund-testnets.sh` is a wizard. It makes a Buyer key if one is missing, opens each faucet and waits for each balance.
+
+## Run
+
+Start the paid API in one terminal:
+
+```sh
+cd examples/paid-api && vp run start
+```
+
+Pay it from the Buyer in another terminal:
+
+```sh
+cd examples/buyer && vp run buy
+```
+
+By default, the Buyer pays on the 3 EVM chains. Use `--chain` to pick chains:
+
+```sh
+cd examples/buyer && vp run buy --chain stellar-testnet
+cd examples/buyer && vp run buy --chain arc-testnet --chain base-sepolia
+```
+
+## Options
+
+| Option                                    | What it does                                                                                                                    |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `--chain <name>`                          | Pay on this chain only. Repeat it for more chains. Names: `base-sepolia`, `arbitrum-sepolia`, `arc-testnet`, `stellar-testnet`. |
+| `--allow-code`                            | Pay a Receiving address that already has code. A Withdrawal deploys code there.                                                 |
+| `--out <file>`                            | Save the payments to another file, relative to `examples/buyer`.                                                                |
+| `PRICE` in `paid-api/.env`                | The price of `/weather`. The default is `$0.01`.                                                                                |
+| `FACILITATOR=x402.org` in `paid-api/.env` | Use x402.org’s facilitator, with no API key.                                                                                    |
+
+The Buyer stops at the first chain that fails. It saves each payment, with its transaction and the balances before and after, to `examples/buyer/results/payments.json`.
+
+## Recorded runs
+
+[`docs/recorded-runs.md`](https://github.com/ray-protocol/ray/blob/main/docs/recorded-runs.md) links each transaction of the recorded runs. That includes a run on the live testnet site on Dec 23, 2026, from sign-in to a Withdrawal from all 4 chains.

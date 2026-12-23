@@ -1,0 +1,75 @@
+# Ray
+
+> Ray lets a Seller with only a Stellar wallet take agentic payments in USDC on EVM chains and on Stellar, into one Unified Wallet. Buyers, often AI agents, pay per request with stock x402 clients on their own chain. Ray supports the x402 protocol now, and MPP comes later. The Owner moves the USDC from every chain to Stellar with one signature, through Circle CCTP V2. Ray never holds the money.
+
+Ray runs on testnet only. The contracts have had no audit.
+
+Key facts:
+
+- App: https://testnet-app.useray.xyz (sign in with a Stellar wallet, create Unified Wallets and API keys, withdraw)
+- Facilitator: https://testnet-facilitator.useray.xyz (stock x402 v2, Bearer API key, USDC only, `exact` scheme only)
+- Chains: Base Sepolia `eip155:84532`, Arbitrum Sepolia `eip155:421614`, Arc testnet `eip155:5042002`, Stellar testnet `stellar:testnet`
+- SDK: `npm i @rayprotocol/x402` (ESM, 0.1.0). It exports `accepts()`, `walletId()`, `receivingAddress()`, `stellarReceivingAddress()`, `RAY_CHAINS`, `RAY_FACTORY` and 4 error classes.
+- Seller code: build the stock `HTTPFacilitatorClient` with `url: "https://testnet-facilitator.useray.xyz"` and `createAuthHeaders` that sends `Authorization: Bearer <API key>` on `verify`, `settle` and `supported`. Put `await accepts({ walletId, price, env: "testnet", facilitator })` in each route's `accepts`. Register `eip155:*` with `ExactEvmScheme` and `stellar:*` with `ExactStellarScheme`.
+- Always set `url`. Without it, `HTTPFacilitatorClient` sends the API key to https://x402.org/facilitator.
+- With `@x402/hono` 2.35, install `hono@4`.
+- A Wallet ID (`ray_` + 32 base32 characters) is public. An API key (`ray_sk_…`) is secret and belongs to the Owner, not to one Unified Wallet.
+- Each Unified Wallet has one Receiving address on all EVM chains (`0x…`) and one on Stellar (`C…`). Both are computed offline from the Wallet ID.
+- Ray's Facilitator settles a payment only when `payTo` is a Receiving address of the API key's Owner.
+- A Withdrawal has one Leg per chain. Each Leg moves at least 1 USDC. The recipient is one Stellar address, by default the Owner's account, and a `G…` recipient needs a USDC trustline.
+
+Terms: agentic payment, Seller, Buyer, Owner, Unified Wallet, Wallet name, Wallet ID, Receiving address, API key, Facilitator, Environment, Withdrawal, Leg. Definitions: https://docs.useray.xyz/reference/glossary.md
+
+## Get started
+
+- [Introduction](https://docs.useray.xyz/index.md): What Ray is, who it is for, the chains, and where to start.
+- [Quickstart for Sellers](https://docs.useray.xyz/quickstart.md): Sign in, create a Unified Wallet and an API key, add accepts() to a Hono or Express x402 server, and take a USDC payment.
+- [Quickstart for Buyers](https://docs.useray.xyz/quickstart-buyers.md): Pay a Ray Seller with a stock x402 client on an EVM chain or Stellar. No Ray package, no gas.
+- [How Ray works](https://docs.useray.xyz/how-it-works.md): The parties, the addresses, the payment path and the Withdrawal path.
+
+## Concepts
+
+- [Owners and sign-in](https://docs.useray.xyz/concepts/owners.md): The one Stellar account that controls a Seller's Unified Wallets, and SEP-10 sign-in.
+- [Unified Wallets](https://docs.useray.xyz/concepts/unified-wallets.md): The Wallet ID, the Wallet name, the number and the limit of 3 per Owner.
+- [Receiving addresses](https://docs.useray.xyz/concepts/receiving-addresses.md): How the EVM and Stellar Receiving addresses are computed, and why they take USDC before deployment.
+- [API keys](https://docs.useray.xyz/concepts/api-keys.md): Create, store, send and revoke an API key, and what it allows.
+- [Environments](https://docs.useray.xyz/concepts/environments.md): The testnet Environment and how `env` selects it.
+- [Payments](https://docs.useray.xyz/concepts/payments.md): What Ray's Facilitator checks, who pays the gas, and which payments the app lists.
+- [Withdrawals and Legs](https://docs.useray.xyz/concepts/withdrawals.md): Legs, the recipient, fees, the 5-minute quote, statuses, limits, and how to finish a Withdrawal without Ray.
+- [Security](https://docs.useray.xyz/concepts/security.md): Who can move the money, each risk and how Ray handles it.
+
+## Guides
+
+- [Add Ray to an x402 server](https://docs.useray.xyz/guides/x402-server.md): The three changes to a stock x402 server, and a server with two routes and two Unified Wallets.
+- [Use another Facilitator](https://docs.useray.xyz/guides/other-facilitators.md): Pass x402.org's facilitator alone or next to Ray's, and the limits on Stellar payments.
+- [Withdraw to Stellar](https://docs.useray.xyz/guides/withdraw.md): The Withdraw page, step by step, and what each problem means.
+- [Test your integration](https://docs.useray.xyz/guides/test-your-integration.md): A script that checks each payTo in your 402 answer, and a payment on each chain.
+- [Troubleshooting](https://docs.useray.xyz/guides/troubleshooting.md): Each error message from Ray and the x402 packages, and its fix.
+- [Run the examples](https://docs.useray.xyz/guides/examples.md): Run the repository's paid API and Buyer against the live testnet Facilitator.
+
+## SDK reference
+
+- [Overview](https://docs.useray.xyz/sdk/index.md): Install @rayprotocol/x402 and every export.
+- [accepts()](https://docs.useray.xyz/sdk/accepts.md): Options, return value, errors and behavior.
+- [Errors](https://docs.useray.xyz/sdk/errors.md): FacilitatorSupportedError, NoRayChainError, UnknownEnvError and WalletIdError, with messages and fixes.
+- [Wallet helpers](https://docs.useray.xyz/sdk/wallets.md): walletId(), receivingAddress() and stellarReceivingAddress(), and how each value is computed.
+- [Chains](https://docs.useray.xyz/sdk/chains.md): RAY_CHAINS, RayChain fields and RAY_FACTORY.
+
+## Facilitator API
+
+- [Overview](https://docs.useray.xyz/api-reference/index.md): Base URL, Bearer authentication, routes, status codes and every refusal reason.
+- [OpenAPI spec](https://github.com/ray-protocol/ray/blob/main/apps/docs/api-reference/openapi.yaml): GET /supported, POST /verify, POST /settle and GET /health.
+
+## Reference
+
+- [Testnet](https://docs.useray.xyz/reference/testnet.md): Hosts, chains, CCTP domains, USDC addresses and decimals, the Facilitator's accounts, faucets and every limit.
+- [Contracts](https://docs.useray.xyz/reference/contracts.md): RayController, RayRouter, RayFactory and RayAccount, what each checks, and Circle's CCTP V2 addresses.
+- [Glossary](https://docs.useray.xyz/reference/glossary.md): Each Ray term and the words to avoid.
+- [FAQ](https://docs.useray.xyz/reference/faq.md): Custody, cost, chains, Buyers, AI agents and what happens if Ray stops.
+- [Use with AI](https://docs.useray.xyz/reference/ai.md): llms.txt, llms-full.txt, skill.md, the docs MCP server and a prompt for coding agents.
+
+## Optional
+
+- [GitHub](https://github.com/ray-protocol/ray): Source of the SDK, the Facilitator, the app and the contracts.
+- [npm](https://www.npmjs.com/package/@rayprotocol/x402): @rayprotocol/x402.
+- [x402](https://docs.x402.org/llms.txt): The x402 standard and its stock packages.

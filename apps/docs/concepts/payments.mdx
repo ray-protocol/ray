@@ -1,0 +1,64 @@
+---
+title: "Payments and Ray’s Facilitator"
+sidebarTitle: "Payments"
+description: "How Ray’s Facilitator checks and settles an agentic payment, who pays the gas, and how payments and balances show in the app for each chain."
+keywords: ["Facilitator", "payment", "verify", "settle", "gas", "exact", "USDC", "payTo"]
+---
+
+A payment is one agentic payment in USDC from a Buyer to a Receiving address. Ray supports one protocol for it now: x402, with the `exact` scheme. MPP comes later. The **Facilitator** checks the payment and sends it on the Buyer’s chain. Ray runs a Facilitator for its chains. A Seller can also use other facilitators.
+
+## What Ray’s Facilitator accepts
+
+Ray’s Facilitator accepts a payment only when all of these are true:
+
+1. The request has a valid API key.
+2. The payment is x402 version 2.
+3. The scheme is `exact`.
+4. The network is a Ray chain of the Environment.
+5. The asset is USDC on that chain.
+6. `payTo` is a Receiving address of one of the API key’s Owner’s Unified Wallets.
+
+If one is false, the Facilitator refuses the payment and nothing is sent. [Facilitator API](/api-reference) lists the reason codes.
+
+The last check keeps one Owner’s key from paying gas for payments to another Owner.
+
+## Verify, then settle
+
+Your x402 server calls the Facilitator twice for each payment:
+
+1. `POST /verify` checks the payment. Nothing moves.
+2. `POST /settle` sends the transfer on the chain.
+
+The stock x402 middleware makes both calls. You do not call them yourself.
+
+## Who pays
+
+| Chain      | The Buyer pays     | Ray’s Facilitator pays |
+| ---------- | ------------------ | ---------------------- |
+| EVM chains | The price, in USDC | The gas                |
+| Stellar    | The price, in USDC | The Stellar fee        |
+
+The Buyer needs no ETH and no XLM. Ray takes no fee from the payment.
+
+On Arc testnet, gas is paid in USDC. The Facilitator pays it from its own account, not from the payment.
+
+## The first Stellar payment to a new address
+
+The first USDC transfer to a Stellar Receiving address makes its USDC balance entry. On Dec 22, 2026, that cost 3.6 XLM in fees. Ray’s Facilitator accepts a fee up to 10 XLM and pays it. So a Buyer can pay a new Stellar Receiving address through Ray.
+
+Other facilitators can have a lower fee limit and refuse that first payment. [Use another Facilitator](/guides/other-facilitators) tells you what to do.
+
+## Payments and balances in the app
+
+The app reads each balance from the chain when you open the page.
+
+| Chain      | Which payments the app lists                                                 |
+| ---------- | ---------------------------------------------------------------------------- |
+| EVM chains | Every USDC transfer to the Receiving address, from any facilitator or sender |
+| Stellar    | Only payments that Ray’s Facilitator settled                                 |
+
+A Stellar payment from another facilitator, or a direct transfer, is in the balance but not in the payment list.
+
+## Price
+
+`price` in `accepts()` is a stock x402 price, such as `"$0.01"`. x402 changes it into USDC subunits for each chain. USDC has 6 decimals on EVM chains and 7 on Stellar. So `$0.01` is `10000` on Base Sepolia and `100000` on Stellar testnet.
