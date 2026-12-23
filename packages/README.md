@@ -26,7 +26,7 @@ db  ←  core  ←  evm · stellar · circle · relayer-client  ←  apps
 
 **An adapter** implements ports for one outside system, and is the only place where that system's SDK or HTTP calls appear. It imports core, and never db, another adapter or an app.
 
-**An app** composes core with adapters in one file, and gives it one way in:
+**An app** composes core with adapters in the composition files below, and stays thin around them:
 
 | App                | Composition                                                                                                        | Way in                                                                                      |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
