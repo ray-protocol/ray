@@ -35,7 +35,7 @@ export function WalletFilter({
       value={value === undefined ? ALL : String(value)}
       onValueChange={(next) => onChange(next === ALL ? undefined : Number(next))}
     >
-      <SelectTrigger aria-label="Unified Wallet" className="w-full min-w-48 sm:w-auto">
+      <SelectTrigger aria-label="Unified Wallet" className="w-full sm:w-52">
         <SelectValue>
           {(selected: string) => {
             const label = items.find((item) => item.value === selected)?.label ?? "";
@@ -85,7 +85,7 @@ export function ChainFilter({
         onChange(RAY_CHAINS.testnet.find((chain) => chain.slug === next)?.slug)
       }
     >
-      <SelectTrigger aria-label="Chain" className="w-full min-w-44 sm:w-auto">
+      <SelectTrigger aria-label="Chain" className="w-full sm:w-52">
         <SelectValue>{(selected: string) => <ChainOption value={selected} />}</SelectValue>
       </SelectTrigger>
       <SelectContent>

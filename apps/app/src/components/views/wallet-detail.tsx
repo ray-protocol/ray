@@ -4,8 +4,8 @@ import type { UnifiedWallet } from "@rayprotocol/core/owners";
 import { Link, useRouter } from "@tanstack/react-router";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
-import { UsdcIcon } from "@/components/brand/marks";
 import { ChainBalances, REFRESH_SECONDS, unreadNotice } from "@/components/chain-balances";
+import { PaymentScene } from "@/components/brand/illustrations";
 import { CodeBlock } from "@/components/code-block";
 import { Copyable } from "@/components/copyable";
 import { LoadFailed } from "@/components/load-failed";
@@ -62,19 +62,19 @@ function Balance({ wallet, shown }: { readonly wallet: UnifiedWallet; readonly s
   return (
     <Card>
       <CardHeader>
-        <CardDescription className="flex items-center gap-1.5 truncate">
-          <UsdcIcon />
-          <span className="truncate">
-            {read.length > 0 && unread.length > 0
-              ? `USDC balance, excluding ${formatList(unread.map((balance) => rayChain(balance.chain).name))}`
-              : "USDC balance"}
-          </span>
+        <CardDescription className="truncate text-[15px] font-medium text-foreground">
+          {read.length > 0 && unread.length > 0
+            ? `Balance, excluding ${formatList(unread.map((balance) => rayChain(balance.chain).name))}`
+            : "Balance"}
         </CardDescription>
-        <CardTitle className="flex min-h-8 min-w-0 items-center text-2xl tabular-nums [overflow-wrap:anywhere]">
+        <CardTitle className="flex min-h-9 min-w-0 items-center text-[28px]/9 font-medium tracking-tight tabular-nums [overflow-wrap:anywhere]">
           {shown === undefined ? (
             <Skeleton className="h-6 w-24" />
           ) : activity !== undefined && read.length > 0 ? (
-            formatUsdc(activity.total)
+            <>
+              {formatUsdc(activity.total)}
+              <span className="ml-1.5 text-[13px] font-normal text-muted-foreground">USDC</span>
+            </>
           ) : (
             <span className="text-muted-foreground">
               <span aria-hidden="true">—</span>
@@ -87,7 +87,7 @@ function Balance({ wallet, shown }: { readonly wallet: UnifiedWallet; readonly s
         <ChainBalances
           balances={shown === undefined ? undefined : (balances ?? [])}
           explorerFor={wallet}
-          className="text-sm"
+          className="text-[13px]"
         />
         {notice === undefined ? null : (
           <p role="status" className="text-xs text-muted-foreground">
@@ -118,7 +118,10 @@ function Payments({ shown, walletIndex }: { readonly shown: Shown; readonly wall
   return (
     <div className="flex flex-col gap-3">
       {payments.length === 0 ? (
-        <Empty className="border border-dashed">
+        <Empty className="ring-1 ring-border">
+          <div className="h-28 w-full max-w-xs">
+            <PaymentScene />
+          </div>
           <EmptyHeader>
             <EmptyTitle>No payments yet</EmptyTitle>
             <EmptyDescription>
@@ -149,11 +152,11 @@ function ActivityLayout({
   readonly shown: Shown;
 }) {
   return (
-    <>
+    <div className="flex flex-col gap-8">
       <PageHeader
         title={wallet.name}
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <RenameWalletButton data={data} wallet={wallet} />
             <Button
               render={<Link to="/withdraw" search={{ wallet: wallet.index }} />}
@@ -164,27 +167,24 @@ function ActivityLayout({
           </div>
         }
       />
-      <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
+        <Balance wallet={wallet} shown={shown} />
         <Card>
-          <CardHeader>
-            <CardTitle>Wallet ID and Receiving addresses</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
+          <CardContent className="flex flex-col gap-5">
             <Copyable label="Wallet ID" value={wallet.walletId} />
             <Copyable label="EVM Receiving address" value={wallet.receivingAddress} />
             <Copyable label="Stellar Receiving address" value={wallet.stellarReceivingAddress} />
           </CardContent>
         </Card>
-        <Balance wallet={wallet} shown={shown} />
       </div>
       <section aria-labelledby="payments-title" className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
-          <h2 id="payments-title" className="text-lg">
+          <h2 id="payments-title" className="text-[15px]">
             Payments
           </h2>
           {shown?.value.ok === true && shown.value.value.more ? (
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
               render={<Link to="/payments" search={{ wallet: wallet.index }} />}
             >
@@ -194,7 +194,7 @@ function ActivityLayout({
         </div>
         <Payments shown={shown} walletIndex={wallet.index} />
       </section>
-    </>
+    </div>
   );
 }
 
@@ -212,7 +212,7 @@ function Detail({
   readonly refresh: () => Promise<Wire<WalletActivity> | undefined>;
 }) {
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-10">
       <Suspense fallback={<ActivityLayout data={data} wallet={wallet} shown={undefined} />}>
         <RefreshedActivity activity={activity} refresh={refresh}>
           {(shown) => <ActivityLayout data={data} wallet={wallet} shown={shown} />}
@@ -220,10 +220,10 @@ function Detail({
       </Suspense>
       <section aria-labelledby="code-title" className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
-          <h2 id="code-title" className="text-lg">
+          <h2 id="code-title" className="text-[15px]">
             Code for your x402 server
           </h2>
-          <p className="max-w-2xl text-sm text-muted-foreground">
+          <p className="max-w-2xl text-[13px] text-muted-foreground">
             Put your API key in <code className="font-mono">RAY_API_KEY</code>.
           </p>
         </div>

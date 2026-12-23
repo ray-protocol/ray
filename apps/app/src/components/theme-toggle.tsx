@@ -1,5 +1,5 @@
-import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { CheckIcon, MonitorIcon, MoonIcon, SunIcon } from "@phosphor-icons/react";
+import { DropdownMenuGroup, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import type { ThemeChoice } from "@/lib/theme";
 
 const CHOICES: ReadonlyArray<{
@@ -7,46 +7,26 @@ const CHOICES: ReadonlyArray<{
   readonly label: string;
   readonly icon: typeof SunIcon;
 }> = [
-  { value: "system", label: "Use the system theme", icon: MonitorIcon },
-  { value: "light", label: "Use the light theme", icon: SunIcon },
-  { value: "dark", label: "Use the dark theme", icon: MoonIcon },
+  { value: "system", label: "System theme", icon: MonitorIcon },
+  { value: "light", label: "Light theme", icon: SunIcon },
+  { value: "dark", label: "Dark theme", icon: MoonIcon },
 ];
 
-const isThemeChoice = (value: unknown): value is ThemeChoice =>
-  value === "system" || value === "light" || value === "dark";
-
-type ThemeToggleProps = {
+type ThemeMenuProps = {
   readonly choice: ThemeChoice;
   readonly onChoose: (choice: ThemeChoice) => void;
 };
 
-export function ThemeToggle({ choice, onChoose }: ThemeToggleProps) {
+export function ThemeMenu({ choice, onChoose }: ThemeMenuProps) {
   return (
-    <ToggleGroup
-      variant="outline"
-      size="sm"
-      spacing={0}
-      value={[choice]}
-      onValueChange={(value) => {
-        const next: unknown = value[0];
-        if (isThemeChoice(next)) {
-          onChoose(next);
-        }
-      }}
-      aria-label="Theme"
-      className="w-full"
-    >
+    <DropdownMenuGroup>
       {CHOICES.map(({ value, label, icon: Icon }) => (
-        <ToggleGroupItem
-          key={value}
-          value={value}
-          aria-label={label}
-          title={label}
-          className="flex-1"
-        >
+        <DropdownMenuItem key={value} onClick={() => onChoose(value)}>
           <Icon />
-        </ToggleGroupItem>
+          {label}
+          {choice === value ? <CheckIcon className="ml-auto" /> : null}
+        </DropdownMenuItem>
       ))}
-    </ToggleGroup>
+    </DropdownMenuGroup>
   );
 }

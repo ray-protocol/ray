@@ -57,7 +57,16 @@ function Amount({
       </span>
     );
   }
-  return <span className="min-w-0 text-right tabular-nums [overflow-wrap:anywhere]">{text}</span>;
+  return (
+    <span
+      className={cn(
+        "min-w-0 text-right tabular-nums [overflow-wrap:anywhere]",
+        BigInt(balance.balance) === 0n ? "text-muted-foreground" : undefined,
+      )}
+    >
+      {text}
+    </span>
+  );
 }
 
 export function TotalBalance({
@@ -77,7 +86,10 @@ export function TotalBalance({
       <span className="sr-only">No balance</span>
     </span>
   ) : (
-    formatUsdc(sumUsdc(read))
+    <>
+      {formatUsdc(sumUsdc(read))}
+      <span className="ml-1.5 text-[13px] font-normal text-muted-foreground">USDC</span>
+    </>
   );
 }
 
@@ -86,7 +98,7 @@ export function ChainBalances({ balances, explorerFor, className }: ChainBalance
   const texts = formatUsdcColumn(read.map((balance) => usdcOn(balance.chain, balance.balance)));
   const textOf = (chain: string) => texts[read.findIndex((balance) => balance.chain === chain)];
   return (
-    <ul className={cn("flex flex-col divide-y", className)}>
+    <ul className={cn("flex flex-col divide-y divide-border/70", className)}>
       {RAY_CHAINS.testnet.map((chain) => (
         <li key={chain.slug} className="flex min-h-9 items-center justify-between gap-3">
           {explorerFor === undefined ? (

@@ -2,19 +2,13 @@ import type { UnifiedWallet } from "@rayprotocol/core/owners";
 import { useRouter } from "@tanstack/react-router";
 import { Suspense, useState } from "react";
 import type { ReactNode } from "react";
-import {
-  ChainBalances,
-  REFRESH_SECONDS,
-  TotalBalance,
-  unreadNotice,
-} from "@/components/chain-balances";
+import { REFRESH_SECONDS, TotalBalance } from "@/components/chain-balances";
 import { Copyable } from "@/components/copyable";
 import { WalletFilter } from "@/components/filters";
 import { LoadFailed } from "@/components/load-failed";
 import { PageHeader } from "@/components/page-header";
 import { useDashboard } from "@/components/shell/dashboard-context";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { UsdcIcon } from "@/components/brand/marks";
 import {
   Empty,
   EmptyContent,
@@ -63,25 +57,17 @@ function WalletBalances({
   readonly wallet: UnifiedWallet;
   readonly chains: ReturnType<typeof chainsOf>;
 }) {
-  const notice = chains === undefined ? undefined : unreadNotice(chains);
   return (
     <Card>
       <CardHeader>
-        <CardDescription className="flex items-center gap-1.5">
-          <UsdcIcon />
-          USDC balance
+        <CardDescription className="text-[15px]/5 font-medium text-foreground">
+          Balance
         </CardDescription>
-        <CardTitle className="flex min-h-8 items-center text-2xl tabular-nums">
+        <CardTitle className="flex min-h-9 items-center text-[28px]/9 font-medium tracking-tight tabular-nums">
           <TotalBalance balances={chains} />
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <ChainBalances balances={chains} explorerFor={wallet} className="text-sm" />
-        {notice === undefined ? null : (
-          <p role="status" className="text-xs text-muted-foreground">
-            {notice}
-          </p>
-        )}
         <Copyable label="EVM Receiving address" value={wallet.receivingAddress} compact />
         <Copyable
           label="Stellar Receiving address"
@@ -114,7 +100,7 @@ function Body({ wallet, shown }: { readonly wallet: UnifiedWallet; readonly show
           onRetry={() => void router.invalidate()}
         />
       ) : null}
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <WithdrawDesk
           key={wallet.index}
           owner={owner}
@@ -126,11 +112,11 @@ function Body({ wallet, shown }: { readonly wallet: UnifiedWallet; readonly show
       </div>
       <section aria-labelledby="withdrawals-title" className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
-          <h2 id="withdrawals-title" className="text-lg">
+          <h2 id="withdrawals-title" className="text-[15px]">
             Withdrawals
           </h2>
           {running === 0 ? null : (
-            <p role="status" className="text-sm text-muted-foreground">
+            <p role="status" className="text-[13px] text-muted-foreground">
               {plural(running, { one: "withdrawal", other: "withdrawals" })} in progress
             </p>
           )}
@@ -148,7 +134,7 @@ export function Withdraw({ data, wallet, onWallet, balances, refresh }: Withdraw
     return (
       <div className="flex flex-col gap-8">
         <PageHeader title="Withdraw" />
-        <Empty className="border border-dashed">
+        <Empty className="ring-1 ring-border">
           <EmptyHeader>
             <EmptyTitle>No Unified Wallets to withdraw from</EmptyTitle>
             <EmptyDescription>Create a Unified Wallet, then receive USDC into it.</EmptyDescription>
@@ -173,7 +159,7 @@ export function Withdraw({ data, wallet, onWallet, balances, refresh }: Withdraw
               onChange={(next) => next !== undefined && onWallet(next)}
             />
           ) : (
-            <p className="text-sm [overflow-wrap:anywhere]">
+            <p className="text-[13px] [overflow-wrap:anywhere]">
               <span className="text-muted-foreground">From </span>
               {selected.name}
             </p>

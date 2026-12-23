@@ -6,7 +6,6 @@ import type { UnifiedWallet } from "@rayprotocol/core/owners";
 import { useRouter } from "@tanstack/react-router";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
-import { UsdcIcon } from "@/components/brand/marks";
 import { REFRESH_SECONDS } from "@/components/chain-balances";
 import { ChainFilter, WalletFilter } from "@/components/filters";
 import { LoadFailed } from "@/components/load-failed";
@@ -75,17 +74,16 @@ function Refreshing({
 function Summary({ total, count }: { readonly total: UsdcAmount; readonly count: number }) {
   return (
     <p
-      className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"
+      className="flex items-center justify-between gap-3 text-[13px] text-muted-foreground"
       aria-live="polite"
     >
-      <UsdcIcon />
+      <span>{plural(count, { one: "payment", other: "payments" })}</span>
       <span
         className="font-medium text-foreground tabular-nums"
         title={`${formatUsdc(total)} USDC`}
       >
         {formatUsdcTile(total)}&nbsp;USDC
       </span>
-      from {plural(count, { one: "payment", other: "payments" })}
     </p>
   );
 }
@@ -132,7 +130,7 @@ function Results({
   return (
     <div className="flex flex-col gap-3">
       {combined.payments.length === 0 ? (
-        <Empty className="border border-dashed">
+        <Empty className="ring-1 ring-border">
           <EmptyHeader>
             <EmptyTitle>{filtered ? "No payments match" : "No payments yet"}</EmptyTitle>
             <EmptyDescription>
@@ -153,13 +151,11 @@ function Results({
           ) : null}
         </Empty>
       ) : (
-        <>
-          <Summary total={combined.total} count={combined.count} />
-          <PaymentsTable
-            payments={combined.payments}
-            wallets={wallet === undefined ? named : undefined}
-          />
-        </>
+        <PaymentsTable
+          payments={combined.payments}
+          wallets={wallet === undefined ? named : undefined}
+          summary={<Summary total={combined.total} count={combined.count} />}
+        />
       )}
       {notices.length === 0 ? null : (
         <p role="status" className="text-xs text-muted-foreground">
@@ -176,7 +172,7 @@ export function Payments({ data, wallet, chain, onFilter, activity, refresh }: P
     return (
       <div className="flex flex-col gap-8">
         <PageHeader title="Payments" />
-        <Empty className="border border-dashed">
+        <Empty className="ring-1 ring-border">
           <EmptyHeader>
             <EmptyTitle>No Unified Wallets yet</EmptyTitle>
             <EmptyDescription>Create a Unified Wallet to get a Receiving address.</EmptyDescription>

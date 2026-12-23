@@ -1,3 +1,6 @@
+import { CaretRightIcon } from "@phosphor-icons/react";
+import { RAY_CHAINS } from "@rayprotocol/core/chains";
+import { ChainIcon } from "@/components/brand/marks";
 import { Link, useRouter } from "@tanstack/react-router";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
@@ -8,7 +11,7 @@ import {
   TotalBalance,
   unreadNotice,
 } from "@/components/chain-balances";
-import { UsdcIcon } from "@/components/brand/marks";
+import { WalletScene } from "@/components/brand/illustrations";
 import { CopyButton } from "@/components/copy-button";
 import { LoadFailed } from "@/components/load-failed";
 import { PageHeader } from "@/components/page-header";
@@ -48,6 +51,9 @@ const balancesOf = (state: BalancesState, index: number) => {
     : [];
 };
 
+const hasFunds = (balances: ReadonlyArray<ChainBalance>): boolean =>
+  balances.some((balance) => balance.status === "read" && BigInt(balance.balance) > 0n);
+
 function WalletCard({
   wallet,
   balances,
@@ -56,35 +62,42 @@ function WalletCard({
   readonly balances: ReadonlyArray<ChainBalance> | undefined;
 }) {
   return (
-    <li className="relative flex h-full min-w-0 flex-col gap-4 border bg-card p-4 transition-colors duration-150 has-[a:hover]:border-foreground has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-ring">
-      <Link
-        to="/wallets/$walletIndex"
-        params={{ walletIndex: wallet.index }}
-        className="text-sm font-medium outline-none [overflow-wrap:anywhere] after:absolute after:inset-0"
-      >
-        {wallet.name}
-      </Link>
+    <li className="relative flex h-full min-w-0 flex-col gap-5 rounded-xl bg-card p-5 ring-1 ring-border transition-shadow duration-150 has-[a:hover]:bg-muted/40 has-[a:hover]:ring-foreground/30 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring">
+      <span className="flex items-center justify-between gap-2">
+        <Link
+          to="/wallets/$walletIndex"
+          params={{ walletIndex: wallet.index }}
+          className="text-[15px] font-medium outline-none [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-xl"
+        >
+          {wallet.name}
+        </Link>
+        <CaretRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      </span>
       <div className="flex min-w-0 flex-col gap-1">
-        <span className="text-xs text-muted-foreground">Wallet ID</span>
-        <span className="flex min-w-0 items-center justify-between gap-2">
-          <code className="relative z-10 min-w-0 font-mono text-[13px] select-all [overflow-wrap:anywhere]">
-            {wallet.walletId}
-          </code>
-          <span className="relative z-10 -my-1.5 -mr-1.5 shrink-0">
-            <CopyButton text={wallet.walletId} label={`Copy the Wallet ID of ${wallet.name}`} />
-          </span>
-        </span>
-      </div>
-      <div className="flex min-w-0 flex-col gap-1">
-        <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-          <UsdcIcon />
-          USDC balance
-        </span>
-        <span className="flex min-h-7 items-center text-xl tabular-nums">
+        <span className="text-[13px] font-medium">Balance</span>
+        <span className="flex min-h-9 items-center text-[28px]/9 font-medium tracking-tight tabular-nums">
           <TotalBalance balances={balances} />
         </span>
-        <ChainBalances balances={balances} className="text-[13px]" />
       </div>
+      {balances !== undefined && !hasFunds(balances) ? (
+        <span
+          className="flex items-center gap-1.5 py-1.5"
+          role="img"
+          aria-label="No balance on any chain"
+        >
+          {RAY_CHAINS.testnet.map((chain) => (
+            <ChainIcon key={chain.slug} chain={chain.slug} />
+          ))}
+        </span>
+      ) : (
+        <ChainBalances balances={balances} className="text-[13px]" />
+      )}
+      <span className="relative z-10 flex min-w-0 items-center gap-1 rounded-lg bg-muted py-0.5 pr-0.5 pl-3">
+        <code className="min-w-0 flex-1 truncate py-1.5 font-mono text-xs select-all">
+          {wallet.walletId}
+        </code>
+        <CopyButton text={wallet.walletId} label={`Copy the Wallet ID of ${wallet.name}`} />
+      </span>
     </li>
   );
 }
@@ -125,7 +138,7 @@ function WalletGrid({
 }) {
   return (
     <>
-      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid gap-4 md:grid-cols-2">
         {wallets.items.map((wallet) => (
           <WalletCard
             key={wallet.index}
@@ -165,7 +178,10 @@ function WalletList({
 }) {
   if (wallets.items.length === 0) {
     return (
-      <Empty className="border border-dashed">
+      <Empty className="ring-1 ring-border">
+        <div className="h-32 w-full max-w-xs">
+          <WalletScene />
+        </div>
         <EmptyHeader>
           <EmptyTitle>No Unified Wallets yet</EmptyTitle>
           <EmptyDescription>
@@ -191,7 +207,7 @@ export function Wallets({ data, balances, refresh, onWalletCreated }: WalletsPro
 
   const actions = full ? (
     <div className="flex flex-wrap items-center gap-3">
-      <p className="text-sm text-muted-foreground">
+      <p className="text-[13px] text-muted-foreground">
         You have {formatCount(wallets.items.length)} of{" "}
         {plural(wallets.limit, { one: "Unified Wallet", other: "Unified Wallets" })}, the most Ray
         allows.
@@ -203,7 +219,7 @@ export function Wallets({ data, balances, refresh, onWalletCreated }: WalletsPro
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <PageHeader
         title="Unified Wallets"
         actions={wallets.items.length > 0 ? actions : undefined}

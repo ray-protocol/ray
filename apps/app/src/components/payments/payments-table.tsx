@@ -1,6 +1,7 @@
 import type { PaymentWithWallet } from "@rayprotocol/core/activity";
 import { explorerAddress, rayChain } from "@rayprotocol/core/chains";
 import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { usdcOn } from "@rayprotocol/core/usdc";
 import type { UnifiedWallet } from "@rayprotocol/core/owners";
 import { ChainName } from "@/components/brand/marks";
@@ -25,7 +26,7 @@ function TransactionLink({ payment }: { readonly payment: PaymentWithWallet }) {
       target="_blank"
       rel="noreferrer"
       title={payment.transactionHash}
-      className="inline-flex items-center font-mono text-[13px] underline sm:min-h-8 decoration-muted-foreground/50 underline-offset-4 transition-colors duration-150 hover:decoration-foreground"
+      className="inline-flex items-center font-mono text-xs text-muted-foreground underline decoration-transparent underline-offset-4 transition-colors duration-150 hover:text-foreground hover:decoration-foreground sm:min-h-8"
     >
       <code>{short(payment.transactionHash)}</code>
       <span className="sr-only">, opens the {rayChain(payment.chain).name} block explorer</span>
@@ -38,7 +39,7 @@ function WalletLink({ index, name }: { readonly index: number; readonly name: st
     <Link
       to="/wallets/$walletIndex"
       params={{ walletIndex: index }}
-      className="underline decoration-muted-foreground/50 underline-offset-4 transition-colors duration-150 hover:decoration-foreground"
+      className="underline decoration-transparent underline-offset-4 transition-colors duration-150 hover:decoration-foreground"
     >
       {name}
     </Link>
@@ -49,15 +50,15 @@ function PaymentHeader({ showWallet }: { readonly showWallet: boolean }) {
   return (
     <TableHeader>
       <TableRow>
-        <TableHead className="pl-4">
+        <TableHead className="pl-5">
           <span className="sm:hidden">Payment</span>
           <span className="hidden sm:inline">Time</span>
         </TableHead>
         {showWallet ? <TableHead className="hidden sm:table-cell">Unified Wallet</TableHead> : null}
         <TableHead className="hidden sm:table-cell">Chain</TableHead>
         <TableHead className="hidden sm:table-cell">From</TableHead>
-        <TableHead className="pr-4 text-right sm:pr-6">Amount (USDC)</TableHead>
-        <TableHead className="hidden pr-4 sm:table-cell">Transaction</TableHead>
+        <TableHead className="pr-4 text-right sm:pr-10">Amount (USDC)</TableHead>
+        <TableHead className="hidden pr-5 text-right sm:table-cell">Transaction</TableHead>
       </TableRow>
     </TableHeader>
   );
@@ -78,7 +79,7 @@ function PaymentRow({
       target="_blank"
       rel="noreferrer"
       title={payment.sender}
-      className="font-mono text-[13px] underline decoration-muted-foreground/50 underline-offset-4 transition-colors duration-150 hover:decoration-foreground"
+      className="font-mono text-xs text-muted-foreground underline decoration-transparent underline-offset-4 transition-colors duration-150 hover:text-foreground hover:decoration-foreground"
     >
       <code>{short(payment.sender)}</code>
       <span className="sr-only">, opens the {rayChain(payment.chain).name} block explorer</span>
@@ -86,7 +87,7 @@ function PaymentRow({
   );
   return (
     <TableRow>
-      <TableCell className="pl-4 align-top whitespace-normal sm:align-middle sm:whitespace-nowrap">
+      <TableCell className="pl-5 align-top whitespace-normal sm:align-middle sm:whitespace-nowrap">
         <time
           dateTime={new Date(payment.paidAt).toISOString()}
           suppressHydrationWarning
@@ -115,13 +116,13 @@ function PaymentRow({
         <ChainName chain={payment.chain} className="flex" />
       </TableCell>
       <TableCell className="hidden sm:table-cell">{sender}</TableCell>
-      <TableCell className="pr-4 text-right align-top whitespace-normal sm:pr-6 sm:align-middle sm:whitespace-nowrap">
+      <TableCell className="pr-4 text-right align-top whitespace-normal sm:pr-10 sm:align-middle sm:whitespace-nowrap">
         <span className="block tabular-nums [overflow-wrap:anywhere]">{amount}</span>
         <span className="flex justify-end sm:hidden">
           <TransactionLink payment={payment} />
         </span>
       </TableCell>
-      <TableCell className="hidden pr-4 sm:table-cell">
+      <TableCell className="hidden pr-5 text-right sm:table-cell">
         <TransactionLink payment={payment} />
       </TableCell>
     </TableRow>
@@ -131,9 +132,11 @@ function PaymentRow({
 export function PaymentsTable({
   payments,
   wallets,
+  summary,
 }: {
   readonly payments: ReadonlyArray<PaymentWithWallet>;
   readonly wallets?: ReadonlyArray<UnifiedWallet>;
+  readonly summary?: ReactNode;
 }) {
   const nameOf = (index: number) =>
     wallets === undefined
@@ -143,7 +146,7 @@ export function PaymentsTable({
     payments.map((payment) => usdcOn(payment.chain, payment.amount)),
   );
   return (
-    <div className="border">
+    <div className="overflow-hidden rounded-xl ring-1 ring-border">
       <Table>
         <PaymentHeader showWallet={wallets !== undefined} />
         <TableBody>
@@ -157,19 +160,22 @@ export function PaymentsTable({
           ))}
         </TableBody>
       </Table>
+      {summary === undefined ? null : (
+        <div className="border-t border-border/70 px-5 py-3">{summary}</div>
+      )}
     </div>
   );
 }
 
 export function PaymentsLoading({ showWallet }: { readonly showWallet: boolean }) {
   return (
-    <div className="border" aria-hidden="true">
+    <div className="overflow-hidden rounded-xl ring-1 ring-border" aria-hidden="true">
       <Table>
         <PaymentHeader showWallet={showWallet} />
         <TableBody>
           {[0, 1, 2].map((row) => (
             <TableRow key={row}>
-              <TableCell className="pl-4">
+              <TableCell className="pl-5">
                 <Skeleton className="h-4 w-32" />
               </TableCell>
               {showWallet ? (
@@ -183,10 +189,10 @@ export function PaymentsLoading({ showWallet }: { readonly showWallet: boolean }
               <TableCell className="hidden sm:table-cell">
                 <Skeleton className="h-4 w-24" />
               </TableCell>
-              <TableCell className="pr-4 sm:pr-6">
+              <TableCell className="pr-4 sm:pr-10">
                 <Skeleton className="ml-auto h-4 w-10" />
               </TableCell>
-              <TableCell className="hidden pr-4 sm:table-cell">
+              <TableCell className="hidden pr-5 sm:table-cell">
                 <div className="flex min-h-8 items-center">
                   <Skeleton className="h-4 w-24" />
                 </div>

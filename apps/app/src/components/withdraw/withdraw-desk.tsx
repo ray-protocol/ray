@@ -6,6 +6,7 @@ import type { QuoteView } from "@rayprotocol/core/relayer";
 import { allLegs, minLegAmountOn } from "@rayprotocol/core/withdrawals";
 import { sumUsdc, usdcDecimal, usdcOn } from "@rayprotocol/core/usdc";
 import { useState } from "react";
+import { WithdrawScene } from "@/components/brand/illustrations";
 import { ChainName, StellarIcon, UsdcIcon } from "@/components/brand/marks";
 import { REFRESH_SECONDS } from "@/components/chain-balances";
 import { WithdrawalDetails } from "@/components/withdraw/status";
@@ -13,7 +14,6 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Field,
-  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -30,7 +30,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { useNowMs } from "@/lib/clock";
 import { relayer } from "@/lib/relayer";
 import { usePolled } from "@/lib/use-polled";
@@ -102,14 +102,23 @@ function ChainField({
   const { name } = rayChain(chain);
   const minimum = minLegAmountOn(chain);
   const tooLow = balance !== undefined && balance < minimum;
+  const note =
+    balance === undefined
+      ? `Ray couldn’t read this balance. It tries again in ${seconds(REFRESH_SECONDS)}.`
+      : tooLow
+        ? `Below the ${formatUsdcProse(usdcOn(chain, minimum))}\u00a0USDC minimum`
+        : `Holds ${formatUsdc(usdcOn(chain, balance))}\u00a0USDC`;
   return (
     <Field
       data-invalid={problem === undefined ? undefined : true}
       data-disabled={tooLow || undefined}
     >
-      <FieldLabel htmlFor={`amount-${chain}`}>
-        <ChainName chain={chain}>{name}</ChainName>
-      </FieldLabel>
+      <div className="flex items-baseline justify-between gap-3">
+        <FieldLabel htmlFor={`amount-${chain}`}>
+          <ChainName chain={chain}>{name}</ChainName>
+        </FieldLabel>
+        <span className="text-xs text-muted-foreground tabular-nums">{note}</span>
+      </div>
       <InputGroup>
         <InputGroupInput
           id={`amount-${chain}`}
@@ -135,17 +144,7 @@ function ChainField({
           </InputGroupButton>
         </InputGroupAddon>
       </InputGroup>
-      {problem === undefined ? (
-        <FieldDescription>
-          {balance === undefined
-            ? `Ray couldn’t read this balance. It tries again in ${seconds(REFRESH_SECONDS)}.`
-            : tooLow
-              ? `Holds ${formatUsdc(usdcOn(chain, balance))}\u00a0USDC, less than the ${formatUsdcProse(usdcOn(chain, minimum))}\u00a0USDC minimum.`
-              : `Holds ${formatUsdc(usdcOn(chain, balance))}\u00a0USDC.`}
-        </FieldDescription>
-      ) : (
-        <FieldError>{problem}</FieldError>
-      )}
+      {problem === undefined ? null : <FieldError>{problem}</FieldError>}
     </Field>
   );
 }
@@ -208,28 +207,32 @@ function FormStep({
           </FieldSet>
           <FieldSet>
             <FieldLegend>Recipient</FieldLegend>
-            <ToggleGroup
-              value={[recipient.kind]}
-              onValueChange={(next) => {
-                const [kind] = next;
-                if (kind === "owner") {
-                  setRecipient({ kind: "owner" });
-                } else if (kind === "other") {
-                  setRecipient({ kind: "other", address: "" });
-                }
-              }}
-              variant="outline"
-              className="w-full"
-            >
-              <ToggleGroupItem value="owner" className="flex-1">
+            <SegmentedControl className="w-full" role="group" aria-label="Recipient">
+              <SegmentedControlItem
+                className="flex-1"
+                aria-pressed={recipient.kind === "owner"}
+                data-checked={recipient.kind === "owner" ? "" : undefined}
+                onClick={() => setRecipient({ kind: "owner" })}
+              >
                 Your Stellar address
-              </ToggleGroupItem>
-              <ToggleGroupItem value="other" className="flex-1">
+              </SegmentedControlItem>
+              <SegmentedControlItem
+                className="flex-1"
+                aria-pressed={recipient.kind === "other"}
+                data-checked={recipient.kind === "other" ? "" : undefined}
+                onClick={() =>
+                  recipient.kind === "other"
+                    ? undefined
+                    : setRecipient({ kind: "other", address: "" })
+                }
+              >
                 Another address
-              </ToggleGroupItem>
-            </ToggleGroup>
+              </SegmentedControlItem>
+            </SegmentedControl>
             {recipient.kind === "owner" ? (
-              <code className="font-mono text-[13px] [overflow-wrap:anywhere]">{owner}</code>
+              <code className="rounded-lg bg-muted px-3 py-2.5 font-mono text-xs [overflow-wrap:anywhere]">
+                {owner}
+              </code>
             ) : (
               <Field data-invalid={invalid?.field === "recipient" ? true : undefined}>
                 <FieldLabel htmlFor="recipient" className="sr-only">
@@ -377,7 +380,7 @@ function ReviewStep({
             </tr>
           </tfoot>
         </table>
-        <p className="text-sm text-pretty text-muted-foreground" role="timer" aria-live="off">
+        <p className="text-[13px] text-pretty text-muted-foreground" role="timer" aria-live="off">
           {lapsed ? (
             "This quote expired."
           ) : (
@@ -425,7 +428,7 @@ function TrackingStep({ id, onAgain }: { readonly id: string; readonly onAgain: 
           <WithdrawalDetails withdrawal={polled.value} />
         )}
         {polled.error === undefined ? null : (
-          <p role="status" className="text-sm text-muted-foreground">
+          <p role="status" className="text-[13px] text-muted-foreground">
             Ray couldn’t check this withdrawal. It tries again in {seconds(2)}.
           </p>
         )}
@@ -454,13 +457,13 @@ const minimums = (): string =>
 
 function NothingToWithdraw() {
   return (
-    <Empty className="border border-dashed">
+    <Empty className="flex-1">
+      <div className="h-44 w-full max-w-md">
+        <WithdrawScene />
+      </div>
       <EmptyHeader>
         <EmptyTitle>Nothing to withdraw yet</EmptyTitle>
-        <EmptyDescription>
-          Withdrawals start at {minimums()}&nbsp;USDC per chain. Send USDC to a Receiving address
-          first.
-        </EmptyDescription>
+        <EmptyDescription>Withdrawals start at {minimums()}&nbsp;USDC per chain.</EmptyDescription>
       </EmptyHeader>
     </Empty>
   );
@@ -530,14 +533,17 @@ function Panel({ owner, index, balances, onSubmitted }: PanelProps) {
 
 export function WithdrawDesk({ owner, index, balances, onSubmitted }: WithdrawDeskProps) {
   return (
-    <section aria-labelledby="desk-title" className="flex flex-col gap-6 border bg-card p-4 sm:p-6">
-      <h2 id="desk-title" className="text-lg">
+    <section
+      aria-labelledby="desk-title"
+      className="flex flex-col gap-6 rounded-xl bg-card p-5 ring-1 ring-border"
+    >
+      <h2 id="desk-title" className="text-[15px]/5">
         Withdraw to Stellar
       </h2>
       {balances === undefined ? (
         <Skeleton className="h-64 w-full" />
       ) : (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-1 flex-col gap-6">
           <Panel owner={owner} index={index} balances={balances} onSubmitted={onSubmitted} />
         </div>
       )}

@@ -11,17 +11,25 @@ export function ChainIcon({
   readonly chain: RayChainName;
   readonly className?: string;
 }) {
-  if (!isEvmChainName(chain)) {
-    return <StellarIcon className={cn("size-5", className)} />;
-  }
   return (
-    <img
-      src={CHAIN_LOGOS[chain]}
-      alt=""
-      width={20}
-      height={20}
-      className={cn("size-5 shrink-0", className)}
-    />
+    <span
+      className={cn(
+        "inline-grid size-5 shrink-0 place-items-center rounded-md text-foreground dark:bg-white dark:text-black",
+        className,
+      )}
+    >
+      {isEvmChainName(chain) ? (
+        <img
+          src={CHAIN_LOGOS[chain]}
+          alt=""
+          width={20}
+          height={20}
+          className="size-full rounded-[22%] dark:size-[76%]"
+        />
+      ) : (
+        <StellarIcon className="size-full dark:size-[76%]" />
+      )}
+    </span>
   );
 }
 

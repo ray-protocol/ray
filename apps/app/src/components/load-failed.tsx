@@ -1,4 +1,4 @@
-import { TriangleAlertIcon } from "lucide-react";
+import { WarningIcon } from "@phosphor-icons/react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
@@ -11,7 +11,7 @@ type LoadFailedProps = {
 export function LoadFailed({ what, message, onRetry }: LoadFailedProps) {
   return (
     <Alert variant="destructive">
-      <TriangleAlertIcon />
+      <WarningIcon weight="fill" />
       <AlertTitle>Ray couldn’t load your {what}</AlertTitle>
       <AlertDescription className="flex flex-col items-start gap-2">
         <span>{message}</span>

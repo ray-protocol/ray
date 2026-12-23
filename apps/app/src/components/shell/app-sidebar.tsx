@@ -1,29 +1,29 @@
 import {
-  ArrowUpFromLineIcon,
-  ChevronsUpDownIcon,
+  ArrowLineUpIcon,
+  ArrowsLeftRightIcon,
+  ArrowUpRightIcon,
+  CaretUpDownIcon,
   CopyIcon,
-  ExternalLinkIcon,
-  KeyRoundIcon,
-  LayoutGridIcon,
-  LogOutIcon,
-  ReceiptTextIcon,
-  WalletCardsIcon,
-} from "lucide-react";
+  KeyIcon,
+  SignOutIcon,
+  SquaresFourIcon,
+  WalletIcon,
+} from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
 import { STELLAR_TESTNET } from "@rayprotocol/core/chains";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { StellarIcon } from "@/components/brand/marks";
-import { Logo } from "@/components/logo";
+import { OwnerAvatar } from "@/components/brand/owner-avatar";
 import { COPY_BLOCKED } from "@/components/copy-button";
+import { Logo } from "@/components/logo";
+import { Badge } from "@/components/ui/badge";
 import { useThemeState } from "@/components/theme-provider";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { ThemeMenu } from "@/components/theme-toggle";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -51,12 +51,48 @@ type AppSidebarProps = {
   readonly onSignOut: () => void;
 };
 
+type Destination = {
+  readonly label: string;
+  readonly to: "/" | "/wallets" | "/payments" | "/withdraw" | "/api-keys";
+  readonly icon: Icon;
+  readonly active: (view: View) => boolean;
+  readonly count?: (data: AppSidebarProps["data"]) => number;
+};
+
+const DESTINATIONS: ReadonlyArray<Destination> = [
+  { label: "Overview", to: "/", icon: SquaresFourIcon, active: (view) => view.view === "overview" },
+  {
+    label: "Unified Wallets",
+    to: "/wallets",
+    icon: WalletIcon,
+    active: (view) => view.view === "wallets" || view.view === "wallet",
+    count: (data) => data.wallets.items.length,
+  },
+  {
+    label: "Payments",
+    to: "/payments",
+    icon: ArrowsLeftRightIcon,
+    active: (view) => view.view === "payments",
+  },
+  {
+    label: "Withdraw",
+    to: "/withdraw",
+    icon: ArrowLineUpIcon,
+    active: (view) => view.view === "withdraw",
+  },
+  {
+    label: "API keys",
+    to: "/api-keys",
+    icon: KeyIcon,
+    active: (view) => view.view === "api-keys",
+    count: (data) => data.apiKeys.items.length,
+  },
+];
+
 const STELLAR_EXPERT = `${STELLAR_TESTNET.explorer}/account/`;
 
 export function AppSidebar({ owner, view, data, onSignOut }: AppSidebarProps) {
   const { choice, choose } = useThemeState();
-  const walletCount = String(data.wallets.items.length);
-  const keyCount = String(data.apiKeys.items.length);
 
   const copyOwner = async () => {
     const copied = await navigator.clipboard.writeText(owner).then(
@@ -71,84 +107,49 @@ export function AppSidebar({ owner, view, data, onSignOut }: AppSidebarProps) {
   };
 
   return (
-    <Sidebar collapsible="icon">
-      <SidebarHeader>
+    <Sidebar collapsible="icon" variant="inset">
+      <SidebarHeader className="h-12 justify-center px-0 py-0">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" render={<Link to="/" />}>
-              <Logo className="h-5 w-4 shrink-0 object-contain object-left" />
-              <div className="grid flex-1 text-left leading-tight">
-                <span className="text-sm font-medium">Ray</span>
-                <span className="text-xs text-muted-foreground">Testnet</span>
-              </div>
+            <SidebarMenuButton size="lg" className="h-9" render={<Link to="/" />}>
+              <Logo className="h-[18px] w-4 shrink-0 object-contain object-left" />
+              <span className="text-sm font-medium tracking-tight">Ray</span>
+              <Badge variant="secondary" className="ml-auto">
+                Testnet
+              </Badge>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <SidebarGroup>
+        <SidebarGroup className="px-0">
           <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  tooltip="Overview"
-                  isActive={view.view === "overview"}
-                  render={<Link to="/" />}
-                >
-                  <LayoutGridIcon />
-                  <span>Overview</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  tooltip="Unified Wallets"
-                  isActive={view.view === "wallets" || view.view === "wallet"}
-                  render={<Link to="/wallets" />}
-                >
-                  <WalletCardsIcon />
-                  <span>Unified Wallets</span>
-                </SidebarMenuButton>
-                <SidebarMenuBadge>{walletCount}</SidebarMenuBadge>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  tooltip="Payments"
-                  isActive={view.view === "payments"}
-                  render={<Link to="/payments" />}
-                >
-                  <ReceiptTextIcon />
-                  <span>Payments</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  tooltip="Withdraw"
-                  isActive={view.view === "withdraw"}
-                  render={<Link to="/withdraw" />}
-                >
-                  <ArrowUpFromLineIcon />
-                  <span>Withdraw</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  tooltip="API keys"
-                  isActive={view.view === "api-keys"}
-                  render={<Link to="/api-keys" />}
-                >
-                  <KeyRoundIcon />
-                  <span>API keys</span>
-                </SidebarMenuButton>
-                <SidebarMenuBadge>{keyCount}</SidebarMenuBadge>
-              </SidebarMenuItem>
+            <SidebarMenu className="gap-0.5">
+              {DESTINATIONS.map(({ label, to, icon: DestinationIcon, active, count }) => {
+                const isActive = active(view);
+                return (
+                  <SidebarMenuItem key={to}>
+                    <SidebarMenuButton
+                      tooltip={label}
+                      isActive={isActive}
+                      render={<Link to={to} />}
+                    >
+                      <DestinationIcon weight={isActive ? "fill" : "regular"} />
+                      <span>{label}</span>
+                    </SidebarMenuButton>
+                    {count === undefined ? null : (
+                      <SidebarMenuBadge className="font-normal text-muted-foreground">
+                        {String(count(data))}
+                      </SidebarMenuBadge>
+                    )}
+                  </SidebarMenuItem>
+                );
+              })}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter>
-        <div className="pb-1 group-data-[collapsible=icon]:hidden">
-          <ThemeToggle choice={choice} onChoose={choose} />
-        </div>
+      <SidebarFooter className="px-0">
         <SidebarMenu>
           <SidebarMenuItem>
             <DropdownMenu>
@@ -157,42 +158,33 @@ export function AppSidebar({ owner, view, data, onSignOut }: AppSidebarProps) {
                   <SidebarMenuButton size="lg" className="data-popup-open:bg-sidebar-accent" />
                 }
               >
-                <Avatar className="size-8">
-                  <AvatarFallback className="bg-primary text-primary-foreground">
-                    <StellarIcon className="size-4" />
-                  </AvatarFallback>
-                </Avatar>
-                <div className="grid flex-1 text-left leading-tight">
-                  <span className="font-mono text-xs">{shortAddress(owner)}</span>
-                  <span className="text-xs text-muted-foreground">Owner</span>
-                </div>
-                <ChevronsUpDownIcon className="ml-auto" />
+                <OwnerAvatar owner={owner} className="-mr-1 size-7!" />
+                <span className="flex-1 truncate text-left font-mono text-xs">
+                  {shortAddress(owner)}
+                </span>
+                <CaretUpDownIcon className="ml-auto text-muted-foreground" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent side="top" align="start" className="min-w-60">
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel className="font-mono text-xs break-all">
-                    {owner}
-                  </DropdownMenuLabel>
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
+              <DropdownMenuContent side="top" align="start" className="min-w-56">
                 <DropdownMenuGroup>
                   <DropdownMenuItem onClick={() => void copyOwner()}>
                     <CopyIcon />
-                    Copy the G… address
+                    Copy Stellar address
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     render={
                       <a href={`${STELLAR_EXPERT}${owner}`} target="_blank" rel="noreferrer" />
                     }
                   >
-                    <ExternalLinkIcon />
+                    <ArrowUpRightIcon />
                     Open in Stellar Expert
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
+                <ThemeMenu choice={choice} onChoose={choose} />
+                <DropdownMenuSeparator />
                 <DropdownMenuGroup>
                   <DropdownMenuItem onClick={onSignOut}>
-                    <LogOutIcon />
+                    <SignOutIcon />
                     Sign out
                   </DropdownMenuItem>
                 </DropdownMenuGroup>

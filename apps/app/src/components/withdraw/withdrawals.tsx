@@ -1,5 +1,7 @@
 import { withdrawalTotal } from "@rayprotocol/core/relayer";
+import { WarningIcon } from "@phosphor-icons/react";
 import { UsdcIcon } from "@/components/brand/marks";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { WithdrawalDetails } from "@/components/withdraw/status";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
@@ -15,16 +17,18 @@ export function Withdrawals({ withdrawals }: { readonly withdrawals: Withdrawals
   }
   if (withdrawals.value === undefined) {
     return (
-      <p role="status" className="text-sm text-muted-foreground">
-        Ray couldn’t load your withdrawals. It tries again in {seconds(IDLE_MS / 1000)}.
-      </p>
+      <Alert>
+        <WarningIcon className="text-muted-foreground" />
+        <AlertTitle>Ray couldn’t load your withdrawals</AlertTitle>
+        <AlertDescription>It tries again in {seconds(IDLE_MS / 1000)}.</AlertDescription>
+      </Alert>
     );
   }
   const totals = formatUsdcColumn(withdrawals.value.map(withdrawalTotal));
   return (
     <div className="flex flex-col gap-3">
       {withdrawals.value.length === 0 ? (
-        <Empty className="border border-dashed">
+        <Empty className="ring-1 ring-border">
           <EmptyHeader>
             <EmptyTitle>No withdrawals yet</EmptyTitle>
             <EmptyDescription>
@@ -43,7 +47,7 @@ export function Withdrawals({ withdrawals }: { readonly withdrawals: Withdrawals
                       dateTime={new Date(withdrawal.createdAt).toISOString()}
                       suppressHydrationWarning
                       title={exactDateTime(withdrawal.createdAt)}
-                      className="text-sm font-normal text-muted-foreground tabular-nums"
+                      className="text-[13px] font-normal text-muted-foreground tabular-nums"
                     >
                       {formatWhen(withdrawal.createdAt)}
                     </time>

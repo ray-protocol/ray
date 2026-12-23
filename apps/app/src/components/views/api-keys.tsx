@@ -1,5 +1,7 @@
-import { TriangleAlertIcon } from "lucide-react";
+import { WarningIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
+import { KeyScene } from "@/components/brand/illustrations";
+import { CodeBlock } from "@/components/code-block";
 import { CopyButton } from "@/components/copy-button";
 import { PageHeader } from "@/components/page-header";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -32,7 +34,7 @@ import {
 } from "@/components/ui/table";
 import type { ApiKeyRecord, IssuedApiKey, Limited } from "@rayprotocol/core/owners";
 import type { OwnerData } from "@/lib/use-owner-data";
-import { exactDateTime, formatCount, formatWhen, plural } from "@/lib/format";
+import { exactDateTime, formatCount, formatDateTime, plural } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const masked = (hint: string) => `ray_sk_…${hint}`;
@@ -45,7 +47,7 @@ function CreatedAt({ ms, className }: { readonly ms: number; readonly className?
       suppressHydrationWarning
       className={cn("text-muted-foreground tabular-nums", className)}
     >
-      {formatWhen(ms)}
+      {formatDateTime(ms)}
     </time>
   );
 }
@@ -58,12 +60,12 @@ function IssuedKey({
   readonly onHide: () => void;
 }) {
   return (
-    <Alert className="enter border-foreground">
-      <TriangleAlertIcon />
+    <Alert className="enter bg-card ring-1 ring-foreground/70">
+      <WarningIcon weight="fill" />
       <AlertTitle>Copy this key now</AlertTitle>
       <AlertDescription className="flex min-w-0 flex-col gap-3">
         <span>Ray won’t show it again.</span>
-        <span className="flex min-w-0 items-start gap-1 border bg-muted/50 py-1 pr-1 pl-3">
+        <span className="flex min-w-0 items-start gap-1 rounded-lg bg-muted py-1 pr-1 pl-3">
           <code className="min-w-0 flex-1 py-1.5 font-mono text-[13px] leading-snug [overflow-wrap:anywhere]">
             {issued.apiKey}
           </code>
@@ -90,7 +92,12 @@ function RevokeKey({
     <AlertDialog>
       <AlertDialogTrigger
         render={
-          <Button variant="outline" size="sm" disabled={revoking}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="hover:bg-destructive/10 hover:text-destructive"
+            disabled={revoking}
+          >
             {revoking ? <Spinner data-icon="inline-start" /> : null}
             {revoking ? "Revoking key…" : "Revoke key"}
           </Button>
@@ -128,7 +135,10 @@ function KeyTable({
 }) {
   if (keys.items.length === 0) {
     return (
-      <Empty className="border border-dashed">
+      <Empty className="ring-1 ring-border">
+        <div className="h-32 w-full max-w-xs">
+          <KeyScene />
+        </div>
         <EmptyHeader>
           <EmptyTitle>No API keys yet</EmptyTitle>
           <EmptyDescription>Your x402 server needs one to use Ray’s Facilitator.</EmptyDescription>
@@ -138,13 +148,13 @@ function KeyTable({
     );
   }
   return (
-    <div className="overflow-x-auto border">
+    <div className="overflow-x-auto rounded-xl ring-1 ring-border">
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="pl-4">Key</TableHead>
+            <TableHead className="pl-5">Key</TableHead>
             <TableHead className="hidden sm:table-cell">Created</TableHead>
-            <TableHead className="pr-4 text-right">
+            <TableHead className="pr-5 text-right">
               <span className="sr-only">Action</span>
             </TableHead>
           </TableRow>
@@ -154,14 +164,14 @@ function KeyTable({
             .toSorted((a, b) => b.createdAt - a.createdAt)
             .map((key) => (
               <TableRow key={key.id}>
-                <TableCell className="pl-4">
+                <TableCell className="pl-5">
                   <code className="block font-mono text-[13px]">{masked(key.hint)}</code>
                   <CreatedAt ms={key.createdAt} className="block text-xs sm:hidden" />
                 </TableCell>
                 <TableCell className="hidden sm:table-cell">
                   <CreatedAt ms={key.createdAt} />
                 </TableCell>
-                <TableCell className="pr-4 text-right">
+                <TableCell className="pr-3 text-right">
                   <RevokeKey
                     apiKey={key}
                     revoking={revoking === key.id}
@@ -188,13 +198,13 @@ export function ApiKeys({ data }: { readonly data: OwnerData }) {
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <PageHeader
         title="API keys"
         actions={
           apiKeys.items.length === 0 ? undefined : full ? (
             <div className="flex flex-wrap items-center gap-3">
-              <p className="text-sm text-muted-foreground">
+              <p className="text-[13px] text-muted-foreground">
                 {formatCount(apiKeys.items.length)} of{" "}
                 {plural(apiKeys.limit, { one: "API key", other: "API keys" })}. Revoke one to create
                 another.
@@ -210,6 +220,20 @@ export function ApiKeys({ data }: { readonly data: OwnerData }) {
         <IssuedKey issued={issuedKey} onHide={data.forgetIssuedKey} />
       )}
       <KeyTable keys={apiKeys} create={create} revoking={revoking} onRevoke={data.revoke} />
+      {apiKeys.items.length === 0 ? null : (
+        <section aria-labelledby="use-key-title" className="flex flex-col gap-3">
+          <h2 id="use-key-title" className="text-[15px]">
+            Use a key
+          </h2>
+          <CodeBlock
+            file=".env"
+            code="RAY_API_KEY=ray_sk_…"
+            language="env"
+            numbered={false}
+            copyLabel="Copy the environment variable"
+          />
+        </section>
+      )}
     </div>
   );
 }

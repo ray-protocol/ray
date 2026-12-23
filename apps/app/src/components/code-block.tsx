@@ -15,7 +15,7 @@ type CodeBlockProps = {
   readonly emphasis?: string;
   readonly numbered?: boolean;
   readonly copyLabel?: string;
-  readonly language?: "tsx" | "shell";
+  readonly language?: "tsx" | "shell" | "env";
 };
 
 export function CodeBlock({
@@ -28,7 +28,8 @@ export function CodeBlock({
 }: CodeBlockProps) {
   const source = code.trimEnd();
   const text = source.split("\n");
-  const lines = useHighlightedCode(source, language);
+  const highlighted = useHighlightedCode(source, language === "env" ? "shell" : language);
+  const lines = language === "env" ? text : highlighted;
   return (
     <Block>
       <CodeBlockHeader>
