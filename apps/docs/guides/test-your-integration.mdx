@@ -5,7 +5,7 @@ description: "Check that your x402 server answers 402 with a Receiving address o
 keywords: ["test", "402", "PAYMENT-REQUIRED", "payTo", "check", "testnet"]
 ---
 
-Test three things before you ship: the server starts, its `402` answer pays the right addresses, and a payment lands on each chain. This guide does each check on testnet.
+Check three things on testnet before you ship.
 
 ## 1. The server starts
 
@@ -58,11 +58,3 @@ A `FAIL` line means that the route uses another Wallet ID. The Facilitator also 
 3. Open the Unified Wallet in the app. Check that each chain’s balance went up by the price.
 
 Each payment’s transaction is in the `PAYMENT-RESPONSE` header. Open it in the chain’s explorer from the [Testnet reference](/reference/testnet).
-
-## 4. A withdrawal arrives
-
-Pay at least 1 USDC on a chain first, because each Leg moves at least 1 USDC. Then follow [Withdraw to Stellar](/guides/withdraw).
-
-## Run the full test from the repository
-
-The repository has a paid API and a Buyer that pay on every chain and check each balance before and after. [Run the examples](/guides/examples) shows how.

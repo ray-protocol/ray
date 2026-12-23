@@ -6,7 +6,7 @@ keywords:
   ["Facilitator API", "x402", "verify", "settle", "supported", "Bearer", "API key", "errors"]
 ---
 
-Ray’s Facilitator is a stock x402 v2 facilitator. It checks and settles `exact` payments in USDC on the Ray chains of its Environment, and pays the gas. Any x402 server can call it with an API key. With the stock `HTTPFacilitatorClient`, you never call these routes yourself.
+Ray’s Facilitator is a stock x402 v2 facilitator for USDC on the Ray chains. With the stock `HTTPFacilitatorClient`, you never call these routes yourself.
 
 ## Base URL
 
@@ -28,8 +28,6 @@ A missing, wrong or revoked key gets `401`:
 ```json
 { "error": "Unauthorized" }
 ```
-
-The answer also has the header `WWW-Authenticate: Bearer realm="Ray Facilitator"`.
 
 ## Routes
 
@@ -88,11 +86,3 @@ Each refusal has a message that says what is wrong:
   "invalidMessage": "payTo 0x0000000000000000000000000000000000000001 isn't a Receiving address of this API key's Owner on Base Sepolia"
 }
 ```
-
-## Use it from another x402 server
-
-Any x402 v2 server with an HTTP facilitator client can use Ray’s Facilitator. Set the client’s URL to the base URL above, and add the `Authorization` header on `supported`, `verify` and `settle`. Put the Receiving addresses of your Unified Wallet in your payment options.
-
-## Rate limits
-
-The Facilitator has no rate limit by API key on testnet.

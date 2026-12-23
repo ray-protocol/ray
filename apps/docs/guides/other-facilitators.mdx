@@ -68,23 +68,11 @@ const server = new x402ResourceServer([ray, x402org])
 
 With `[ray, x402org]`, Ray’s Facilitator settles every chain, because it is first and supports all 4. With `[x402org, ray]`, x402.org’s facilitator settles Base Sepolia and Stellar testnet, and Ray’s settles the rest. `accepts()` throws if any facilitator in the list does not answer.
 
-## Limits of other facilitators
+## The first Stellar payment
 
-### The first Stellar payment
-
-The first USDC payment to a Stellar Receiving address makes its USDC balance entry. On Dec 22, 2026, that cost about 3.6 XLM in fees. x402.org’s facilitator allows 50,000 stroops (0.005 XLM). So it refuses that first payment with `invalid_exact_stellar_payload_fee_exceeds_maximum`. Nothing is sent.
-
-To fix it, do one of these:
+The first payment to a Stellar Receiving address costs about 3.6 XLM in fees. x402.org’s facilitator allows 0.005 XLM, so it refuses that payment with `invalid_exact_stellar_payload_fee_exceeds_maximum`. Fix it in one of two ways:
 
 - Take the first Stellar payment through Ray’s Facilitator. Ray pays that fee.
 - Send any USDC amount to the Stellar Receiving address once, from a funded Stellar account.
 
-After the first payment, x402.org’s facilitator settles Stellar payments to the address. On Dec 22, 2026, such a payment cost 16,230 stroops.
-
-### Payments in the app
-
-The app lists every EVM payment, from any facilitator. It lists only the Stellar payments that Ray’s Facilitator settled. A Stellar payment from another facilitator is in the balance, but not in the payment list.
-
-### Withdrawals
-
-A Withdrawal works the same for every payment. It uses the balance at each Receiving address, from any facilitator.
+After that, x402.org’s facilitator settles Stellar payments to the address.

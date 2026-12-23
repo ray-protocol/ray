@@ -15,97 +15,45 @@ keywords:
   ]
 ---
 
-Ray has two paths. In the payment path, a Buyer pays a Seller’s API on the Buyer’s own chain. In the Withdrawal path, the Owner moves that USDC from every chain to Stellar. This page explains both paths and who does what.
+Ray has two paths. A Buyer pays into a Seller’s Unified Wallet on the Buyer’s own chain. Later, the Owner moves that USDC from every chain to Stellar.
 
-## The parties
-
-| Party           | What it is                                                       | What it does                                                  |
-| --------------- | ---------------------------------------------------------------- | ------------------------------------------------------------- |
-| **Seller**      | A person or company that sells access to an API                  | Runs an x402 server with `accepts()` from `@rayprotocol/x402` |
-| **Owner**       | The one Stellar account that controls a Seller’s Unified Wallets | Signs in, issues API keys and approves each Withdrawal        |
-| **Buyer**       | A person or AI agent that pays per request                       | Pays with a stock x402 client on its own chain                |
-| **Facilitator** | The service that checks and sends a Buyer’s payment              | Pays the gas. Ray runs one, and a Seller can use others too   |
-
-## The addresses
-
-A **Unified Wallet** is one receiving identity of a Seller. It has no key of its own. It has:
-
-- a **Wallet ID**, such as `ray_4xh5sosff2irjcy6nmstriqvmz2u7adc`, that is safe to put in code,
-- one **Receiving address** on every EVM chain, the same on each chain,
-- one **Receiving address** on Stellar, a `C…` contract address.
-
-The Wallet ID gives both Receiving addresses with no network call. Nothing has to be deployed before a Buyer pays. [Receiving addresses](/concepts/receiving-addresses) tells how.
-
-## The payment path
+## A Buyer pays
 
 <Steps>
-  <Step title="The Buyer asks for a resource">
-    The Seller’s server answers `402 Payment Required`. The answer lists one USDC option per chain
-    that the Facilitator supports. Each option has the Receiving address on that chain as `payTo`.
+  <Step title="The server answers 402">
+    The Seller’s x402 server lists one USDC option per chain. Each option pays the Unified Wallet’s
+    Receiving address on that chain.
   </Step>
   <Step title="The Buyer signs a payment">
-    The Buyer picks a chain where it holds USDC. It signs an x402 `exact` payment and sends the
-    request again.
+    The Buyer picks a chain where it holds USDC, signs, and sends the request again.
   </Step>
-  <Step title="The Facilitator checks and sends it">
-    The Seller’s server sends the payment to the Facilitator. Ray’s Facilitator checks that `payTo`
-    belongs to the API key’s Owner. Then it sends the transfer and pays the gas.
-  </Step>
-  <Step title="The USDC is at the Receiving address">
-    The server answers `200` with the data. The app shows the new balance and the payment.
+  <Step title="The Facilitator settles it">
+    Ray’s Facilitator checks that the address belongs to the API key’s Owner. It sends the transfer
+    and pays the gas.
   </Step>
 </Steps>
 
-## The Withdrawal path
+Nothing has to be deployed at a Receiving address before a Buyer pays.
 
-A **Withdrawal** moves USDC from one Unified Wallet, on one or more chains, to one Stellar address. Each chain is one **Leg**. Each Leg succeeds or fails on its own.
+## The Owner withdraws
+
+A **Withdrawal** moves USDC from one Unified Wallet to one Stellar address. It has one **Leg** per chain, and each Leg succeeds or fails on its own.
 
 <Steps>
-  <Step title="The Owner asks for a quote">
-    On the Withdraw page, the Owner picks a Unified Wallet, the amount on each chain and the
-    recipient. Ray returns a quote with Circle’s maximum fee for each EVM Leg. The quote lapses
-    after 5 minutes.
-  </Step>
   <Step title="The Owner signs one Stellar transaction">
-    The app checks the transaction before the wallet signs it. The recipient and the amounts are
-    inside the signed transaction, so nobody can change them.
+    The transaction holds the recipient and the amount on each chain, so nobody can change them.
   </Step>
   <Step title="`RayController` runs on Stellar">
-    `RayController` pays the Stellar Leg from the Stellar Receiving address. It gives the EVM Legs
-    to `RayRouter`, which sends one Circle CCTP message per Leg.
+    It pays the Stellar Leg, and `RayRouter` sends one Circle CCTP message per EVM Leg.
   </Step>
-  <Step title="`RayFactory` burns the USDC on each EVM chain">
-    On each EVM chain, `RayFactory` receives the message. It deploys the Receiving address if it has
-    no code yet. Then the Receiving address burns its USDC through CCTP to Stellar.
+  <Step title="Each EVM chain burns its USDC">
+    `RayFactory` receives the message and tells the Receiving address to burn its USDC through CCTP.
   </Step>
   <Step title="Circle mints the USDC on Stellar">
-    Circle mints the USDC on Stellar and sends it to the recipient. Ray carries each step and pays
-    the Stellar fee and the gas.
+    The USDC arrives at the recipient. Ray carries each step and pays the Stellar fee and the gas.
   </Step>
 </Steps>
 
 On Dec 23, 2026, a Withdrawal from all 4 testnet chains arrived in 44 seconds.
 
-## What Ray can and cannot do
-
-- Ray cannot move a Unified Wallet’s USDC. Only the Owner’s signature starts a Withdrawal.
-- A Receiving address can only burn its USDC to Stellar. It cannot send USDC anywhere else.
-- Ray cannot change the recipient or the amounts. They are in the Owner’s signed transaction and in each Circle message.
-- If Ray stops, the Owner can still finish a Withdrawal. Every step is open to anyone who pays the fees.
-
-[Security](/concepts/security) explains each point.
-
-## The parts
-
-| Part                | Where it runs                    | What it does                                                                                                     |
-| ------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| App                 | `testnet-app.useray.xyz`         | Sign-in, Unified Wallets, API keys, balances, payments and Withdrawals                                           |
-| Facilitator         | `testnet-facilitator.useray.xyz` | Checks and sends payments in USDC on each Ray chain, over x402                                                   |
-| `@rayprotocol/x402` | The Seller’s server              | `accepts()`, and helpers for Wallet IDs, Receiving addresses and chains                                          |
-| `RayController`     | Stellar                          | Takes the Owner’s signed Withdrawal and pays the Stellar Leg                                                     |
-| `RayRouter`         | Stellar                          | Sends one Circle message per EVM Leg                                                                             |
-| `RayFactory`        | Each EVM chain                   | Receives each message, deploys the Receiving address if needed, and tells it to burn                             |
-| `RayAccount`        | Each chain                       | The code of each Receiving address. It holds USDC and only burns or pays it out on an order from Ray’s contracts |
-| Circle CCTP V2      | Circle                           | Carries messages, burns USDC on EVM chains and mints it on Stellar                                               |
-
-The addresses are in [Contracts](/reference/contracts).
+[Security](/concepts/security) explains why only the Owner can move the money.

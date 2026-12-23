@@ -15,7 +15,7 @@ keywords:
   ]
 ---
 
-This page lists everything in Ray’s testnet Environment. Use it to check what a Buyer pays and where the USDC lands. The contract addresses are in [Contracts](/reference/contracts).
+Ray runs as one **Environment**, testnet, with its own hosts, API keys and chains. Set `env: "testnet"` in `accepts()`. An API key from this Environment works nowhere else. The contract addresses are in [Contracts](/reference/contracts).
 
 ## Hosts
 
@@ -23,8 +23,6 @@ This page lists everything in Ray’s testnet Environment. Use it to check what 
 | ---------------------------------------- | ------------------------------------------------------------------------------- |
 | `https://testnet-app.useray.xyz`         | The app: sign-in, Unified Wallets, API keys, balances, payments and Withdrawals |
 | `https://testnet-facilitator.useray.xyz` | The Facilitator. Your x402 server calls it with your API key. It has no pages.  |
-
-The app’s host is also the home domain of the sign-in challenge.
 
 ## Chains
 
@@ -66,8 +64,6 @@ A Stellar Receiving address is a contract and needs no trustline. A `G…` accou
 | EVM chains      | `0x259B11940A27C28336603604AaA45F158d8cB7C5`               |
 | Stellar testnet | `GAYMI2CDJZ75RNJ7VUBNCMKHBFUTV43TDXC66NJETL7FWIKY7RPWLRIT` |
 
-A payment’s transaction is sent from one of these. The Buyer’s USDC goes straight to the Receiving address.
-
 ## Limits
 
 | Limit                                 | Value                    | Where it is checked         |
@@ -91,9 +87,3 @@ A payment’s transaction is sent from one of these. The Buyer’s USDC goes str
 | Testnet XLM                  | [Stellar Lab](https://lab.stellar.org/account/fund?network=test) |
 
 A Buyer needs no gas token. A Stellar Buyer needs XLM only for the account and its trustline.
-
-## Not done yet
-
-- Ray runs on testnet only. There is no mainnet Environment.
-- The contracts have had no audit.
-- The app serves no `stellar.toml`. Sign-in on the app’s own page works. A wallet that looks for that file does not find it.

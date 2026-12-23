@@ -31,43 +31,12 @@ Ray has four contracts. None of them has an admin or an upgrade function. Their 
 
 ## What each contract does
 
-### `RayController` (Stellar)
-
-`RayController` takes the Owner’s one signed `withdraw`. In that one call it:
-
-1. checks the Owner’s signature,
-2. deploys the `RayAccount` at the Stellar Receiving address, if it has no contract yet,
-3. pays the Stellar Leg from that address to the recipient,
-4. calls `RayRouter.withdraw` for the EVM Legs, if there are any.
-
-A Stellar Leg under 1 USDC or over the balance fails with an event. The EVM Legs still run.
-
-### `RayRouter` (Stellar)
-
-`RayRouter.withdraw` checks:
-
-1. the Owner signed the transaction,
-2. the Owner is a `G…` account,
-3. the recipient is a valid `G…`, `C…` or `M…` address, and is not the USDC contract or the CctpForwarder,
-4. each Leg names a different Ray chain, moves at least 1 USDC, and has a maximum fee below its amount,
-5. there are at most 3 Legs.
-
-Then it sends one Circle CCTP message per Leg to `RayFactory`. Anyone can deliver the message.
-
-### `RayFactory` (each EVM chain)
-
-`RayFactory` receives each message from Circle’s `MessageTransmitterV2`. It accepts only messages from `RayRouter` on Stellar, CCTP domain 27. It finds the Receiving address from the Owner and the number in the message. It deploys the address if it has no code. Then it tells the address to burn.
-
-`RayFactory.predict(owner, index)` returns a Receiving address without a deploy.
-
-### `RayAccount` (each EVM chain)
-
-`RayAccount` is the code of each EVM Receiving address. Each address is a minimal clone of the implementation. `burn` takes calls only from `RayFactory`:
-
-- If the amount is under 1 USDC or over the balance, it emits `LegFailed` and moves nothing.
-- Otherwise it emits `LegBurned` and burns the USDC through CCTP V2 Fast Transfer to Stellar.
-
-On Stellar, the `RayAccount` contract has one function, `pay`. Only `RayController` can call it.
+| Contract        | Chain          | What it does                                                                            |
+| --------------- | -------------- | --------------------------------------------------------------------------------------- |
+| `RayController` | Stellar        | Takes the Owner’s signed Withdrawal, pays the Stellar Leg and calls `RayRouter`         |
+| `RayRouter`     | Stellar        | Checks the recipient and each Leg, then sends one Circle message per EVM Leg            |
+| `RayFactory`    | Each EVM chain | Receives each message from `RayRouter` and tells the Receiving address to burn          |
+| `RayAccount`    | Each chain     | The code of each Receiving address. It moves USDC only on an order from Ray’s contracts |
 
 ## Circle CCTP V2
 

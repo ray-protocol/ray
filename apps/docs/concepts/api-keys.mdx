@@ -5,72 +5,24 @@ description: "An API key lets your x402 server use Ray’s Facilitator. Learn ho
 keywords: ["API key", "Bearer", "Authorization", "RAY_API_KEY", "revoke", "401"]
 ---
 
-An **API key** is a secret that your x402 server sends to Ray’s Facilitator. It belongs to the Owner, not to one Unified Wallet. One key works for all of the Owner’s Unified Wallets.
-
-You need an API key only for Ray’s Facilitator. A Seller that uses only another facilitator needs no API key.
+An **API key** lets your x402 server use Ray’s Facilitator. It belongs to the Owner, so one key works for all of the Owner’s Unified Wallets. A Seller that uses only another facilitator needs no key.
 
 ## Create a key
 
-1. Sign in at [testnet-app.useray.xyz](https://testnet-app.useray.xyz).
-2. Go to **API keys**.
-3. Select **Create an API key**.
-4. Copy the key. Ray shows it once.
+1. Go to **API keys** in the app.
+2. Select **Create an API key**.
+3. Copy the key. Ray shows it once and cannot show it again.
 
-Ray keeps only a SHA-256 hash of the key. Ray cannot show the key again. If you lose it, create another one.
+An Owner can have up to 10 API keys. Keep each one in an environment variable, such as `RAY_API_KEY`, not in code.
 
-An Owner can have up to 10 API keys.
-
-## The key’s format
-
-```text
-ray_sk_<the Owner's G… address>_<52 random characters>
-```
-
-The app shows each key as `ray_sk_…` and its last 4 characters, so you can tell them apart.
-
-## Store the key
-
-Keep the key in an environment variable or a secret store. Do not put it in code or in a public repository.
-
-```sh .env
-RAY_API_KEY=ray_sk_…
-```
-
-## Send the key
-
-Send the key as a Bearer header on `supported`, `verify` and `settle`. With the stock `HTTPFacilitatorClient`:
-
-```ts
-import { HTTPFacilitatorClient } from "@x402/core/server";
-
-const headers = { Authorization: `Bearer ${process.env.RAY_API_KEY}` };
-const facilitator = new HTTPFacilitatorClient({
-  url: "https://testnet-facilitator.useray.xyz",
-  createAuthHeaders: async () => ({ verify: headers, settle: headers, supported: headers }),
-});
-```
-
-<Warning>
-  Always set `url`. Without it, `HTTPFacilitatorClient` sends the key to
-  `https://x402.org/facilitator`.
-</Warning>
+[The Quickstart](/quickstart#add-ray-to-your-x402-server) shows how to send the key as a Bearer header.
 
 ## What a key allows
 
-- The key opens `GET /supported`, `POST /verify` and `POST /settle` on the Facilitator of its Environment.
-- The Facilitator settles a payment only when `payTo` is a Receiving address of the key’s Owner. A key cannot be used to settle payments to another Owner.
-- The key cannot move money, create Unified Wallets or approve a Withdrawal. Only the Owner’s signature does that.
-
-A key works in one [Environment](/concepts/environments) only. A testnet key does not work on another Environment.
+- Ray’s Facilitator settles a payment with the key only when `payTo` belongs to the key’s Owner.
+- A key cannot move money. Only the Owner’s signature can.
+- A key works in one Environment only.
 
 ## Revoke a key
 
-1. Go to **API keys**.
-2. Select **Revoke key** next to the key.
-3. Select **Revoke key** again to confirm.
-
-Servers that use the key stop taking payments through Ray’s Facilitator at once. You cannot undo this. Put a new key on your servers before you revoke the old one.
-
-## Errors
-
-The Facilitator answers `401` with `{"error":"Unauthorized"}` when the key is missing, wrong or revoked. `accepts()` then throws `FacilitatorSupportedError` at startup.
+Select **Revoke key** next to the key, then confirm. Servers that use it stop taking payments through Ray at once, so put a new key on them first.

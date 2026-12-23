@@ -6,9 +6,7 @@ keywords:
   ["quickstart", "Seller", "x402", "accepts", "Hono", "Express", "API key", "Unified Wallet"]
 ---
 
-This guide makes a paid API that takes USDC on 4 chains into one Unified Wallet. You sign in to the testnet app, create a Unified Wallet and an API key, and add `accepts()` to an x402 server. Then a stock x402 Buyer pays it.
-
-Each step was run on Dec 23, 2026 against `testnet-app.useray.xyz`, `testnet-facilitator.useray.xyz` and `@rayprotocol/x402` 0.1.0 from npm.
+This guide makes a paid API that takes USDC on 4 chains into one Unified Wallet. Each step ran on Dec 23, 2026 with `@rayprotocol/x402` 0.1.0.
 
 ## Prerequisites
 
@@ -72,7 +70,7 @@ Each step was run on Dec 23, 2026 against `testnet-app.useray.xyz`, `testnet-fac
 
   </Step>
 
-  <Step title="Add Ray to your x402 server">
+  <Step title="Add Ray to your x402 server" id="add-ray-to-your-x402-server">
     The Facilitator client is the stock `HTTPFacilitatorClient`. Give it the testnet Facilitator URL and your API key as a Bearer header. `accepts()` asks the Facilitator for its chains. It returns one payment option for each Ray chain that the Facilitator supports.
 
     <CodeGroup>
@@ -112,7 +110,7 @@ Each step was run on Dec 23, 2026 against `testnet-app.useray.xyz`, `testnet-fac
       .get("/weather", (c) => c.json({ forecast: "sunny" }));
 
     serve({ fetch: app.fetch, port: 4021 });
-    console.log(routes["GET /weather"].accepts);
+    console.log(routes["GET /weather"].accepts.map((o) => `${o.network.padEnd(16)} ${o.payTo}`).join("\n"));
     ```
 
     ```ts server.ts (Express)
@@ -168,35 +166,13 @@ Each step was run on Dec 23, 2026 against `testnet-app.useray.xyz`, `testnet-fac
     node --env-file=.env server.ts
     ```
 
-    The Hono server prints the 4 payment options. The 3 EVM chains share one Receiving address. Stellar has its own.
+    The server prints 4 payment options, one per chain. The EVM chains share one Receiving address.
 
     ```text
-    [
-      {
-        scheme: 'exact',
-        network: 'eip155:84532',
-        price: '$0.01',
-        payTo: '0x4CE7c2CE88cA777b611B949Bfc27825dd6Cf73bD'
-      },
-      {
-        scheme: 'exact',
-        network: 'eip155:421614',
-        price: '$0.01',
-        payTo: '0x4CE7c2CE88cA777b611B949Bfc27825dd6Cf73bD'
-      },
-      {
-        scheme: 'exact',
-        network: 'eip155:5042002',
-        price: '$0.01',
-        payTo: '0x4CE7c2CE88cA777b611B949Bfc27825dd6Cf73bD'
-      },
-      {
-        scheme: 'exact',
-        network: 'stellar:testnet',
-        price: '$0.01',
-        payTo: 'CAUV7WNGDHXJCFUSLPJPPN4PSWWIPI2NDZDLKKLUM4UMAEEXNHM7C4MZ'
-      }
-    ]
+    eip155:84532     0x4CE7c2CE88cA777b611B949Bfc27825dd6Cf73bD
+    eip155:421614    0x4CE7c2CE88cA777b611B949Bfc27825dd6Cf73bD
+    eip155:5042002   0x4CE7c2CE88cA777b611B949Bfc27825dd6Cf73bD
+    stellar:testnet  CAUV7WNGDHXJCFUSLPJPPN4PSWWIPI2NDZDLKKLUM4UMAEEXNHM7C4MZ
     ```
 
     A request with no payment gets `402 Payment Required`:
@@ -253,18 +229,7 @@ Each step was run on Dec 23, 2026 against `testnet-app.useray.xyz`, `testnet-fac
   </Step>
 </Steps>
 
-## If `accepts()` throws
-
-`accepts()` throws at startup, so a bad setup never serves a request.
-
-| Error                       | Cause                                                                   | Fix                                                          |
-| --------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `FacilitatorSupportedError` | The Facilitator did not answer. A wrong or revoked API key gives `401`. | Check `RAY_API_KEY` and `url`.                               |
-| `NoRayChainError`           | The Facilitator supports none of the chains of `env`.                   | Check that `url` is the Facilitator of the same Environment. |
-| `UnknownEnvError`           | `env` is not a Ray Environment.                                         | Set `env: "testnet"`.                                        |
-| `WalletIdError`             | The Wallet ID is not valid.                                             | Copy the Wallet ID again from the app.                       |
-
-[Troubleshooting](/guides/troubleshooting) has more problems and fixes.
+If the server does not start, see [Troubleshooting](/guides/troubleshooting#startup).
 
 ## Next steps
 

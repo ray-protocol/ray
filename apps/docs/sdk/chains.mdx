@@ -5,7 +5,7 @@ description: "RAY_CHAINS lists each Ray chain of an Environment with its network
 keywords: ["RAY_CHAINS", "RAY_FACTORY", "RayChain", "RayEnv", "chains", "USDC", "CCTP domain"]
 ---
 
-`RAY_CHAINS` holds the chains of each Environment. `accepts()` reads it to know which chains to offer. Use it to show chain names, USDC addresses or explorer links.
+`RAY_CHAINS` holds the chains of each Environment. `accepts()` offers these chains.
 
 ```ts
 import { RAY_CHAINS } from "@rayprotocol/x402";
@@ -76,10 +76,6 @@ A `RayChain` is an EVM chain or a Stellar chain. `kind` tells them apart.
 
 <ResponseField name="publicRpcUrl" type="string">
   A public RPC URL for the chain.
-</ResponseField>
-
-<ResponseField name="paymentsFromBlock" type="number">
-  The block from which the app reads payments.
 </ResponseField>
 
 ### Fields of a Stellar chain

@@ -13,7 +13,7 @@ keywords:
   ]
 ---
 
-These functions compute a Unified Wallet’s Wallet ID and Receiving addresses with no network call. `accepts()` uses them. Use them to check a `payTo`, to show an address, or to find the Wallet ID of an Owner’s Unified Wallet in code.
+These functions compute a Unified Wallet’s Wallet ID and Receiving addresses with no network call. `accepts()` uses them.
 
 ```ts
 import { receivingAddress, stellarReceivingAddress, walletId } from "@rayprotocol/x402";
@@ -47,14 +47,6 @@ Computes the Wallet ID of an Owner’s Unified Wallet.
 
 Returns a `WalletId`: `ray_` and 32 characters from `a`–`z` and `2`–`7`.
 
-A Wallet ID is computed like this:
-
-```text
-id       = first 16 bytes of keccak256("ray.wallet.v1" ‖ owner's 32-byte ed25519 key ‖ uint32 index)
-checksum = first 4 bytes of keccak256(id)
-Wallet ID = "ray_" + lowercase base32 (RFC 4648, no padding) of id ‖ checksum
-```
-
 ## receivingAddress()
 
 ```ts
@@ -67,14 +59,6 @@ Computes the EVM Receiving address of a Unified Wallet. The address is the same 
   A Wallet ID. An invalid one throws `WalletIdError`.
 </ParamField>
 
-The address is a CREATE2 address:
-
-- deployer: `RAY_FACTORY`, `0x79aD1053391E3aDff27206E4dF113AdBfbf166D3`,
-- salt: the Wallet ID’s 16 bytes, padded to 32 bytes on the right,
-- code: an EIP-1167 minimal clone of the `RayAccount` implementation.
-
-`RayFactory.predict(owner, index)` returns the same address on each chain.
-
 ## stellarReceivingAddress()
 
 ```ts
@@ -86,24 +70,3 @@ Computes the Stellar Receiving address of a Unified Wallet on Stellar testnet.
 <ParamField path="walletId" type="string" required>
   A Wallet ID. An invalid one throws `WalletIdError`.
 </ParamField>
-
-The address is the contract ID of a `RayAccount` that `RayController` deploys:
-
-- deployer: `RayController`, `CDFFX6EMWSO2IS3HJIGRYRGW4GFJBLOUXQW76PRY44NXWL4DJ2TJTNM5`,
-- salt: the Wallet ID’s 16 bytes, padded to 32 bytes on the right,
-- network: Stellar testnet.
-
-## Check a payTo
-
-```ts
-import { receivingAddress, stellarReceivingAddress } from "@rayprotocol/x402";
-
-function paysWallet(network: string, payTo: string, walletId: string): boolean {
-  const want = network.startsWith("stellar:")
-    ? stellarReceivingAddress(walletId)
-    : receivingAddress(walletId);
-  return payTo.toLowerCase() === want.toLowerCase();
-}
-```
-
-[Test your integration](/guides/test-your-integration) runs this check on your server’s `402` answer.

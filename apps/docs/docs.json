@@ -53,7 +53,6 @@
               "concepts/unified-wallets",
               "concepts/receiving-addresses",
               "concepts/api-keys",
-              "concepts/environments",
               "concepts/payments",
               "concepts/withdrawals",
               "concepts/security"
@@ -112,6 +111,10 @@
   "redirects": [
     {
       "source": "/testnet",
+      "destination": "/reference/testnet"
+    },
+    {
+      "source": "/concepts/environments",
       "destination": "/reference/testnet"
     }
   ],

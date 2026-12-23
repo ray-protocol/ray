@@ -7,61 +7,13 @@ keywords: ["Ray", "x402", "Stellar", "USDC", "Unified Wallet", "CCTP", "Facilita
 
 Ray is an agentic payment layer for Sellers that keep their money on Stellar. Buyers, often AI agents, pay per request. Ray supports the [x402](https://x402.org) protocol now, and MPP comes later. A Seller adds one function, `accepts()`, to a stock x402 server. Buyers then pay on Base, Arbitrum, Arc or Stellar, and the USDC from every chain lands in one Unified Wallet.
 
-Ray never holds the money. Ray’s contracts have no admin and no upgrade function. An Owner can finish a Withdrawal without Ray.
+Ray never holds the money. Its contracts have no admin and no upgrade function.
 
-<Info>
-  Ray runs on testnet only. Use test USDC. The hosts, chains and contracts are in the [Testnet
-  reference](/reference/testnet).
-</Info>
+<Info>Ray runs on testnet only. Use test USDC.</Info>
 
 ## Who Ray is for
 
-Ray is for a Seller that sells access to an API and keeps its money on Stellar.
-
-Most x402 Buyers pay on Base and other EVM chains. Without Ray, a Seller on Stellar needs:
-
-- an EVM wallet on each chain,
-- a facilitator on each chain,
-- a bridge to move the money to Stellar by hand.
-
-With Ray, the Seller needs one Stellar wallet and one npm package.
-
-## How Ray works
-
-<Steps>
-  <Step title="Sign in with a Stellar wallet">
-    That wallet becomes the **Owner**. Only the Owner can move the money.
-  </Step>
-  <Step title="Create a Unified Wallet">
-    The Unified Wallet gets a public **Wallet ID** and one **Receiving address** per kind of chain.
-    Buyers pay those addresses.
-  </Step>
-  <Step title="Add `accepts()` to your x402 server">
-    `accepts()` from `@rayprotocol/x402` returns one payment option per chain. Your server stays a
-    stock x402 server.
-  </Step>
-  <Step title="Buyers pay on their own chain">
-    Ray’s Facilitator checks each payment, sends it and pays the gas. The Buyer installs nothing
-    from Ray.
-  </Step>
-  <Step title="Withdraw to Stellar">
-    The Owner signs one Stellar transaction. Circle CCTP moves the USDC from each chain to Stellar.
-    Ray pays the Stellar fee and the gas. Circle takes its own fee from each EVM amount.
-  </Step>
-</Steps>
-
-[How Ray works](/how-it-works) explains each part in more detail.
-
-## Chains
-
-| Chain            | Network           | Kind    |
-| ---------------- | ----------------- | ------- |
-| Base Sepolia     | `eip155:84532`    | EVM     |
-| Arbitrum Sepolia | `eip155:421614`   | EVM     |
-| Arc testnet      | `eip155:5042002`  | EVM     |
-| Stellar testnet  | `stellar:testnet` | Stellar |
-
-Ray settles USDC only, with the x402 `exact` scheme.
+Most Buyers pay on Base and other EVM chains. Without Ray, a Seller on Stellar needs a wallet and a facilitator on each chain, and a bridge to move the money home. With Ray, the Seller needs one Stellar wallet and one npm package.
 
 ## Start here
 
@@ -72,14 +24,10 @@ Ray settles USDC only, with the x402 `exact` scheme.
   <Card title="Quickstart for Buyers" icon="wallet" href="/quickstart-buyers">
     Pay a Ray Seller with a stock x402 client.
   </Card>
+  <Card title="How Ray works" icon="route" href="/how-it-works">
+    From a payment to USDC on Stellar.
+  </Card>
   <Card title="accepts()" icon="code" href="/sdk/accepts">
     The one function that the SDK adds to your server.
   </Card>
-  <Card title="Facilitator API" icon="server" href="/api-reference">
-    The routes your x402 server calls with your API key.
-  </Card>
 </Columns>
-
-## For AI agents
-
-Every page is also Markdown. Add `.md` to a page URL to read it. [`/llms.txt`](https://docs.useray.xyz/llms.txt) lists every page with a summary. [Use these docs with AI](/reference/ai) tells you more.

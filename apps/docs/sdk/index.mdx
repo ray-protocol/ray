@@ -5,7 +5,7 @@ description: "Install @rayprotocol/x402 and see every export: accepts(), its err
 keywords: ["SDK", "@rayprotocol/x402", "npm", "install", "exports", "TypeScript"]
 ---
 
-`@rayprotocol/x402` is the only package that a Seller installs from Ray. It adds one function to a stock x402 server: `accepts()`. It also has helpers for Wallet IDs, Receiving addresses and chains. It has no Facilitator client of its own. You use the stock `HTTPFacilitatorClient`.
+`@rayprotocol/x402` is the only package that a Seller installs from Ray. It adds `accepts()` to a stock x402 server, with helpers for Wallet IDs, Receiving addresses and chains.
 
 ## Install
 
@@ -70,25 +70,3 @@ yarn add @rayprotocol/x402
 | `RayChain`         | One chain in `RAY_CHAINS`                                         |
 | `RayEnv`           | An Environment name. Now only `"testnet"`                         |
 | `WalletId`         | A string that starts with `ray_`                                  |
-
-## Minimal use
-
-```ts
-import { accepts } from "@rayprotocol/x402";
-import { HTTPFacilitatorClient } from "@x402/core/server";
-
-const headers = { Authorization: `Bearer ${process.env.RAY_API_KEY}` };
-const facilitator = new HTTPFacilitatorClient({
-  url: "https://testnet-facilitator.useray.xyz",
-  createAuthHeaders: async () => ({ verify: headers, settle: headers, supported: headers }),
-});
-
-const options = await accepts({
-  walletId: "ray_4xh5sosff2irjcy6nmstriqvmz2u7adc",
-  price: "$0.01",
-  env: "testnet",
-  facilitator,
-});
-```
-
-Put `options` in a route’s `accepts`. The [Quickstart for Sellers](/quickstart) shows a full server.

@@ -14,31 +14,9 @@ keywords:
   ]
 ---
 
-A **Receiving address** is the address where Buyers pay one Unified Wallet on one chain. In x402, it is the `payTo` of a payment option. Each Unified Wallet has two Receiving addresses: one for all EVM chains and one for Stellar.
+A **Receiving address** is where Buyers pay one Unified Wallet on one chain. In x402, it is the `payTo`. Each Unified Wallet has one `0x…` address for every EVM chain, and one `C…` contract address on Stellar.
 
-## The EVM Receiving address
-
-The EVM Receiving address is the same on Base Sepolia, Arbitrum Sepolia and Arc testnet. It is a `0x…` address.
-
-Ray computes it with CREATE2 from:
-
-- the `RayFactory` address, `0x79aD1053391E3aDff27206E4dF113AdBfbf166D3`, the same on every EVM chain,
-- the Wallet ID as the salt,
-- a minimal clone of the `RayAccount` implementation as the code.
-
-No code is at the address until the first Withdrawal from that chain. USDC can still arrive there, because a USDC transfer to an address needs no code.
-
-## The Stellar Receiving address
-
-The Stellar Receiving address is a `C…` contract address. It is the contract ID of a `RayAccount` that `RayController` deploys, with the Wallet ID as the salt.
-
-- It needs no trustline. A contract holds USDC without one.
-- No contract is at the address until the first Withdrawal with a Stellar Leg. USDC can still arrive there.
-- The first USDC payment to the address makes its USDC balance entry. That payment costs about 3.6 XLM in fees. Ray’s Facilitator pays it. Other facilitators can refuse it. See [Use another Facilitator](/guides/other-facilitators).
-
-## Compute them yourself
-
-The SDK computes both addresses from the Wallet ID, with no network call:
+Both come from the Wallet ID alone:
 
 ```ts
 import { receivingAddress, stellarReceivingAddress } from "@rayprotocol/x402";
@@ -50,17 +28,13 @@ stellarReceivingAddress("ray_4xh5sosff2irjcy6nmstriqvmz2u7adc");
 // CAUV7WNGDHXJCFUSLPJPPN4PSWWIPI2NDZDLKKLUM4UMAEEXNHM7C4MZ
 ```
 
-`accepts()` uses the same functions. You do not need them to take payments. Use them to check a `payTo` or to show an address.
+Nothing is deployed at a Receiving address until its first Withdrawal. USDC can arrive there before that.
 
-## What a Receiving address can do
+## On Stellar
 
-A Receiving address holds USDC. It does nothing else until a Withdrawal.
+- The address is a contract, so it needs no trustline.
+- The first payment to it costs about 3.6 XLM in fees. Ray’s Facilitator pays it. Other facilitators can refuse it. See [Use another Facilitator](/guides/other-facilitators).
 
-- On an EVM chain, it only burns USDC through CCTP to Stellar. It acts only on an order from `RayFactory`, for a Circle message from `RayRouter`.
-- On Stellar, it only pays USDC out on an order from `RayController`, signed by the Owner.
+## USDC only
 
-So only the Owner can move the USDC, and on EVM chains it can only go to Stellar.
-
-## Do not send other tokens
-
-Ray moves USDC only. A Receiving address has no way to send any other token or a native coin such as ETH or XLM. Do not send them to it.
+A Receiving address can only move USDC. Do not send another token, ETH or XLM to it.

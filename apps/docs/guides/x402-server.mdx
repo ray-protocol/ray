@@ -5,12 +5,7 @@ description: "Change a stock x402 server to take payments into a Unified Wallet:
 keywords: ["x402 server", "middleware", "Hono", "Express", "routes", "accepts", "register scheme"]
 ---
 
-If you already run an x402 server, Ray changes three things. Your middleware, your routes and your handlers stay the same. This guide shows each change, then a server with two paid routes.
-
-## Before you start
-
-- You have a Wallet ID and an API key. The [Quickstart for Sellers](/quickstart) shows how to get them.
-- Your server uses the stock x402 v2 packages, such as `@x402/hono` or `@x402/express`.
+If you already run an x402 server, Ray changes three things. Your middleware, routes and handlers stay the same.
 
 ## 1. Install the SDK and the Stellar scheme
 
@@ -111,17 +106,7 @@ const app = new Hono()
 serve({ fetch: app.fetch, port: 4021 });
 ```
 
-`accepts()` asks each Facilitator client for its chains once, and keeps the answer. The second route makes no second request to the Facilitator.
-
 One API key serves both routes, because both Unified Wallets have the same Owner.
-
-## Call `accepts()` at startup
-
-Call `accepts()` once, when the server starts. Do not call it in each request. If the Facilitator is wrong, the server stops before it takes traffic.
-
-## Serverless and edge runtimes
-
-`@rayprotocol/x402` is ESM and has no `node:` imports. Its dependencies are `viem`, `@stellar/stellar-base`, `@scure/base`, `better-result` and `@x402/core`. Top-level `await` needs ESM. If your runtime has no top-level `await`, call `accepts()` in your startup function before you build the routes.
 
 ## Other frameworks
 

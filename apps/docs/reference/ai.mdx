@@ -5,7 +5,7 @@ description: "Read the Ray docs from an AI agent or coding assistant: llms.txt, 
 keywords: ["AI", "LLM", "llms.txt", "MCP", "agent", "Markdown", "skill.md", "Claude", "Cursor"]
 ---
 
-The Ray docs are written for people and for AI agents. Every page is plain Markdown at its own URL. This page lists each way for an agent to read the docs.
+Every page of these docs is also Markdown, for AI agents.
 
 ## Files for agents
 
@@ -24,16 +24,6 @@ The docs have an MCP server at `https://docs.useray.xyz/mcp`. It lets an AI tool
 claude mcp add --transport http ray-docs https://docs.useray.xyz/mcp
 ```
 
-## Page menu
-
-Each page has a menu with these items:
-
-- **Copy page** copies the page as Markdown.
-- **View as Markdown** opens the `.md` page.
-- **Open in ChatGPT** and **Open in Claude** start a chat with the page as context.
-- **Connect to Cursor** installs the docs MCP server in Cursor.
-- **Copy MCP Server** copies the docs MCP server URL.
-
 ## A prompt to start
 
 Give this prompt to a coding agent in your x402 server’s repository:
@@ -46,11 +36,3 @@ RAY_API_KEY, replace each route's accepts list with await accepts() and the
 WALLET_ID env var, and register eip155:* and stellar:* schemes. Do not put
 the API key in code.
 ```
-
-## Facts an agent must keep
-
-- Always set `url` on `HTTPFacilitatorClient`. Without it, the API key goes to `https://x402.org/facilitator`.
-- `env` is `"testnet"`. There is no mainnet Environment.
-- Register `eip155:*` and `stellar:*`. `accepts()` returns options on both kinds of chain.
-- The Wallet ID is public. The API key is secret.
-- Install `hono@4` with `@x402/hono` 2.35.

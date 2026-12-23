@@ -6,47 +6,21 @@ keywords:
   ["Withdrawal", "Leg", "CCTP", "Circle", "Fast Transfer", "recipient", "trustline", "Stellar"]
 ---
 
-A **Withdrawal** moves USDC from one Unified Wallet, on one or more chains, to one Stellar address. The Owner approves it with one Stellar transaction. The part of a Withdrawal on one chain is a **Leg**. Each Leg succeeds or fails on its own.
-
-[Withdraw to Stellar](/guides/withdraw) shows the steps in the app.
+A **Withdrawal** moves USDC from one Unified Wallet to one Stellar address, with one signature by the Owner. The part on one chain is a **Leg**. Each Leg succeeds or fails on its own. [Withdraw to Stellar](/guides/withdraw) shows the steps.
 
 ## Legs
 
-A Withdrawal has up to 4 Legs: one per Ray chain.
-
-| Leg              | How the USDC moves                                                          | Circle fee        |
-| ---------------- | --------------------------------------------------------------------------- | ----------------- |
-| Stellar          | `RayController` pays it from the Stellar Receiving address to the recipient | None              |
-| Base Sepolia     | Burned through Circle CCTP V2 Fast Transfer, minted on Stellar              | Yes               |
-| Arbitrum Sepolia | Burned through Circle CCTP V2 Fast Transfer, minted on Stellar              | Yes               |
-| Arc testnet      | Burned through Circle CCTP V2 Fast Transfer, minted on Stellar              | 0 on Dec 23, 2026 |
-
-Each Leg must move at least 1 USDC, and no more than the balance on its chain. A Leg that breaks a rule fails, and its USDC stays in the Unified Wallet. The other Legs still run.
+A Withdrawal has up to 4 Legs, one per chain. Each Leg moves at least 1 USDC and no more than the balance on its chain. A Leg that breaks a rule fails, its USDC stays in the Unified Wallet, and the other Legs still run.
 
 ## The recipient
 
-The recipient is one Stellar address. By default it is the Owner’s account. The Owner can choose another address that starts with `G`, `C` or `M`. It cannot be the USDC contract or Circle’s CctpForwarder.
-
-A `G…` recipient needs a USDC trustline. Without one, the USDC cannot arrive. The app shows a warning before you sign. Add the trustline to `USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5` first.
+By default, the recipient is the Owner’s account. You can choose another `G…`, `C…` or `M…` address. A `G…` recipient needs a trustline to `USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`.
 
 ## Fees
 
-- **Ray** pays the Stellar fee and the gas on each EVM chain. The Owner pays nothing to Ray.
-- **Circle** takes a Fast Transfer fee from each EVM Leg’s amount. The quote shows the maximum fee for each Leg. The real fee can be lower.
-
-On Dec 23, 2026, the quote’s maximum fees were 472 subunits on Base Sepolia and 471 on Arbitrum Sepolia. Circle took 392 and 391. That is less than 0.0005 USDC on each Leg.
-
-The quote shows the **Minimum received on Stellar**: the total amount less the maximum fees.
-
-## The quote
-
-The Owner first asks for a quote. The quote holds the Legs, the maximum fees and an unsigned transaction. It lapses after 5 minutes. After that, ask for a new quote.
-
-Before your wallet signs, the app checks that the transaction holds the recipient and the amounts that you chose.
+Ray pays the Stellar fee and the gas. Circle takes a Fast Transfer fee from each EVM Leg. On Dec 23, 2026, it was less than 0.0005 USDC per Leg, and 0 on Arc testnet. The quote shows the maximum fee and lapses after 5 minutes.
 
 ## Statuses
-
-The Withdrawal exists when the Owner signs. It then has one of these statuses:
 
 | Withdrawal      | Meaning                           |
 | --------------- | --------------------------------- |
@@ -55,33 +29,18 @@ The Withdrawal exists when the Owner signs. It then has one of these statuses:
 | **Partly done** | Some Legs arrived and some failed |
 | **Failed**      | No USDC moved                     |
 
-Each Leg has one of these statuses:
-
-| Leg         | Meaning                                                                                     |
-| ----------- | ------------------------------------------------------------------------------------------- |
-| **Sending** | The USDC is on its way to Stellar                                                           |
-| **Arrived** | The USDC is at the recipient                                                                |
-| **Failed**  | Nothing moved from this chain. The USDC stays in the Unified Wallet for the next Withdrawal |
-
-A Withdrawal keeps running after you close the page or your session ends. Each Leg links to its transactions on the chain’s explorer.
-
-## Time
-
-On Dec 23, 2026, a Withdrawal with 4 Legs arrived 44 seconds after the Owner signed.
-
-## Limits
-
-| Limit                          | Value                                |
-| ------------------------------ | ------------------------------------ |
-| Minimum per Leg                | 1 USDC, checked by the contracts     |
-| Withdrawals per Unified Wallet | 10 in each 24 hours, through the app |
+| Leg         | Meaning                                             |
+| ----------- | --------------------------------------------------- |
+| **Sending** | The USDC is on its way to Stellar                   |
+| **Arrived** | The USDC is at the recipient                        |
+| **Failed**  | Nothing moved. The USDC stays in the Unified Wallet |
 
 ## Finish a Withdrawal without Ray
 
-Every step of a Withdrawal is open to anyone who pays its fee. If Ray stops, you can run each step yourself:
+Each step is open to anyone who pays its fee. If Ray stops, you can:
 
 1. Call `RayController.withdraw` on Stellar from your Owner account.
-2. Take each Circle message’s attestation from Circle, and deliver it to `MessageTransmitterV2` on its EVM chain.
-3. Take each burn’s attestation from Circle, and call `mint_and_forward` on Circle’s CctpForwarder on Stellar.
+2. Deliver each Circle message, with its attestation, to `MessageTransmitterV2` on its EVM chain.
+3. Call `mint_and_forward` on Circle’s CctpForwarder on Stellar with each burn’s attestation.
 
-Nobody can change the recipient or the amounts on the way. They are in your signed transaction and in each Circle message. The addresses are in [Contracts](/reference/contracts).
+The addresses are in [Contracts](/reference/contracts).
