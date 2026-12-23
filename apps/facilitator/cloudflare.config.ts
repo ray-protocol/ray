@@ -50,7 +50,7 @@ export default defineConfig(({ mode }) => {
         DB: bindings.d1({ name: environment.database }),
         FACILITATOR_PRIVATE_KEY: bindings.secret(),
         FACILITATOR_STELLAR_SECRET: bindings.secret(),
-        BASE_SEPOLIA_RPC_URL: bindings.text("https://sepolia.base.org"),
+        BASE_SEPOLIA_RPC_URL: bindings.text("https://base-sepolia-rpc.publicnode.com"),
         ARBITRUM_SEPOLIA_RPC_URL: bindings.text("https://sepolia-rollup.arbitrum.io/rpc"),
         ARC_TESTNET_RPC_URL: bindings.text("https://rpc.testnet.arc.io"),
         STELLAR_TESTNET_RPC_URL: bindings.text("https://soroban-testnet.stellar.org"),
