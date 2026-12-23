@@ -88,7 +88,7 @@ The Owner paid 2 USDC (20,000,000) to the Stellar Receiving address while it had
 
 ## Dec 19, 2026
 
-`vp run demo` ran on Dec 19, 2026 at 17:14 UTC, on commit `5a9275f` with the demo changes added. The Withdrawal is Done, and each Leg arrived on Stellar. The full record is in [`run.json`](../scripts/demo/results/run.json).
+`vp run demo` ran on Dec 19, 2026 at 17:14 UTC, on commit `5a9275f` with the demo changes added. The Withdrawal is Done, and each Leg arrived on Stellar. The full record is in [`run.json`](recorded-runs/demo/run.json). The demo script that ran it was deleted later ([ADR 0019](adr/0019-the-relayer-is-part-of-the-app.md)).
 
 | Step                 | Chain            | Transaction                                                                                                                    |
 | -------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -115,7 +115,7 @@ The Base Sepolia Leg moved 2 USDC, not 1. An earlier try paid 1 USDC on Base Sep
 
 - [`docs/research/build-facts.md`](research/build-facts.md) records the day-1 checks, the test that proved Circle carries Ray's messages, and the deploys.
 - [`examples/buyer/results/payments.json`](../examples/buyer/results/payments.json) records a payment on each chain to a Receiving address with no code (day-1 check 4).
-- [`apps/relayer/results`](../apps/relayer/results) records Withdrawals from `vp run withdraw`:
+- [`recorded-runs/withdraw`](recorded-runs/withdraw) records Withdrawals from `vp run withdraw`, the Relayer's command line before it was deleted:
   - `base-sepolia.json`: one Leg from Base Sepolia.
   - `three-chains.json`: one Leg from each chain, Done.
   - `partly-done.json`: one Leg asked for more than the balance. That Leg failed and its money stayed in the Unified Wallet.

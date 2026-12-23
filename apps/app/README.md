@@ -42,4 +42,4 @@ The Withdraw page picks a Unified Wallet, then lets the Owner choose an amount p
 
 Chain and USDC logos are the issuers' own artwork in `src/assets/logos` (see `SOURCES.md` there).
 
-Components in `src/components/ui` come from the shadcn CLI (`components.json`, Base UI, the Lyra style), and the lint skips them. `vp -C apps/app test` runs the Withdrawal tests in workerd with a D1 database (`test/`). They call the plain functions and the Durable Object with the fake chain and Circle ports of `test/world.ts`. Core's tests cover sign-in, Unified Wallets, API keys, balances and payments.
+Components in `src/components/ui` come from the shadcn CLI (`components.json`, Base UI, the Lyra style), and the lint skips them. `vp -C apps/app test` runs the Withdrawal tests in workerd with a D1 database (`test/`). They call the plain functions and the Durable Object with the fake chain and Circle ports of `test/world.ts`, and render a Done, a Partly done and a Failed Withdrawal as the Withdraw page shows them. Core's tests cover sign-in, Unified Wallets, API keys, balances and payments.

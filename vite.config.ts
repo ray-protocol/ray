@@ -50,15 +50,9 @@ const COMPOSITION_ROOTS_READ_THE_CLOCK = [
   "apps/app/src/server/ray.ts",
   "apps/app/src/server/relayer.ts",
   "apps/app/src/server/withdrawal-relay.ts",
-  "apps/relayer/src/ray.ts",
-  "apps/relayer/src/relay.ts",
 ];
 
-const DURABLE_OBJECTS_ARE_CLASSES = [
-  "apps/app/src/server/withdrawal-relay.ts",
-  "apps/relayer/src/relay.ts",
-  "apps/relayer/src/index.ts",
-];
+const DURABLE_OBJECTS_ARE_CLASSES = ["apps/app/src/server/withdrawal-relay.ts"];
 
 const APPS_REACH_THE_WORLD_THROUGH_CORE = {
   paths: [
@@ -195,7 +189,6 @@ export default defineConfig({
       "lint:boundaries": { command: "depcruise apps packages examples scripts", cache: false },
       "db:migrate:local": { command: "vpx scripts/migrate-local.ts", cache: false },
       "test-vectors": { command: "vpx scripts/test-vectors.ts", cache: false },
-      demo: { command: "vpx scripts/demo/demo.ts", cache: false },
       "factory-address": {
         command: [
           "forge script --root contracts/evm contracts/evm/script/WriteRayFactoryAddress.s.sol",

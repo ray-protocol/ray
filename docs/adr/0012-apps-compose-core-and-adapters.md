@@ -3,13 +3,13 @@
 Ray's code is in layers, and each layer imports only the layers below it:
 
 ```
-packages/db  ←  packages/core  ←  packages/evm · packages/stellar · packages/circle  ←  apps/app · apps/facilitator · apps/relayer
+packages/db  ←  packages/core  ←  packages/evm · packages/stellar · packages/circle  ←  apps/app · apps/facilitator
 ```
 
 - `@rayprotocol/db` holds the D1 tables and the migrations that drizzle-kit writes. It has no logic.
 - `@rayprotocol/core` holds the business logic: chains, Wallet IDs, Receiving addresses, Owners and their API keys, sign-in, payment admission and Withdrawals. Each area is a service made by a `create<Name>Service(deps)` factory. Core also defines the ports, the types of what it needs from the world outside: `Settlement`, `EvmChainClient`, `StellarClient` and `CctpAttestations`. Core is the only package that reads and writes the tables.
 - An adapter implements one port for one outside system: `@rayprotocol/evm` (viem and x402 settlement), `@rayprotocol/stellar` (Stellar RPC) and `@rayprotocol/circle` (Iris). It is the only place where that system's SDK or HTTP calls appear.
-- An app composes core with adapters for one way in: server functions and pages (`apps/app`), x402 over HTTP (`apps/facilitator`) or a command line (`apps/relayer`). An app has one composition file (`src/server/ray.ts`, `src/ray.ts` or `bin/withdraw.ts`) and stays thin around it.
+- An app composes core with adapters for its ways in: server functions, pages and the Relayer's Durable Object (`apps/app`), or x402 over HTTP (`apps/facilitator`). An app has one composition file (`src/server/ray.ts` or `src/ray.ts`) and stays thin around it.
 
 An app never calls another app. The app and the Facilitator share data through one D1 database (ADR 0014), not through HTTP. `.dependency-cruiser.mjs` enforces the layers and the package entry points, and `vp run lint:boundaries` runs it in CI. The lint forbids `fetch`, `@rayprotocol/db/schema`, `@stellar/stellar-sdk` and `@x402/evm` in app code.
 
