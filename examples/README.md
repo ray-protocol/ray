@@ -4,7 +4,7 @@ A Seller's paid API and a Buyer, which together run day-1 check 4: a payment thr
 
 | Folder                 | Party  | What it uses                                                                                                                  |
 | ---------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| [`paid-api`](paid-api) | Seller | `@x402/hono` with `accepts()` and `createFacilitator()` from `@rayprotocol/x402`                                              |
+| [`paid-api`](paid-api) | Seller | `@x402/hono` and a stock `HTTPFacilitatorClient`, with `accepts()` from `@rayprotocol/x402`                                   |
 | [`buyer`](buyer)       | Buyer  | `@x402/fetch`, `@x402/evm` and `@x402/stellar` only, plus viem and `@stellar/stellar-sdk` to check the chain before and after |
 
 ## Run it

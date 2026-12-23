@@ -1,8 +1,6 @@
-# The SDK throws at its public surface and takes the Facilitator's URL
+# The SDK throws at its public surface
 
 `accepts()` throws a `TaggedError` (`UnknownEnvError`, `NoRayChainError`, `FacilitatorSupportedError`) when it can't build options, as issue #4 asks. A Seller calls it once while building its routes, so a throw stops a misconfigured server before it starts. Inside, the work returns a `Result`. Only `accepts.ts` may throw (`THROWS_AT_PUBLIC_API` in `vite.config.ts`).
-
-`createFacilitator({ apiKey, url })` takes the Facilitator's URL. Ray's Facilitator has no public address yet, and `HTTPFacilitatorClient` falls back to `https://x402.org/facilitator`, so a default would send the Seller's API key to a third party. Once the Facilitator is deployed, `url` gets that address as its default, and the call becomes `createFacilitator({ apiKey })` as in `docs/ray.md`.
 
 ## Considered Options
 
