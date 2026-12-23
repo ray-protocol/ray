@@ -31,6 +31,8 @@ vp run build              # the testnet build, in .cloudflare/output
 | `RELAYER_STELLAR_SECRET`  | The Relayer's fee account on Stellar. It pays for `withdraw` and `mint_and_forward` |
 | `RELAYER_EVM_PRIVATE_KEY` | The Relayer's EVM key. It pays the gas of `receiveMessage` on each chain            |
 
+Put each secret in `.dev.vars`, never in `.env.development` or `.env.testnet`: Git keeps those files.
+
 `HOME_DOMAIN` (the SEP-10 home domain) and `WEB_AUTH_DOMAIN` (the app's host) are set in `cloudflare.config.ts`. In the `testnet` mode both are `testnet-app.useray.xyz`, and in `vp run dev` they are `localhost` and `localhost:5173`.
 
 `BASE_SEPOLIA_RPC_URL`, `ARBITRUM_SEPOLIA_RPC_URL` and `ARC_TESTNET_RPC_URL` in `cloudflare.config.ts` are the RPCs that the app reads balances and `Transfer` logs from. Each must serve `eth_getLogs` over the block range set for its chain in `src/server/ray.ts`: 50,000 blocks on Base Sepolia, 2,000,000 on Arbitrum Sepolia and 10,000 on Arc testnet. `sepolia.base.org` allows only 200, so Base Sepolia uses publicnode. `STELLAR_TESTNET_RPC_URL` is the Stellar RPC that the app reads the Stellar USDC balance from, and that the Relayer sends each Withdrawal to. The Relayer uses the same EVM RPCs. Stellar payments are not read from the chain: they are the rows that Ray's Facilitator writes when it settles ([ADR 0018](../../docs/adr/0018-stellar-payments-are-written-by-rays-facilitator.md)).
