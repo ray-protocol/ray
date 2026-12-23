@@ -39,8 +39,9 @@ const TAKES_A_DATABASE = [
   "packages/core/lib/payments/payments.ts",
   "packages/core/lib/relayer/relayer.ts",
   "packages/core/lib/relayer/store.ts",
-  "apps/app/src/server/withdrawing.ts",
 ];
+
+const TAKES_THE_RELAYER_SERVICE = ["apps/app/src/server/withdrawing.ts"];
 
 const THROWS_AT_PUBLIC_API = ["packages/x402/lib/accepts.ts"];
 
@@ -151,7 +152,7 @@ export default defineConfig({
         rules: { "import/no-namespace": "off" },
       },
       {
-        files: TAKES_A_DATABASE,
+        files: [...TAKES_A_DATABASE, ...TAKES_THE_RELAYER_SERVICE],
         rules: { "typescript/prefer-readonly-parameter-types": "off" },
       },
       {
