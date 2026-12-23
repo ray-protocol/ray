@@ -181,7 +181,10 @@ function legView(leg: LegProgress, rejected: string | undefined): LegView {
       "delivery" in leg
         ? { hash: leg.delivery.hash, url: explorerTransaction(chain, leg.delivery.hash) }
         : undefined,
-    mintAndForward: leg.stage === "minted" ? stellarLink(leg.mint.hash) : undefined,
+    mintAndForward:
+      leg.stage === "minted" && leg.mint.hash !== undefined
+        ? stellarLink(leg.mint.hash)
+        : undefined,
     failure: failureOf(leg, rejected),
   };
 }

@@ -128,6 +128,18 @@ export class WithdrawalSimulationError extends TaggedError("WithdrawalSimulation
   message: string;
 }> {}
 
+export class NonceAlreadyUsedError extends TaggedError("NonceAlreadyUsedError")<{
+  nonce: string;
+  message: string;
+}> {
+  constructor(args: Readonly<{ nonce: string }>) {
+    super({
+      ...args,
+      message: `Stellar's MessageTransmitter already received the message with nonce ${args.nonce}, so its USDC was minted before`,
+    });
+  }
+}
+
 export type StellarError = StellarRpcError | StellarTransactionError;
 
 export type StellarClient = {
@@ -149,7 +161,13 @@ export type StellarClient = {
     hash: string,
   ) => Promise<Result<SentTransaction | undefined, StellarError>>;
   readonly submit: (transactionXdr: string) => Promise<Result<SentTransaction, StellarError>>;
-  readonly mintAndForward: (burn: AttestedMessage) => Promise<Result<Landed, StellarError>>;
+  readonly mintAndForward: (
+    burn: AttestedMessage,
+  ) => Promise<Result<Landed, StellarError | NonceAlreadyUsedError>>;
+  readonly findMint: (
+    burn: AttestedMessage,
+    fromLedger: number,
+  ) => Promise<Result<Landed | undefined, StellarRpcError>>;
   readonly xlmBalance: (account: string) => Promise<Result<bigint, StellarRpcError>>;
   readonly usdcBalance: (address: string) => Promise<Result<bigint | undefined, StellarRpcError>>;
 };
