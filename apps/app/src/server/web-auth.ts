@@ -28,7 +28,7 @@ const unreadable = (message: string) => () => new UnreadableRequestError({ messa
 async function transactionOf(
   request: Request,
 ): Promise<Result<string | undefined, UnreadableRequestError>> {
-  const contentType = request.headers.get("Content-Type") ?? "";
+  const contentType = (request.headers.get("Content-Type") ?? "").toLowerCase();
   if (contentType.startsWith("application/json")) {
     const body = await Result.tryPromise({
       try: () => request.json(),

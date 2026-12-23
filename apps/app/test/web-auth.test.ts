@@ -109,7 +109,7 @@ describe("a wallet that reads the stellar.toml", () => {
       atob(token.split(".")[1] ?? ""),
     );
 
-    expect(claims).toMatchObject({ sub: owner.publicKey(), iss: "https://localhost:5173/auth" });
+    expect(claims).toMatchObject({ sub: owner.publicKey(), iss: "http://localhost:5173/auth" });
     expect(claims.exp - claims.iat).toBe(60 * 60);
     expect(answer.headers.get("Set-Cookie")).toBeNull();
   });
@@ -126,6 +126,21 @@ describe("a wallet that reads the stellar.toml", () => {
 
     expect(answer.status).toBe(200);
     expect((await answer.json<{ token: string }>()).token).toEqual(expect.any(String));
+  });
+
+  it("reads a content type in any case", async () => {
+    const owner = Keypair.random();
+    const challenge = await challengeFor(owner);
+
+    const answer = await webAuthTokenResponse(
+      deps,
+      postRequest(
+        JSON.stringify({ transaction: signedBy(challenge.transaction, owner) }),
+        "Application/JSON; charset=UTF-8",
+      ),
+    );
+
+    expect(answer.status).toBe(200);
   });
 
   it("is never served a challenge or a token from a cache, and any origin may ask", async () => {

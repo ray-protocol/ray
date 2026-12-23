@@ -281,6 +281,6 @@ export function createSignInService({ now, randomBytes, ...config }: Readonly<Si
   };
 }
 
-function issuer({ webAuthDomain }: Readonly<SignInConfig>): string {
-  return `https://${webAuthDomain}/auth`;
+function issuer(config: Readonly<SignInConfig>): string {
+  return webAuthEndpoint(config);
 }
