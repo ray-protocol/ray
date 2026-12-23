@@ -3,7 +3,7 @@ import type { FacilitatorClient } from "@x402/core/server";
 import type { DeepReadonly, Money, Network, SupportedResponse } from "@x402/core/types";
 import { RAY_CHAINS, isRayEnv } from "@rayprotocol/core/chains";
 import type { RayChain, RayEnv } from "@rayprotocol/core/chains";
-import { receivingAddressOn } from "@rayprotocol/core/wallets";
+import { receivingAddress } from "@rayprotocol/core/wallets";
 import type { ReceivingAddress } from "@rayprotocol/core/wallets";
 
 export type AcceptsOptions = {
@@ -72,8 +72,8 @@ async function tryAccepts({
     );
   }
   const payTo: Readonly<Record<RayChain["kind"], ReceivingAddress>> = {
-    evm: receivingAddressOn("evm", walletId),
-    stellar: receivingAddressOn("stellar", walletId),
+    evm: receivingAddress(walletId, "evm"),
+    stellar: receivingAddress(walletId, "stellar"),
   };
   const facilitators = Array.isArray(facilitator) ? facilitator : [facilitator];
   const supported = Result.all(await Promise.all(facilitators.map(supportedOnce)));

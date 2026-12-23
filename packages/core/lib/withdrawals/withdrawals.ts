@@ -4,7 +4,7 @@ import type { Hex } from "viem";
 import { EVM_TESTNETS, STELLAR_TESTNET } from "../chains.ts";
 import type { EvmChainName } from "../chains.ts";
 import { maxFeeFor } from "../cctp/fees.ts";
-import { receivingAddress, stellarReceivingAddress, walletId } from "../wallets.ts";
+import { receivingAddress, walletId } from "../wallets.ts";
 import { checkBurnToStellar, matchLegMessages } from "./messages.ts";
 import { allLegs, legStatus, planLegs, planStellarLeg, splitRequests } from "./plan.ts";
 import type {
@@ -277,7 +277,7 @@ export function createWithdrawalService({
   const planQuote = ({ owner, index, recipient, legs: requests }: WithdrawalRequest) =>
     Result.gen(async function* () {
       const id = walletId(owner, index);
-      const receiving = receivingAddress(id);
+      const receiving = receivingAddress(id, "evm");
       const split = splitRequests(requests);
       const legs =
         split.evm.kind === "none"
@@ -288,7 +288,7 @@ export function createWithdrawalService({
       const stellarLeg =
         split.stellar === undefined
           ? undefined
-          : yield* Result.await(planStellar(stellarReceivingAddress(id), split.stellar));
+          : yield* Result.await(planStellar(receivingAddress(id, "stellar"), split.stellar));
       const noTrustline = yield* Result.await(lacksTrustline(recipient));
       const progress: QuotedProgress = {
         stage: "quoted",

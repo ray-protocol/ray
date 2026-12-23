@@ -2,9 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   isStellarContractId,
   receivingAddress,
-  receivingAddressOn,
   walletAddressOn,
-  stellarReceivingAddress,
   walletId,
   WalletIdError,
 } from "../wallets.ts";
@@ -34,9 +32,9 @@ describe("walletId", () => {
   });
 });
 
-describe("receivingAddress", () => {
+describe("receivingAddress on EVM chains", () => {
   it("turns a Wallet ID into the Receiving address worked out by hand", () => {
-    expect(receivingAddress(SPIKE_WALLET_ID)).toBe(SPIKE_RECEIVING_ADDRESS);
+    expect(receivingAddress(SPIKE_WALLET_ID, "evm")).toBe(SPIKE_RECEIVING_ADDRESS);
   });
 
   it.for([
@@ -44,16 +42,16 @@ describe("receivingAddress", () => {
     "RAY_rdh2aj4khsfpktd6epzdntgfszuklo5a",
     "rdh2aj4khsfpktd6epzdntgfszuklo5a",
   ])("rejects the wrong prefix in %s", (id) => {
-    expect(() => receivingAddress(id)).toThrow(WalletIdError);
-    expect(() => receivingAddress(id)).toThrow(/starts with "ray_"/);
+    expect(() => receivingAddress(id, "evm")).toThrow(WalletIdError);
+    expect(() => receivingAddress(id, "evm")).toThrow(/starts with "ray_"/);
   });
 
   it.for([
     ["ray_sdh2aj4khsfpktd6epzdntgfszuklo5a", "a typo in the walletId part"],
     ["ray_rdh2aj4khsfpktd6epzdntgfszuklo5b", "a typo in the checksum part"],
   ] as const)("rejects a bad checksum: %s, %s", ([id]) => {
-    expect(() => receivingAddress(id)).toThrow(WalletIdError);
-    expect(() => receivingAddress(id)).toThrow(/bad checksum/);
+    expect(() => receivingAddress(id, "evm")).toThrow(WalletIdError);
+    expect(() => receivingAddress(id, "evm")).toThrow(/bad checksum/);
   });
 
   it.for([
@@ -62,12 +60,12 @@ describe("receivingAddress", () => {
     "ray_rdh2aj4khsfpktd6epzdntgfszuklo51",
     "ray_RDH2AJ4KHSFPKTD6EPZDNTGFSZUKLO5A",
   ])("rejects %s, a wrong length or a character outside a–z and 2–7", (id) => {
-    expect(() => receivingAddress(id)).toThrow(WalletIdError);
-    expect(() => receivingAddress(id)).toThrow(/32 characters from a–z and 2–7/);
+    expect(() => receivingAddress(id, "evm")).toThrow(WalletIdError);
+    expect(() => receivingAddress(id, "evm")).toThrow(/32 characters from a–z and 2–7/);
   });
 
   it("throws the exported WalletIdError class", () => {
-    expect(() => receivingAddress("ray_")).toThrow(WalletIdError);
+    expect(() => receivingAddress("ray_", "evm")).toThrow(WalletIdError);
   });
 });
 
@@ -82,35 +80,35 @@ describe("isStellarContractId", () => {
   });
 });
 
-describe("stellarReceivingAddress", () => {
+describe("receivingAddress on Stellar", () => {
   it("turns a Wallet ID into the Stellar Receiving address worked out by hand", () => {
-    expect(stellarReceivingAddress(SPIKE_WALLET_ID)).toBe(SPIKE_STELLAR_RECEIVING_ADDRESS);
+    expect(receivingAddress(SPIKE_WALLET_ID, "stellar")).toBe(SPIKE_STELLAR_RECEIVING_ADDRESS);
   });
 
   it.for([
     ["rdh2aj4khsfpktd6epzdntgfszuklo5a", /starts with "ray_"/],
     ["ray_sdh2aj4khsfpktd6epzdntgfszuklo5a", /bad checksum/],
     ["ray_RDH2AJ4KHSFPKTD6EPZDNTGFSZUKLO5A", /32 characters from a–z and 2–7/],
-  ] as const)("rejects %s as receivingAddress does", ([id, message]) => {
-    expect(() => stellarReceivingAddress(id)).toThrow(WalletIdError);
-    expect(() => stellarReceivingAddress(id)).toThrow(message);
+  ] as const)("rejects %s as it does on EVM chains", ([id, message]) => {
+    expect(() => receivingAddress(id, "stellar")).toThrow(WalletIdError);
+    expect(() => receivingAddress(id, "stellar")).toThrow(message);
   });
 });
 
 describe("shared test vectors", () => {
   it.for(vectors.wallets)("matches $owner number $index", (v) => {
     expect(walletId(v.owner, v.index)).toBe(v.walletId);
-    expect(receivingAddress(v.walletId)).toBe(v.receivingAddress);
-    expect(stellarReceivingAddress(v.walletId)).toBe(v.stellarReceivingAddress);
+    expect(receivingAddress(v.walletId, "evm")).toBe(v.receivingAddress);
+    expect(receivingAddress(v.walletId, "stellar")).toBe(v.stellarReceivingAddress);
   });
 });
 
-describe("receivingAddressOn", () => {
+describe("receivingAddress", () => {
   it.for([
     ["evm", SPIKE_RECEIVING_ADDRESS],
     ["stellar", SPIKE_STELLAR_RECEIVING_ADDRESS],
   ] as const)("gives the Receiving address on an %s chain", ([kind, address]) => {
-    expect(receivingAddressOn(kind, SPIKE_WALLET_ID)).toBe(address);
+    expect(receivingAddress(SPIKE_WALLET_ID, kind)).toBe(address);
   });
 });
 

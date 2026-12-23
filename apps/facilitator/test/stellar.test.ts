@@ -1,6 +1,6 @@
 import { STELLAR_TESTNET } from "@rayprotocol/core/chains";
 import { StellarRpcError } from "@rayprotocol/core/withdrawals";
-import { stellarReceivingAddress, walletId } from "@rayprotocol/core/wallets";
+import { receivingAddress, walletId } from "@rayprotocol/core/wallets";
 import { Keypair } from "@stellar/stellar-sdk";
 import type { PaymentRequirements } from "@x402/core/types";
 import { createEd25519Signer } from "@x402/stellar";
@@ -24,8 +24,8 @@ import { createApp } from "../src/routes.ts";
 
 const OWNER = "GCKMTHJQTXYBOFF36LW7QZCFFQFSQLSWQZA4B4IE2CVDICNJYV2KTUDT";
 const WALLET_1 = "CB2Q5YGE3MXXWHIFQQIDRXB4NNAWHAQSFPDXDVMMGHN6OQV4VONZ3SM7";
-const WALLET_0 = stellarReceivingAddress(walletId(OWNER, 0));
-const WALLET_2 = stellarReceivingAddress(walletId(OWNER, 2));
+const WALLET_0 = receivingAddress(walletId(OWNER, 0), "stellar");
+const WALLET_2 = receivingAddress(walletId(OWNER, 2), "stellar");
 const BUYER = Keypair.fromRawEd25519Seed(Buffer.alloc(32, 7));
 const FIRST_DEPOSIT_RESOURCE_FEE_STROOPS = 41_785_625;
 const SETTLED_LEDGER = 6_382_100;
@@ -110,7 +110,7 @@ async function payOnStellar(settlements: SettlementsFor, payTo: string = WALLET_
 describe("a Buyer's first payment to the Owner's Stellar Receiving address", () => {
   it("verifies, settles with the Facilitator paying the fee, and adds the payment once", async () => {
     vi.spyOn(Date, "now").mockReturnValue(Date.now());
-    expect(stellarReceivingAddress(walletId(OWNER, 1))).toBe(WALLET_1);
+    expect(receivingAddress(walletId(OWNER, 1), "stellar")).toBe(WALLET_1);
     const { post, sent } = await payOnStellar(raySettlements);
 
     const verified = await post("/verify");

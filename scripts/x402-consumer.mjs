@@ -12,7 +12,7 @@ const read = (path) => readFileSync(new URL(path, installed), "utf8");
 const manifest = JSON.parse(read("package.json"));
 const dependencies = { ...manifest.dependencies, ...manifest.peerDependencies };
 
-assert.equal(manifest.version, "0.1.0");
+assert.equal(manifest.version, "0.2.0");
 assert.equal(manifest.private, undefined);
 assert.deepEqual(
   Object.keys(dependencies).filter((name) => name.startsWith("@rayprotocol/")),

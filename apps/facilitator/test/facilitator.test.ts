@@ -1,4 +1,4 @@
-import { receivingAddress, stellarReceivingAddress, walletId } from "@rayprotocol/core/wallets";
+import { receivingAddress, walletId } from "@rayprotocol/core/wallets";
 import type { DeepReadonly, PaymentPayload, PaymentRequirements } from "@x402/core/types";
 import { Keypair } from "@stellar/stellar-base";
 import { exports } from "cloudflare:workers";
@@ -178,7 +178,7 @@ describe.for([
   ["/settle", (reason: string) => ({ success: false, errorReason: reason, transaction: "" })],
 ] as const)("%s", ([path, rejection]) => {
   it.for([
-    ["number 3 of the key's Owner", receivingAddress(walletId(SPIKE_OWNER, 3))],
+    ["number 3 of the key's Owner", receivingAddress(walletId(SPIKE_OWNER, 3), "evm")],
     ["another Owner's Receiving address", OTHER_OWNERS_WALLET_0],
     ["an address that isn't a Receiving address", FACILITATOR_ADDRESS],
   ])("rejects a payTo that is %s", async ([, payTo]) => {
@@ -193,7 +193,7 @@ describe.for([
   });
 
   it.for([
-    ["number 3 of the key's Owner", stellarReceivingAddress(walletId(SPIKE_OWNER, 3))],
+    ["number 3 of the key's Owner", receivingAddress(walletId(SPIKE_OWNER, 3), "stellar")],
     ["another Owner's Stellar Receiving address", OTHER_OWNERS_STELLAR_WALLET_0],
     ["the Facilitator's own Stellar account", FACILITATOR_STELLAR_ACCOUNT],
     ["the key Owner's EVM Receiving address", SPIKE_WALLETS[0]],

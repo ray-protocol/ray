@@ -19,7 +19,7 @@ import type {
   StellarClient,
   WithdrawCall,
 } from "../withdrawals.ts";
-import { stellarReceivingAddress, walletId } from "../wallets.ts";
+import { receivingAddress, walletId } from "../wallets.ts";
 import { attestedIn } from "./attested.ts";
 import { testDatabase } from "./database.ts";
 import type { Seed } from "./database.ts";
@@ -77,7 +77,7 @@ const ownerSigns = (unsignedXdr: string, changes: Partial<Wire> = {}): string =>
   JSON.stringify({ ...wire(unsignedXdr), signed: true, ...changes });
 
 const stellarReceivingAddresses: ReadonlySet<string> = new Set(
-  [0, 1, 2].map((index) => stellarReceivingAddress(walletId(OWNER, index))),
+  [0, 1, 2].map((index) => receivingAddress(walletId(OWNER, index), "stellar")),
 );
 
 export function relayerWorld(seed?: Seed) {

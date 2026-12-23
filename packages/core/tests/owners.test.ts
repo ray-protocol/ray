@@ -1,7 +1,7 @@
 import { Keypair } from "@stellar/stellar-base";
 import { describe, expect, it } from "vite-plus/test";
 import { createOwnerService } from "../owners.ts";
-import { receivingAddress, stellarReceivingAddress, walletId } from "../wallets.ts";
+import { receivingAddress, walletId } from "../wallets.ts";
 import { testDatabase } from "./database.ts";
 
 const SPIKE_OWNER = "GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP";
@@ -44,8 +44,8 @@ describe("Unified Wallets", () => {
       return {
         ...wallet,
         walletId: id,
-        receivingAddress: receivingAddress(id),
-        stellarReceivingAddress: stellarReceivingAddress(id),
+        receivingAddress: receivingAddress(id, "evm"),
+        stellarReceivingAddress: receivingAddress(id, "stellar"),
       };
     });
     expect(created).toEqual(expected);

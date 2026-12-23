@@ -86,7 +86,7 @@ serve({ fetch: app.fetch, port: 4021 });
 
 ## Check the integration
 
-`curl -i http://localhost:4021/weather` must answer `402` with a `PAYMENT-REQUIRED` header. It lists 4 options: 3 EVM chains with the same `0x…` `payTo`, and Stellar with a `C…` `payTo`. `receivingAddress(walletId)` and `stellarReceivingAddress(walletId)` from `@rayprotocol/x402` give the expected values.
+`curl -i http://localhost:4021/weather` must answer `402` with a `PAYMENT-REQUIRED` header. It lists 4 options: 3 EVM chains with the same `0x…` `payTo`, and Stellar with a `C…` `payTo`. `receivingAddress(walletId, "evm")` and `receivingAddress(walletId, "stellar")` from `@rayprotocol/x402` give the expected values.
 
 ## Pay a provider
 

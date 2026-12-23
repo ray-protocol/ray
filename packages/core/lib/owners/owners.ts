@@ -4,12 +4,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import type { Address } from "viem";
 import { query } from "../database.ts";
 import type { Database, DatabaseError } from "../database.ts";
-import {
-  UNIFIED_WALLETS_PER_OWNER,
-  receivingAddress,
-  stellarReceivingAddress,
-  walletId,
-} from "../wallets.ts";
+import { UNIFIED_WALLETS_PER_OWNER, receivingAddress, walletId } from "../wallets.ts";
 import type { WalletId } from "../wallets.ts";
 import type { StellarContractId } from "../contract-id.ts";
 import {
@@ -112,8 +107,8 @@ function unifiedWallet(owner: string, index: number, name: string): UnifiedWalle
     index,
     name,
     walletId: id,
-    receivingAddress: receivingAddress(id),
-    stellarReceivingAddress: stellarReceivingAddress(id),
+    receivingAddress: receivingAddress(id, "evm"),
+    stellarReceivingAddress: receivingAddress(id, "stellar"),
   };
 }
 

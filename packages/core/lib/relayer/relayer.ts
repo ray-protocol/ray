@@ -2,12 +2,7 @@ import { StrKey } from "@stellar/stellar-base";
 import { Result } from "better-result";
 import { STELLAR_TESTNET } from "../chains.ts";
 import type { Database, DatabaseError } from "../database.ts";
-import {
-  UNIFIED_WALLETS_PER_OWNER,
-  receivingAddress,
-  stellarReceivingAddress,
-  walletId,
-} from "../wallets.ts";
+import { UNIFIED_WALLETS_PER_OWNER, receivingAddress, walletId } from "../wallets.ts";
 import { QUOTE_SECONDS, createWithdrawalService } from "../withdrawals/withdrawals.ts";
 import type {
   SignedProgress,
@@ -187,7 +182,7 @@ export function createRelayerService(deps: RelayerServiceDeps) {
         index: progress.index,
         walletId: progress.walletId,
         receivingAddress: progress.receivingAddress,
-        stellarReceivingAddress: stellarReceivingAddress(progress.walletId),
+        stellarReceivingAddress: receivingAddress(progress.walletId, "stellar"),
         recipient: progress.recipient,
         transaction: xdr,
         expiresAt,
@@ -228,7 +223,7 @@ export function createRelayerService(deps: RelayerServiceDeps) {
         owner: call.owner,
         index: call.index,
         walletId: id,
-        receivingAddress: receivingAddress(id),
+        receivingAddress: receivingAddress(id, "evm"),
         recipient: call.recipient,
         legs,
         stellarLeg,

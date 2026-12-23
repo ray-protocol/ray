@@ -29,7 +29,7 @@ const savedWithMint = (mint: unknown) => {
     owner: OWNER,
     index: 0,
     walletId: id,
-    receivingAddress: receivingAddress(id),
+    receivingAddress: receivingAddress(id, "evm"),
     recipient: OWNER,
     legs: [
       {

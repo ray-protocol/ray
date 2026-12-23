@@ -63,12 +63,15 @@ serve({ fetch: app.fetch, port: 4021 });
 This script checks that each option pays your Unified Wallet.
 
 ```ts check.ts
-import { receivingAddress, stellarReceivingAddress } from "@rayprotocol/x402";
+import { receivingAddress } from "@rayprotocol/x402";
 import { decodePaymentRequiredHeader } from "@x402/core/http";
 
 const url = process.argv[2] ?? "http://localhost:4021/weather";
 const walletId = process.env.WALLET_ID!;
-const expected = { evm: receivingAddress(walletId), stellar: stellarReceivingAddress(walletId) };
+const expected = {
+  evm: receivingAddress(walletId, "evm"),
+  stellar: receivingAddress(walletId, "stellar"),
+};
 
 const response = await fetch(url);
 const header = response.headers.get("PAYMENT-REQUIRED");

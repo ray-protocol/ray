@@ -5,7 +5,7 @@ import { legBody } from "@rayprotocol/core/legs";
 import type { LegMessage } from "@rayprotocol/core/legs";
 import { RAY_ACCOUNT, RAY_FACTORY } from "@rayprotocol/core/ray-factory";
 import { STELLAR_TESTNET } from "@rayprotocol/core/chains";
-import { receivingAddress, stellarReceivingAddress, walletId } from "@rayprotocol/core/wallets";
+import { receivingAddress, walletId } from "@rayprotocol/core/wallets";
 
 const ownerOfKey = (key: Uint8Array) => StrKey.encodeEd25519PublicKey(Buffer.from(key));
 const SPIKE_OWNER = "GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP";
@@ -72,8 +72,8 @@ const vectors = {
       ownerKey: bytesToHex(StrKey.decodeEd25519PublicKey(owner)),
       index,
       walletId: id,
-      receivingAddress: receivingAddress(id),
-      stellarReceivingAddress: stellarReceivingAddress(id),
+      receivingAddress: receivingAddress(id, "evm"),
+      stellarReceivingAddress: receivingAddress(id, "stellar"),
     };
   }),
   bodies: legs.map((leg) => ({
