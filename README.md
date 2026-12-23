@@ -12,6 +12,13 @@ Ray lets merchants and API providers accept agentic payments natively on any cha
 
 Most agentic payments happen on EVM chains, and only a few on Stellar ([x402stats](https://x402stats.io/), [Rail402 Explorer](https://explorer.rail402.dev/)). A provider that accepts only Stellar misses most buyers. To accept the rest, it needs a wallet with gas, a facilitator and a bridge on every chain. Ray replaces all three.
 
+## Why Stellar
+
+- **USDC settles on Stellar.** Ray burns USDC on each EVM chain with Circle CCTP and mints it on Stellar, so the Seller ends with native USDC in one Stellar account.
+- **One Stellar signature.** The Owner signs in with SEP-10 and approves a Withdrawal with one Stellar transaction. The Relayer fee-bumps it, so the Owner pays no XLM.
+- **Soroban holds the rules.** `RayController` and `RayRouter` run the Withdrawal in one transaction, and each Stellar Receiving address is a `RayAccount` contract with no admin and no upgrade.
+- **Stellar needs buyers.** Stellar sees [3 to 14 x402 payments a day](docs/research/market-and-prior-art.md). Ray lets Buyers on Base, Arbitrum and Arc pay Stellar Sellers with the client they already use.
+
 ## How it works
 
 1. **Sign in** with a Stellar wallet and get a payment address on every chain Ray supports.
@@ -21,6 +28,26 @@ Most agentic payments happen on EVM chains, and only a few on Stellar ([x402stat
 Ray is non-custodial. The contracts have no admin and no upgrade path, and you can finish a withdrawal without Ray.
 
 Try it on testnet at [testnet-app.useray.xyz](https://testnet-app.useray.xyz).
+
+## How to run
+
+The app and the Facilitator are live on testnet, so you run only a Seller's API. Needs Node 23.6 or later and [Vite+](https://viteplus.dev) (`vp`).
+
+1. Get a Wallet ID and an API key at [testnet-app.useray.xyz](https://testnet-app.useray.xyz), as in the [Quickstart](https://docs.useray.xyz/quickstart). Put them in `examples/paid-api/.env`, copied from `.env.example`.
+2. Start the API:
+
+   ```sh
+   vp install
+   cd examples/paid-api && vp run start
+   ```
+
+3. Pay it from a Buyer. `examples/fund-testnets.sh` funds the Buyer:
+
+   ```sh
+   cd examples/buyer && vp run buy
+   ```
+
+Without a funded Buyer, read the [recorded run](docs/recorded-runs.md): 4 payments on 4 chains, then one Withdrawal, each with its transaction hash.
 
 ## Development
 
@@ -70,4 +97,4 @@ Open work is in [GitHub Issues](https://github.com/ray-protocol/ray/issues).
 
 ## License
 
-No license yet. Until a `LICENSE` file is added, the code is public but not open source.
+[Apache License 2.0](LICENSE).
