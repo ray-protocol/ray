@@ -23,7 +23,7 @@ A Seller's paid API and a Buyer, which together run day-1 check 4: a payment thr
    cd apps/app && vp run dev
    ```
 
-3. Open http://localhost:5173, connect a Stellar wallet on testnet and sign the SEP-10 challenge. Create a Unified Wallet and an API key, and put them in `examples/paid-api/.env` as `WALLET_ID` and `RAY_API_KEY` (see `paid-api/.env.example`).
+3. Open http://localhost:5173, connect a Stellar wallet on testnet and sign the SEP-10 challenge. Create a Unified Wallet and an API key, and put them in `examples/paid-api/.env` as `WALLET_ID` and `RAY_API_KEY` (see `paid-api/.env.example`). `.env.example` sets `FACILITATOR_URL` to the testnet Facilitator, `https://testnet-facilitator.useray.xyz`. To use the Facilitator on your computer, set `FACILITATOR_URL=http://localhost:8787`.
 
 4. Start the paid API, then pay it from the Buyer on every chain, or on the ones named with `--chain`:
 

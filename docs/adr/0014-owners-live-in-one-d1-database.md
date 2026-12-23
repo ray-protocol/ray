@@ -1,6 +1,6 @@
 # API keys and Unified Wallets live in one D1 database that the app and the Facilitator share
 
-The app and the Facilitator both bind the D1 database `ray`. The app writes an Owner's Unified Wallets and API keys through core's Owner service, and the Facilitator reads the API keys through the same service to accept `/verify` and `/settle`. `@rayprotocol/db` describes the tables with drizzle, and the migrations go into D1 with `cf d1 migrations apply`.
+The app and the Facilitator both bind one D1 database: `ray-testnet` on testnet, and `ray-local` on a computer (ADR 0020). The app writes an Owner's Unified Wallets and API keys through core's Owner service, and the Facilitator reads the API keys through the same service to accept `/verify` and `/settle`. `@rayprotocol/db` describes the tables with drizzle, and the migrations go into D1 with `cf d1 migrations apply`.
 
 An API key is `ray_sk_<Owner>_<secret>`, with a 32-byte random secret in lowercase base32. The table holds only its SHA-256. A lookup needs the hash and the Owner named in the key to match. An Owner has at most 3 Unified Wallets and 10 API keys. Each limit is checked in the same SQL statement as the insert, so two requests at the same time can't pass it.
 

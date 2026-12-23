@@ -19,9 +19,10 @@ The routes are files in `src/routes`. The build writes `src/routeTree.gen.ts` fr
 ```sh
 vp run db:migrate:local   # at the root, once and after each new migration
 vp run dev                # http://localhost:5173, with secrets from .dev.vars
-vp run build              # .cloudflare/output
-vp run deploy
+vp run build              # the testnet build, in .cloudflare/output
 ```
+
+[`docs/development.md`](../../docs/development.md#deploy-the-testnet-environment) gives the deploy order and the commands.
 
 | Secret                    | What it is                                                                          |
 | ------------------------- | ----------------------------------------------------------------------------------- |
@@ -30,13 +31,15 @@ vp run deploy
 | `RELAYER_STELLAR_SECRET`  | The Relayer's fee account on Stellar. It pays for `withdraw` and `mint_and_forward` |
 | `RELAYER_EVM_PRIVATE_KEY` | The Relayer's EVM key. It pays the gas of `receiveMessage` on each chain            |
 
-`HOME_DOMAIN` (the SEP-10 home domain, `localhost`) and `WEB_AUTH_DOMAIN` (the app's host, `localhost:5173`) are set in `cloudflare.config.ts`. Set both to the real domains before you deploy.
+Put each secret in `.dev.vars`, never in `.env.development` or `.env.testnet`: Git keeps those files.
+
+`HOME_DOMAIN` (the SEP-10 home domain) and `WEB_AUTH_DOMAIN` (the app's host) are set in `cloudflare.config.ts`. In the `testnet` mode both are `testnet-app.useray.xyz`, and in `vp run dev` they are `localhost` and `localhost:5173`.
 
 `BASE_SEPOLIA_RPC_URL`, `ARBITRUM_SEPOLIA_RPC_URL` and `ARC_TESTNET_RPC_URL` in `cloudflare.config.ts` are the RPCs that the app reads balances and `Transfer` logs from. Each must serve `eth_getLogs` over the block range set for its chain in `src/server/ray.ts`: 50,000 blocks on Base Sepolia, 2,000,000 on Arbitrum Sepolia and 10,000 on Arc testnet. `sepolia.base.org` allows only 200, so Base Sepolia uses publicnode. `STELLAR_TESTNET_RPC_URL` is the Stellar RPC that the app reads the Stellar USDC balance from, and that the Relayer sends each Withdrawal to. The Relayer uses the same EVM RPCs. Stellar payments are not read from the chain: they are the rows that Ray's Facilitator writes when it settles ([ADR 0018](../../docs/adr/0018-stellar-payments-are-written-by-rays-facilitator.md)).
 
-| Build variable         | What it is                                                                                        |
-| ---------------------- | ------------------------------------------------------------------------------------------------- |
-| `VITE_FACILITATOR_URL` | The Facilitator's URL that the code for an x402 server shows. Defaults to `http://localhost:8787` |
+| Build variable         | What it is                                                                                                                                |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `VITE_FACILITATOR_URL` | The Facilitator's URL that the code for an x402 server shows. `.env.development` and `.env.testnet` hold it, and a build without it fails |
 
 The Withdraw page picks a Unified Wallet, then lets the Owner choose an amount per chain and a recipient. It shows the recipient, amounts and Circle fees before the wallet asks for one signature. Before the wallet is asked, the page checks that the Relayer's transaction pays the recipient, amounts and fees it shows (`checkQuote`). The page quotes, sends and follows a Withdrawal through the server functions in [`src/server/withdrawals.ts`](src/server/withdrawals.ts). Each one needs the session: a transaction must be the session Owner's, and the status and the list show only that Owner's Withdrawals. They call the plain functions in [`src/server/withdrawing.ts`](src/server/withdrawing.ts), which take the session's Owner. The `WithdrawalRelay` Durable Object carries each Withdrawal with its alarm, so it keeps running after the session ends, and the page follows it until it is Done, Partly done or Failed. The Payments page merges every wallet's payments (`combinePayments` in core), newest first.
 

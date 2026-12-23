@@ -35,7 +35,7 @@ function rayFacilitator(apiKey: string, url: string): HTTPFacilitatorClient {
 const facilitator =
   process.env.FACILITATOR === "x402.org"
     ? new HTTPFacilitatorClient({ url: X402_ORG_FACILITATOR })
-    : rayFacilitator(need("RAY_API_KEY"), process.env.FACILITATOR_URL ?? "http://localhost:8787");
+    : rayFacilitator(need("RAY_API_KEY"), need("FACILITATOR_URL"));
 
 const routes = {
   "GET /weather": {
