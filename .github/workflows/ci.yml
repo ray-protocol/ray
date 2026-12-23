@@ -28,6 +28,7 @@ jobs:
       - run: vp -C apps/facilitator test
       - run: vp -C apps/app test
       - run: vp -C apps/app run build
+      - run: vp run check:x402
 
   foundry:
     runs-on: ubuntu-latest

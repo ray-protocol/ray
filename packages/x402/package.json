@@ -1,24 +1,45 @@
 {
   "name": "@rayprotocol/x402",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "Accept x402 payments on every Ray chain into one Unified Wallet",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ray-protocol/ray.git",
+    "directory": "packages/x402"
+  },
+  "files": [
+    "dist"
+  ],
   "type": "module",
   "exports": {
     ".": "./index.ts"
   },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs"
+      }
+    },
+    "access": "public"
+  },
+  "scripts": {
+    "prepack": "vp pack"
+  },
   "dependencies": {
-    "@rayprotocol/core": "workspace:*",
+    "@scure/base": "catalog:",
+    "@stellar/stellar-base": "catalog:",
     "@x402/core": "catalog:",
     "better-result": "catalog:",
     "viem": "catalog:"
   },
   "devDependencies": {
+    "@rayprotocol/core": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vite-plus": "catalog:"
   },
   "engines": {
-    "node": ">=23.6"
+    "node": ">=20"
   }
 }

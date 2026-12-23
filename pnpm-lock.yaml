@@ -726,9 +726,12 @@ importers:
 
   packages/x402:
     dependencies:
-      '@rayprotocol/core':
-        specifier: workspace:*
-        version: link:../core
+      '@scure/base':
+        specifier: 'catalog:'
+        version: 2.5.1
+      '@stellar/stellar-base':
+        specifier: 'catalog:'
+        version: 15.0.0
       '@x402/core':
         specifier: 'catalog:'
         version: 2.34.0
@@ -739,6 +742,9 @@ importers:
         specifier: 'catalog:'
         version: 2.58.14(bufferutil@4.2.0)(typescript@7.1.2)(utf-8-validate@6.1.0)(zod@4.6.7)
     devDependencies:
+      '@rayprotocol/core':
+        specifier: workspace:*
+        version: link:../core
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
