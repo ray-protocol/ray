@@ -24,7 +24,8 @@ describe("the Unified Wallet page", () => {
     expect(page.text).toContain(wallet.walletId);
     expect(page.text).toContain(wallet.receivingAddress);
     expect(page.text).toContain(wallet.stellarReceivingAddress);
-    expect(page.text).toMatch(/Base Sepolia .*25\.00/);
+    expect(page.rows).toHaveLength(2);
+    expect(page.rows[1]).toMatch(/Base Sepolia .*25\.00/);
     expect(page.html).toContain(`title="${BUYER}"`);
     expect(page.text).toContain("Code for your x402 server");
     expect(page.text).not.toContain("You have no API key yet");

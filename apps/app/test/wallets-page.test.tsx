@@ -23,8 +23,8 @@ describe("the Unified Wallets page", () => {
     expect(page.text).toContain("Search API");
     expect(page.html).toContain('href="/wallets/0"');
     expect(page.html).toContain('href="/wallets/1"');
-    expect(page.text).toContain(weather.walletId);
-    expect(page.text).toContain(search.walletId);
+    expect(page.text).toMatch(new RegExp(`Weather API (?:(?!Search API).)*${weather.walletId}`));
+    expect(page.text).toMatch(new RegExp(`Search API .*${search.walletId}`));
     expect(page.text).toContain("52.00 USDC");
   });
 });

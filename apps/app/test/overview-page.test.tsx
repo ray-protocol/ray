@@ -22,8 +22,11 @@ describe("the dashboard home page", () => {
     expect(page.text).toContain("Overview");
     expect(page.text).toMatch(/Received 35\.00 USDC/);
     expect(page.text).toContain("Recent payments");
-    expect(page.text).toMatch(/Weather API .*Base Sepolia .*25\.00/);
-    expect(page.text).toMatch(/Weather API .*Arbitrum Sepolia .*10\.00/);
+    expect(page.rows).toHaveLength(3);
+    expect(page.rows.find((row) => row.includes("Base Sepolia"))).toMatch(/Weather API .*25\.00/);
+    expect(page.rows.find((row) => row.includes("Arbitrum Sepolia"))).toMatch(
+      /Weather API .*10\.00/,
+    );
     expect(page.text).not.toContain("Get started");
   });
 });

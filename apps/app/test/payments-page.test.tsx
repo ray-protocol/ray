@@ -23,8 +23,9 @@ describe("the Payments page", () => {
     );
 
     expect(page.text).toContain("Payments");
-    expect(page.text).toMatch(/Weather API .*Base Sepolia .*25\.00/);
-    expect(page.text).toMatch(/Search API .*Arc testnet .*10\.50/);
+    expect(page.rows).toHaveLength(3);
+    expect(page.rows.find((row) => row.includes("Weather API"))).toMatch(/Base Sepolia .*25\.00/);
+    expect(page.rows.find((row) => row.includes("Search API"))).toMatch(/Arc testnet .*10\.50/);
     expect(page.html).toContain(`title="${BUYER}"`);
     expect(page.text).toContain("2 payments");
     expect(page.text).toContain("35.50 USDC");

@@ -53,7 +53,7 @@ export type ScriptedPayment = UsdcTransfer & {
   readonly to: Parameters<UsdcReader["balanceOf"]>[0];
 };
 
-const notDone = () =>
+const rejectsClicks = () =>
   Promise.resolve(Result.err(new ServerError({ message: "A page test does not click." })));
 
 export type Script = {
@@ -136,6 +136,9 @@ export function testWorld() {
     ),
   );
 
+  const stellarBalanceOf = (address: string): bigint =>
+    stellarReceiving.has(address) ? script.stellarBalance : 0n;
+
   const eventsOf = (innerXdr: string): ReadonlyArray<ContractEvent> => {
     const call = inspectWithdrawal(innerXdr).unwrap();
     if (call.stellarAmount === 0n) {
@@ -194,8 +197,7 @@ export function testWorld() {
     mintAndForward: () => Promise.resolve(Result.ok({ hash: "mint-hash", ledger: 8 })),
     findMint: () => Promise.resolve(Result.ok(undefined)),
     xlmBalance: () => Promise.resolve(Result.ok(100n)),
-    usdcBalance: (address) =>
-      Promise.resolve(Result.ok(stellarReceiving.has(address) ? script.stellarBalance : 0n)),
+    usdcBalance: (address) => Promise.resolve(Result.ok(stellarBalanceOf(address))),
   };
 
   const usdcReader = (name: EvmChainName): UsdcReader => ({
@@ -222,8 +224,7 @@ export function testWorld() {
 
   const stellarUsdcReader: StellarUsdcReader = {
     chain: STELLAR_TESTNET,
-    balance: (holder) =>
-      Promise.resolve(Result.ok(stellarReceiving.has(holder) ? script.stellarBalance : 0n)),
+    balance: (holder) => Promise.resolve(Result.ok(stellarBalanceOf(holder))),
   };
 
   const db = drizzle(env.DB);
@@ -270,8 +271,8 @@ export function testWorld() {
       creatingWallet: false,
       creatingKey: false,
       revoking: undefined,
-      addWallet: notDone,
-      renameWallet: notDone,
+      addWallet: rejectsClicks,
+      renameWallet: rejectsClicks,
       addKey: () => undefined,
       revoke: () => undefined,
       forgetIssuedKey: () => undefined,
