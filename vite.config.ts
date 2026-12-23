@@ -54,9 +54,7 @@ const COMPOSITION_ROOTS_READ_THE_CLOCK = [
 ];
 
 const DURABLE_OBJECTS_ARE_CLASSES = [
-  "apps/app/src/server.ts",
   "apps/app/src/server/withdrawal-relay.ts",
-  "apps/app/test/worker.ts",
   "apps/relayer/src/relay.ts",
   "apps/relayer/src/index.ts",
 ];

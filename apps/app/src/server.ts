@@ -1,7 +1,5 @@
 import handler from "@tanstack/react-start/server-entry";
-import { liveRelayer } from "./server/relayer.ts";
-import { withdrawalRelay } from "./server/withdrawal-relay.ts";
 
-export class WithdrawalRelay extends withdrawalRelay(liveRelayer) {}
+export { WithdrawalRelay } from "./server/withdrawal-relay.ts";
 
 export default handler;
