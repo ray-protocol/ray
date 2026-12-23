@@ -267,7 +267,7 @@ export function createRelayerService(deps: RelayerServiceDeps) {
     Result.gen(async function* () {
       const call = yield* deps.stellar.inspectWithdrawal(signedXdr);
       if (call.owner !== owner) {
-        return Result.err(new OtherOwnerError({ owner: call.owner, signedIn: owner }));
+        return Result.err(new OtherOwnerError({ owner: call.owner, sessionOwner: owner }));
       }
       return Result.ok(yield* Result.await(submit(signedXdr)));
     });

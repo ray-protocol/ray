@@ -102,13 +102,13 @@ export class StoredWithdrawalError extends TaggedError("StoredWithdrawalError")<
 
 export class OtherOwnerError extends TaggedError("OtherOwnerError")<{
   owner: string;
-  signedIn: string;
+  sessionOwner: string;
   message: string;
 }> {
-  constructor(args: Readonly<{ owner: string; signedIn: string }>) {
+  constructor(args: Readonly<{ owner: string; sessionOwner: string }>) {
     super({
       ...args,
-      message: `This transaction withdraws from another Owner’s Unified Wallet, ${args.owner}. Sign in with that wallet to send it.`,
+      message: `This transaction is for another Owner. Sign in as ${args.owner} to send it.`,
     });
   }
 }
