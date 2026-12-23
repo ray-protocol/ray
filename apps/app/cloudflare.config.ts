@@ -1,10 +1,10 @@
 import { bindings, defineConfig } from "cf/config";
 
-const PRODUCTION_HOST = "ray-website.luckzivanius.workers.dev";
+const PRODUCTION_HOST = "ray-app.luckzivanius.workers.dev";
 
 export default defineConfig(({ mode }) => ({
   worker: {
-    name: "ray-website",
+    name: "ray-app",
     compatibilityDate: "2026-12-16",
     compatibilityFlags: ["nodejs_compat"],
     entrypoint: "@tanstack/react-start/server-entry",
