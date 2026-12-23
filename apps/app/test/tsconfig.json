@@ -2,8 +2,8 @@
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
     "jsx": "react-jsx",
-    "types": ["@cloudflare/vitest-plugin/types"],
+    "types": ["@cloudflare/vitest-plugin/types", "vite-plus/client", "vite-plugin-svgr/client"],
     "paths": { "@/*": ["../src/*"] }
   },
-  "include": [".", "../.cloudflare/types"]
+  "include": [".", "../.cloudflare/types", "../src/env.d.ts"]
 }
