@@ -3,7 +3,7 @@ import { useRouter } from "@tanstack/react-router";
 import { Suspense, useState } from "react";
 import type { ReactNode } from "react";
 import { REFRESH_SECONDS, TotalBalance } from "@/components/chain-balances";
-import { Copyable } from "@/components/copyable";
+import { ReceivingAddresses } from "@/components/receiving-addresses";
 import { WalletFilter } from "@/components/filters";
 import { LoadFailed } from "@/components/load-failed";
 import { PageHeader } from "@/components/page-header";
@@ -68,12 +68,7 @@ function WalletBalances({
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <Copyable label="EVM Receiving address" value={wallet.receivingAddress} compact />
-        <Copyable
-          label="Stellar Receiving address"
-          value={wallet.stellarReceivingAddress}
-          compact
-        />
+        <ReceivingAddresses wallet={wallet} compact showWalletId={false} />
       </CardContent>
     </Card>
   );

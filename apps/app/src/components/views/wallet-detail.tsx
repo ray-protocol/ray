@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { ChainBalances, REFRESH_SECONDS, unreadNotice } from "@/components/chain-balances";
 import { PaymentScene } from "@/components/brand/illustrations";
 import { CodeBlock } from "@/components/code-block";
-import { Copyable } from "@/components/copyable";
+import { ReceivingAddresses } from "@/components/receiving-addresses";
 import { LoadFailed } from "@/components/load-failed";
 import { PageHeader } from "@/components/page-header";
 import { nextRefreshMs, paymentNotices } from "@/components/payments/notices";
@@ -170,10 +170,8 @@ function ActivityLayout({
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
         <Balance wallet={wallet} shown={shown} />
         <Card>
-          <CardContent className="flex flex-col gap-5">
-            <Copyable label="Wallet ID" value={wallet.walletId} />
-            <Copyable label="EVM Receiving address" value={wallet.receivingAddress} />
-            <Copyable label="Stellar Receiving address" value={wallet.stellarReceivingAddress} />
+          <CardContent>
+            <ReceivingAddresses wallet={wallet} />
           </CardContent>
         </Card>
       </div>
