@@ -5,13 +5,13 @@ description: "Sign in to Ray with a Stellar wallet, create a Unified Wallet and 
 keywords: ["x402", "Stellar", "USDC", "Unified Wallet", "API key", "accepts", "testnet"]
 ---
 
-Ray lets a Seller with a Stellar wallet take x402 payments in USDC on Base Sepolia, Arbitrum Sepolia, Arc testnet and Stellar testnet, into one Unified Wallet. On this page you sign in to the testnet app, create a Unified Wallet and an API key, add `accepts()` from `@rayprotocol/x402` to an x402 server, and take a payment from a stock x402 Buyer.
+Ray lets a Seller with a Stellar wallet take x402 payments in USDC on Base Sepolia, Arbitrum Sepolia, Arc testnet and Stellar testnet, into one Unified Wallet. On this page you sign in to the testnet app and create a Unified Wallet and an API key. Then you add `accepts()` from `@rayprotocol/x402` to an x402 server and take a payment from a stock x402 Buyer.
 
 Every step on this page was run on Dec 23, 2026 against `testnet-app.useray.xyz`, `testnet-facilitator.useray.xyz` and `@rayprotocol/x402` 0.1.0 from npm. The hosts and the chains are in the [Testnet reference](/testnet).
 
 <Info>
   You need a Stellar wallet that works in your browser, such as Freighter, set to Testnet, and
-  Node.js 24 or later. For the last step you also need a Buyer with testnet USDC on Base Sepolia,
+  Node.js 23.6 or later. For the last step you also need a Buyer with testnet USDC on Base Sepolia,
   from [Circle’s faucet](https://faucet.circle.com/).
 </Info>
 
@@ -64,7 +64,7 @@ Every step on this page was run on Dec 23, 2026 against `testnet-app.useray.xyz`
   </Step>
 
   <Step title="Build the server">
-    The Facilitator client is the stock `HTTPFacilitatorClient` from `@x402/core`, with the testnet Facilitator’s URL and your API key as a Bearer header on `verify`, `settle` and `supported`. `accepts()` asks that Facilitator which chains it supports and returns one payment option per supported Ray chain, each with the Unified Wallet’s Receiving address on that chain as `payTo`.
+    The Facilitator client is the stock `HTTPFacilitatorClient` from `@x402/core`. It gets the testnet Facilitator’s URL, and your API key as a Bearer header on `verify`, `settle` and `supported`. `accepts()` asks that Facilitator which chains it supports and returns one payment option per supported Ray chain. Each option has the Unified Wallet’s Receiving address on that chain as `payTo`.
 
     ```ts server.ts
     import { serve } from "@hono/node-server";
@@ -110,18 +110,34 @@ Every step on this page was run on Dec 23, 2026 against `testnet-app.useray.xyz`
     node --env-file=.env server.ts
     ```
 
-    The server prints the 4 payment options that `accepts()` built. The 3 EVM chains share one `payTo`, and Stellar has its own.
+    The server prints the 4 payment options that `accepts()` built. The 3 EVM chains share one Receiving address, and Stellar has its own.
 
-    ```ts
+    ```text
     [
-      { scheme: "exact", network: "eip155:84532", price: "$0.01",
-        payTo: "0x4CE7c2CE88cA777b611B949Bfc27825dd6Cf73bD" },
-      { scheme: "exact", network: "eip155:421614", price: "$0.01",
-        payTo: "0x4CE7c2CE88cA777b611B949Bfc27825dd6Cf73bD" },
-      { scheme: "exact", network: "eip155:5042002", price: "$0.01",
-        payTo: "0x4CE7c2CE88cA777b611B949Bfc27825dd6Cf73bD" },
-      { scheme: "exact", network: "stellar:testnet", price: "$0.01",
-        payTo: "CAUV7WNGDHXJCFUSLPJPPN4PSWWIPI2NDZDLKKLUM4UMAEEXNHM7C4MZ" },
+      {
+        scheme: 'exact',
+        network: 'eip155:84532',
+        price: '$0.01',
+        payTo: '0x4CE7c2CE88cA777b611B949Bfc27825dd6Cf73bD'
+      },
+      {
+        scheme: 'exact',
+        network: 'eip155:421614',
+        price: '$0.01',
+        payTo: '0x4CE7c2CE88cA777b611B949Bfc27825dd6Cf73bD'
+      },
+      {
+        scheme: 'exact',
+        network: 'eip155:5042002',
+        price: '$0.01',
+        payTo: '0x4CE7c2CE88cA777b611B949Bfc27825dd6Cf73bD'
+      },
+      {
+        scheme: 'exact',
+        network: 'stellar:testnet',
+        price: '$0.01',
+        payTo: 'CAUV7WNGDHXJCFUSLPJPPN4PSWWIPI2NDZDLKKLUM4UMAEEXNHM7C4MZ'
+      }
     ]
     ```
 
@@ -172,13 +188,13 @@ Every step on this page was run on Dec 23, 2026 against `testnet-app.useray.xyz`
 
     The Buyer gets `200` and the weather, and the `PAYMENT-RESPONSE` header holds the settlement:
 
-    ```ts
-    200 { forecast: "sunny" }
+    ```text
+    200 { forecast: 'sunny' }
     {
       success: true,
-      payer: "0x721b6Cc64636C97ca54abD0E887669Db1F9781D3",
-      transaction: "0xd1be55f40339be1ca753857408b3a691e30e7b7515d536ddab8e82273deab964",
-      network: "eip155:84532",
+      payer: '0x721b6Cc64636C97ca54abD0E887669Db1F9781D3',
+      transaction: '0xd1be55f40339be1ca753857408b3a691e30e7b7515d536ddab8e82273deab964',
+      network: 'eip155:84532'
     }
     ```
 
@@ -191,10 +207,10 @@ Every step on this page was run on Dec 23, 2026 against `testnet-app.useray.xyz`
 
 ## What the Facilitator settles
 
-Ray’s Facilitator settles the `exact` scheme of x402 v2, in USDC, on the 4 testnet chains. It settles a payment only when `payTo` is a Receiving address of one of your own Unified Wallets, so a wrong Wallet ID in `accepts()` is refused at settlement with `invalid_exact_evm_payload_recipient_mismatch` or `invalid_exact_stellar_payload_wrong_recipient`.
+Ray’s Facilitator settles the `exact` scheme of x402 v2, in USDC, on the 4 testnet chains. It accepts a payment only when `payTo` is a Receiving address of one of your own Unified Wallets. So a wrong Wallet ID in `accepts()` is refused at verification, before anything is settled, with `invalid_exact_evm_payload_recipient_mismatch` or `invalid_exact_stellar_payload_wrong_recipient`.
 
 ## Next
 
-- A Withdrawal moves a Unified Wallet’s USDC from every chain to your Stellar account with one signature, on the app’s **Withdraw** page. Each chain must hold at least 1 USDC to be in it, and your Stellar account needs a USDC trustline.
+- A Withdrawal moves a Unified Wallet’s USDC from every chain to one Stellar address with one signature, on the app’s **Withdraw** page. The address is your Owner account unless you choose another, and it needs a USDC trustline. Each chain must hold at least 1 USDC to be in the Withdrawal.
 - [`examples/paid-api`](https://github.com/ray-protocol/ray/tree/main/examples/paid-api) and [`examples/buyer`](https://github.com/ray-protocol/ray/tree/main/examples/buyer) are a working Seller and Buyer for all 4 chains.
 - The [Testnet reference](/testnet) lists the hosts, the chains, USDC and the contract addresses.

@@ -55,7 +55,7 @@ Nothing in the recorded runs is mocked. They use the real chains, Circle's Iris 
 ## More
 
 - [`docs/development.md`](docs/development.md): how to run each part, and the environment variables
-- [`apps/docs`](apps/docs): the docs site, with the Quickstart and the Testnet reference
+- [`apps/docs`](apps/docs): the docs site
 - [`docs/recorded-runs.md`](docs/recorded-runs.md): the transactions of each recorded run
 - [`docs/contracts.md`](docs/contracts.md): the contracts and their deploys
 - [`docs/ray.md`](docs/ray.md): the design

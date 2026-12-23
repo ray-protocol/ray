@@ -17,9 +17,6 @@
   "fonts": {
     "family": "Geist"
   },
-  "icons": {
-    "library": "lucide"
-  },
   "navigation": {
     "groups": [
       {
@@ -43,11 +40,6 @@
   "footer": {
     "socials": {
       "github": "https://github.com/ray-protocol/ray"
-    }
-  },
-  "seo": {
-    "metatags": {
-      "og:locale": "en_US"
     }
   }
 }

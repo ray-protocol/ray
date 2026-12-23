@@ -16,7 +16,7 @@ keywords:
   ]
 ---
 
-Ray runs as one testnet **Environment**: its own hosts, database, API keys and chains. A mainnet Environment comes after the audit. This page lists what the testnet Environment is made of, so you can check what a Buyer pays and where it lands.
+Ray runs as one testnet **Environment**: its own hosts, API keys and chains. A mainnet Environment comes after the audit. This page lists what the testnet Environment is made of, so you can check what a Buyer pays and where it lands.
 
 ## Hosts
 
@@ -57,7 +57,7 @@ Ray settles USDC only. Each chain has Circle’s testnet USDC, and [Circle’s f
 
 USDC has 6 decimals on the EVM chains and 7 on Stellar, so the same $0.01 is `10000` on Base Sepolia and `100000` on Stellar. The amounts in a `PAYMENT-REQUIRED` header are in each chain’s own decimals.
 
-On Stellar, USDC has two addresses. The `C…` address above is the Stellar Asset Contract that an x402 payment transfers through. The classic asset is `USDC` issued by `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`, and that is the issuer you use when you add a trustline. A Stellar Receiving address is a contract and needs no trustline. Your Owner account does: a Withdrawal pays USDC to it, so add a trustline to `USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5` before you withdraw.
+On Stellar, USDC has two addresses. The `C…` address above is the Stellar Asset Contract that an x402 payment transfers through. The classic asset is `USDC` issued by `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`, and that is the issuer you use when you add a trustline. A Stellar Receiving address is a contract and needs no trustline. The Stellar address that receives a Withdrawal does, and by default that is your Owner account. Add a trustline to `USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5` before you withdraw.
 
 ## Contracts
 
@@ -70,7 +70,7 @@ Ray’s contracts have no admin and no upgrade function. `RayFactory` and the `R
 
 What each one does:
 
-- `RayController` takes the Owner’s one signed `withdraw` on Stellar. It pays the Stellar Leg from the Unified Wallet’s Stellar Receiving address and hands the EVM Legs to `RayRouter`. It also deploys the `RayAccount` at a Stellar Receiving address in that address’s first Withdrawal.
+- `RayController` takes the Owner’s one signed `withdraw` on Stellar. A Withdrawal has one **Leg** per chain, and each Leg succeeds or fails on its own. `RayController` pays the Stellar Leg from the Unified Wallet’s Stellar Receiving address and hands the EVM Legs to `RayRouter`. In a Stellar Receiving address’s first Withdrawal, it also deploys the `RayAccount` there.
 - `RayRouter` sends one Circle CCTP message per EVM Leg.
 - `RayFactory` receives each message on its chain. It deploys the EVM Receiving address as a clone of the `RayAccount` implementation if it has no code yet, and tells it to burn the USDC through CCTP to Stellar.
 - A Receiving address holds the USDC that Buyers pay, and does nothing else until a Withdrawal.
