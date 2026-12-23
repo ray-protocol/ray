@@ -1,5 +1,5 @@
-import type { RelayerClientError } from "@rayprotocol/relayer-client/client";
 import type { Result } from "better-result";
+import type { ServerError } from "./wire.ts";
 import { useEffect, useEffectEvent, useState } from "react";
 
 export type Polled<T> = {
@@ -9,7 +9,7 @@ export type Polled<T> = {
 };
 
 export function usePolled<T>(
-  read: () => Promise<Result<T, RelayerClientError>>,
+  read: () => Promise<Result<T, ServerError>>,
   delayMs: (latest: T | undefined) => number | undefined,
   key: string,
 ): Polled<T> {

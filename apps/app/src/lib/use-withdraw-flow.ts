@@ -4,7 +4,8 @@ import type { QuoteView } from "@rayprotocol/core/relayer";
 import type { LegRequest } from "@rayprotocol/core/withdrawals";
 import { useState } from "react";
 import { nowMs } from "./clock.ts";
-import { relayer } from "./relayer.ts";
+import { getWithdrawalQuote, sendWithdrawal } from "@/server/withdrawals";
+import { callServer } from "./wire.ts";
 import { signWithdrawal } from "./wallet.ts";
 
 export type Flow =
@@ -34,7 +35,17 @@ export function useWithdrawFlow(owner: string, onSubmitted: () => void): Withdra
 
   const requestQuote = async ({ index, recipient, legs }: WithdrawRequest) => {
     setFlow({ step: "quoting" });
-    const quoted = await relayer.quote({ owner, index, recipient, legs });
+    const quoted = await callServer(() =>
+      getWithdrawalQuote({
+        data: {
+          index,
+          recipient,
+          legs: legs.map(({ chain, amount }) =>
+            amount === undefined ? { chain } : { chain, amount: amount.toString() },
+          ),
+        },
+      }),
+    );
     if (quoted.isErr()) {
       setFlow({ step: "form", problem: quoted.error.message });
       return;
@@ -66,7 +77,9 @@ export function useWithdrawFlow(owner: string, onSubmitted: () => void): Withdra
       setFlow({ step: "review", quote, problem: signed.error.message });
       return;
     }
-    const submitted = await relayer.submit(signed.value);
+    const submitted = await callServer(() =>
+      sendWithdrawal({ data: { transaction: signed.value } }),
+    );
     if (submitted.isErr()) {
       setFlow({ step: "review", quote, problem: submitted.error.message });
       return;

@@ -39,6 +39,7 @@ const TAKES_A_DATABASE = [
   "packages/core/lib/payments/payments.ts",
   "packages/core/lib/relayer/relayer.ts",
   "packages/core/lib/relayer/store.ts",
+  "apps/app/src/server/withdrawing.ts",
 ];
 
 const THROWS_AT_PUBLIC_API = ["packages/x402/lib/accepts.ts"];
@@ -46,11 +47,19 @@ const THROWS_AT_PUBLIC_API = ["packages/x402/lib/accepts.ts"];
 const COMPOSITION_ROOTS_READ_THE_CLOCK = [
   "apps/facilitator/src/ray.ts",
   "apps/app/src/server/ray.ts",
+  "apps/app/src/server/relayer.ts",
+  "apps/app/src/server/withdrawal-relay.ts",
   "apps/relayer/src/ray.ts",
   "apps/relayer/src/relay.ts",
 ];
 
-const DURABLE_OBJECTS_ARE_CLASSES = ["apps/relayer/src/relay.ts", "apps/relayer/src/index.ts"];
+const DURABLE_OBJECTS_ARE_CLASSES = [
+  "apps/app/src/server.ts",
+  "apps/app/src/server/withdrawal-relay.ts",
+  "apps/app/test/worker.ts",
+  "apps/relayer/src/relay.ts",
+  "apps/relayer/src/index.ts",
+];
 
 const APPS_REACH_THE_WORLD_THROUGH_CORE = {
   paths: [

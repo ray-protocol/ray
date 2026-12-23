@@ -3,6 +3,7 @@ export {
   DailyLimitError,
   InvalidRecipientError,
   InvalidWalletError,
+  OtherOwnerError,
   QuoteLapsedError,
   QuoteTooLongError,
   StoredWithdrawalError,

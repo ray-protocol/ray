@@ -5,7 +5,15 @@
     "lib": ["es2023", "dom", "dom.iterable"],
     "jsx": "react-jsx",
     "types": ["vite-plus/client", "vite-plugin-svgr/client"],
-    "paths": { "@/*": ["./src/*"] }
+    "paths": {
+      "@/*": ["./src/*"]
+    }
   },
-  "include": ["src", "cloudflare.config.ts", "vite.config.ts", ".cloudflare/types"]
+  "include": [
+    "src",
+    "cloudflare.config.ts",
+    "vite.config.ts",
+    "vitest.config.ts",
+    ".cloudflare/types"
+  ]
 }

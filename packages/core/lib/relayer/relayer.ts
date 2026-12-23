@@ -25,6 +25,7 @@ import {
   DailyLimitError,
   InvalidRecipientError,
   InvalidWalletError,
+  OtherOwnerError,
   QuoteLapsedError,
   QuoteTooLongError,
   UnknownLegDomainError,
@@ -262,6 +263,23 @@ export function createRelayerService(deps: RelayerServiceDeps) {
         : Result.ok<WithdrawalView>(withdrawalView(found));
     });
 
+  const submitFor = (owner: string, signedXdr: string) =>
+    Result.gen(async function* () {
+      const call = yield* deps.stellar.inspectWithdrawal(signedXdr);
+      if (call.owner !== owner) {
+        return Result.err(new OtherOwnerError({ owner: call.owner, signedIn: owner }));
+      }
+      return Result.ok(yield* Result.await(submit(signedXdr)));
+    });
+
+  const statusFor = (owner: string, id: string) =>
+    Result.gen(async function* () {
+      const found = yield* Result.await(status(id));
+      return found.owner === owner
+        ? Result.ok(found)
+        : Result.err(new WithdrawalNotFoundError({ id }));
+    });
+
   const history = (owner: string, index: number) =>
     Result.gen(async function* () {
       yield* checkWallet(owner, index);
@@ -340,5 +358,5 @@ export function createRelayerService(deps: RelayerServiceDeps) {
       });
     });
 
-  return { quote, submit, status, history, advance };
+  return { quote, submit, submitFor, status, statusFor, history, advance };
 }

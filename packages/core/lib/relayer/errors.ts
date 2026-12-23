@@ -99,3 +99,16 @@ export class StoredWithdrawalError extends TaggedError("StoredWithdrawalError")<
     super({ ...args, message: `The saved Withdrawal ${args.id} can't be read.` });
   }
 }
+
+export class OtherOwnerError extends TaggedError("OtherOwnerError")<{
+  owner: string;
+  signedIn: string;
+  message: string;
+}> {
+  constructor(args: Readonly<{ owner: string; signedIn: string }>) {
+    super({
+      ...args,
+      message: `This transaction withdraws from another Owner’s Unified Wallet, ${args.owner}. Sign in with that wallet to send it.`,
+    });
+  }
+}

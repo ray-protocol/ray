@@ -4,8 +4,9 @@ import { createSignInService } from "@rayprotocol/core/sign-in";
 import { createUsdcReader } from "@rayprotocol/evm/usdc";
 import { createStellarUsdcReader } from "@rayprotocol/stellar/usdc";
 import { createServerOnlyFn } from "@tanstack/react-start";
-import { env } from "cloudflare:workers";
+import { env, exports } from "cloudflare:workers";
 import { drizzle } from "drizzle-orm/d1";
+import { liveRelayer } from "./relayer.ts";
 
 const randomBytes = (length: number) => crypto.getRandomValues(new Uint8Array(length));
 
@@ -50,5 +51,9 @@ export const ray = createServerOnlyFn(() => {
       },
       stellar: createStellarUsdcReader({ rpcUrl: env.STELLAR_TESTNET_RPC_URL }),
     }),
+    withdrawing: {
+      relayer: liveRelayer(env),
+      schedule: (id: string) => exports.WithdrawalRelay.getByName(id).start(id),
+    },
   };
 });
