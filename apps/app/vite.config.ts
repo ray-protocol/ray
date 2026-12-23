@@ -5,10 +5,29 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
 import svgr from "vite-plugin-svgr";
 import { LOCAL_DATABASE_ID, localStateDir } from "@rayprotocol/db/migrations";
-import { defineConfig } from "vite-plus";
+import type { Plugin } from "vite-plus";
+import { defineConfig, loadEnv } from "vite-plus";
 
-export default defineConfig(({ command }) => ({
+const APP_DIR = fileURLToPath(new URL(".", import.meta.url));
+
+function requireEnv(mode: string, names: ReadonlyArray<string>): Plugin {
+  const env = loadEnv(mode, APP_DIR, "VITE_");
+  const missing = names.filter((name) => !env[name]);
+  return {
+    name: "ray:require-env",
+    buildStart() {
+      if (missing.length > 0) {
+        this.error(
+          `${missing.join(", ")} is not set in mode "${mode}". Put it in apps/app/.env.${mode}.`,
+        );
+      }
+    },
+  };
+}
+
+export default defineConfig(({ command, mode }) => ({
   plugins: [
+    requireEnv(mode, ["VITE_FACILITATOR_URL"]),
     cloudflare({
       viteEnvironment: { name: "ssr" },
       persistState: { path: localStateDir },
@@ -41,7 +60,6 @@ export default defineConfig(({ command }) => ({
   run: {
     tasks: {
       dev: { command: "cf dev", cache: false },
-      deploy: { command: "cf deploy", cache: false },
     },
   },
 }));

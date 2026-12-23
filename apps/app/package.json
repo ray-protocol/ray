@@ -5,7 +5,7 @@
   "description": "Ray's app: an Owner signs in with its Stellar wallet and sets up Unified Wallets and API keys",
   "type": "module",
   "scripts": {
-    "build": "cf build",
+    "build": "vp build --mode testnet",
     "types": "cf workers types",
     "test": "vp test"
   },
