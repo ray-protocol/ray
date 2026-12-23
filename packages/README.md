@@ -28,13 +28,13 @@ db  ←  core  ←  evm · stellar · circle · relayer-client  ←  apps
 
 **An app** composes core with adapters in one file, and gives it one way in:
 
-| App                | Composition                                                                                      | Way in                                                |
-| ------------------ | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------- |
-| `apps/app`         | [`src/server/ray.ts`](../apps/app/src/server/ray.ts)                                             | TanStack Start server functions and pages             |
-| `apps/facilitator` | [`src/ray.ts`](../apps/facilitator/src/ray.ts)                                                   | x402 over HTTP (Hono)                                 |
-| `apps/relayer`     | [`src/ray.ts`](../apps/relayer/src/ray.ts), [`bin/withdraw.ts`](../apps/relayer/bin/withdraw.ts) | HTTP (Hono) with a Durable Object, and a command line |
+| App                | Composition                                                                                                        | Way in                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `apps/app`         | [`src/server/ray.ts`](../apps/app/src/server/ray.ts), [`src/server/relayer.ts`](../apps/app/src/server/relayer.ts) | TanStack Start server functions and pages, and the `WithdrawalRelay` Durable Object's alarm |
+| `apps/facilitator` | [`src/ray.ts`](../apps/facilitator/src/ray.ts)                                                                     | x402 over HTTP (Hono)                                                                       |
+| `apps/relayer`     | [`src/ray.ts`](../apps/relayer/src/ray.ts), [`bin/withdraw.ts`](../apps/relayer/bin/withdraw.ts)                   | HTTP (Hono) with a Durable Object, and a command line                                       |
 
-An app never calls another app, never reads the tables, and never calls `fetch`. The one browser call to an app is the website's call to the Relayer, through `@rayprotocol/relayer-client` ([ADR 0016](../docs/adr/0016-the-relayer-is-a-worker-that-the-owners-browser-calls.md)). The app and the Facilitator share data through one D1 database ([ADR 0014](../docs/adr/0014-owners-live-in-one-d1-database.md)). Put new logic in core, and new outside calls in an adapter.
+An app never calls another app, never reads the tables, and never calls `fetch`. The Withdraw page calls the Relayer through the app's own server functions ([ADR 0019](../docs/adr/0019-the-relayer-is-part-of-the-app.md)). The Relayer Worker and `@rayprotocol/relayer-client` stay until the app also carries EVM Legs, and nothing in the app calls them. The app and the Facilitator share data through one D1 database ([ADR 0014](../docs/adr/0014-owners-live-in-one-d1-database.md)). Put new logic in core, and new outside calls in an adapter.
 
 ## Module structure
 
@@ -67,7 +67,7 @@ dependency-cruiser parses with swc, because it can't read the API of TypeScript 
 
 ## Tests
 
-Tests import Vitest from `vite-plus/test`. The root `vp test` runs `packages/*/tests/**/*.test.ts` in Node. Core's Owner tests run against SQLite (`node:sqlite`) with the real migrations, its withdrawal tests use fake ports, and its activity tests use both: SQLite, a fake `UsdcReader` per EVM chain and a fake `StellarUsdcReader`. The Facilitator's and the Relayer's tests run in the Workers runtime with a D1 database (`vp -C apps/facilitator test`, `vp -C apps/relayer test`). The Relayer's tests use the real Hono app, D1 and Iris adapter with fake EVM and Stellar clients, and its Durable Object runs its real alarm.
+Tests import Vitest from `vite-plus/test`. The root `vp test` runs `packages/*/tests/**/*.test.ts` in Node. Core's Owner tests run against SQLite (`node:sqlite`) with the real migrations, its withdrawal tests use fake ports, and its activity tests use both: SQLite, a fake `UsdcReader` per EVM chain and a fake `StellarUsdcReader`. The Facilitator's, the Relayer's and the app's tests run in the Workers runtime with a D1 database (`vp -C apps/facilitator test`, `vp -C apps/relayer test`, `vp -C apps/app test`). The app's tests call the plain functions in `src/server/withdrawing.ts` and the `WithdrawalRelay` Durable Object, with the Relayer's fake EVM and Stellar clients. The Relayer's tests use the real Hono app, D1 and Iris adapter with fake EVM and Stellar clients, and its Durable Object runs its real alarm.
 
 Two files are read from outside TypeScript. Foundry and the Rust tests read [`test-vectors.json`](../test-vectors.json) at the root (ADR 0006), and `vp run factory-address` writes `packages/core/lib/ray-factory.json` through `fs_permissions` in `contracts/evm/foundry.toml`. Import the address from `@rayprotocol/core/ray-factory`.
 
