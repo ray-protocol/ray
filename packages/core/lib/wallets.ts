@@ -60,36 +60,39 @@ export function walletId(owner: string, index: number): WalletId {
   return `${PREFIX}${base32nopad.encode(concat([walletIdBytes, checksum(walletIdBytes)])).toLowerCase()}`;
 }
 
-export function receivingAddress(walletId: string): Address {
-  return getContractAddress({
-    opcode: "CREATE2",
-    from: RAY_FACTORY,
-    salt: pad(decodeWalletId(walletId), { dir: "right", size: 32 }),
-    bytecodeHash: EIP1167_CLONE_INIT_CODE_HASH,
-  });
-}
+export type ChainKind = RayChain["kind"];
 
-export function stellarReceivingAddress(walletId: string): StellarContractId {
-  const salt = bytesToHex(pad(decodeWalletId(walletId), { dir: "right", size: 32 })).slice(2);
-  return contractId(
-    { deployer: STELLAR_TESTNET.rayController, salt },
-    STELLAR_TESTNET.networkPassphrase,
-  ).unwrap();
-}
+type ReceivingAddressOf = {
+  readonly evm: Address;
+  readonly stellar: StellarContractId;
+};
 
-export type ReceivingAddress = Address | StellarContractId;
+export type ReceivingAddress = ReceivingAddressOf[ChainKind];
 
-export function receivingAddressOn(kind: RayChain["kind"], walletId: string): ReceivingAddress {
-  switch (kind) {
-    case "evm":
-      return receivingAddress(walletId);
-    case "stellar":
-      return stellarReceivingAddress(walletId);
-    default: {
-      const unknown: never = kind;
-      return unknown;
-    }
-  }
+type ReceivingAddressDerivations = {
+  readonly [K in ChainKind]: (salt: Uint8Array) => ReceivingAddressOf[K];
+};
+
+const DERIVE_RECEIVING_ADDRESS: ReceivingAddressDerivations = {
+  evm: (salt) =>
+    getContractAddress({
+      opcode: "CREATE2",
+      from: RAY_FACTORY,
+      salt,
+      bytecodeHash: EIP1167_CLONE_INIT_CODE_HASH,
+    }),
+  stellar: (salt) =>
+    contractId(
+      { deployer: STELLAR_TESTNET.rayController, salt: bytesToHex(salt).slice(2) },
+      STELLAR_TESTNET.networkPassphrase,
+    ).unwrap(),
+};
+
+export function receivingAddress<K extends ChainKind>(
+  walletId: string,
+  kind: K,
+): ReceivingAddressOf[K] {
+  return DERIVE_RECEIVING_ADDRESS[kind](pad(decodeWalletId(walletId), { dir: "right", size: 32 }));
 }
 
 export type WalletAddresses = {
@@ -97,7 +100,7 @@ export type WalletAddresses = {
   readonly stellarReceivingAddress: StellarContractId;
 };
 
-export function walletAddressOn(wallet: WalletAddresses, kind: RayChain["kind"]): ReceivingAddress {
+export function walletAddressOn(wallet: WalletAddresses, kind: ChainKind): ReceivingAddress {
   return kind === "evm" ? wallet.receivingAddress : wallet.stellarReceivingAddress;
 }
 

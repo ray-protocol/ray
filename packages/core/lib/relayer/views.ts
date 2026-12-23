@@ -17,7 +17,7 @@ import type {
   StellarLegProgress,
   WithdrawalStatus,
 } from "../withdrawals/plan.ts";
-import { stellarReceivingAddress } from "../wallets.ts";
+import { receivingAddress } from "../wallets.ts";
 import type { SignedProgress, SubmittedProgress } from "../withdrawals/withdrawals.ts";
 
 export type TransactionLink = { readonly hash: string; readonly url: string };
@@ -213,7 +213,7 @@ export function withdrawalView({
     index: progress.index,
     walletId: progress.walletId,
     receivingAddress: progress.receivingAddress,
-    stellarReceivingAddress: stellarReceivingAddress(progress.walletId),
+    stellarReceivingAddress: receivingAddress(progress.walletId, "stellar"),
     recipient: progress.recipient,
     createdAt,
     status: withdrawalStatusOf(allLegs(legs, stellarLeg).map(({ status }) => status)),

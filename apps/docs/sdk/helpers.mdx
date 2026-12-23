@@ -5,23 +5,23 @@ keywords: ["walletId", "receivingAddress", "RAY_CHAINS"]
 ---
 
 ```ts
-import { receivingAddress, stellarReceivingAddress, walletId } from "@rayprotocol/x402";
+import { receivingAddress, walletId } from "@rayprotocol/x402";
 
 const id = walletId("GA4K5TSOLMNU2VD2XC56GI27UUEWVOLV7NYCPVKNCI3L5VFCKQ7QPTK5", 1);
 // ray_4xh5sosff2irjcy6nmstriqvmz2u7adc
 
-receivingAddress(id);
+receivingAddress(id, "evm");
 // 0x4CE7c2CE88cA777b611B949Bfc27825dd6Cf73bD
 
-stellarReceivingAddress(id);
+receivingAddress(id, "stellar");
 // CAUV7WNGDHXJCFUSLPJPPN4PSWWIPI2NDZDLKKLUM4UMAEEXNHM7C4MZ
 ```
 
-| Function                            | Returns                                                        | Throws                    |
-| ----------------------------------- | -------------------------------------------------------------- | ------------------------- |
-| `walletId(owner, index)`            | The Wallet ID of an Owner’s Unified Wallet `index` (0, 1 or 2) | `TypeError`, `RangeError` |
-| `receivingAddress(walletId)`        | The EVM Receiving address, the same on every EVM chain         | `WalletIdError`           |
-| `stellarReceivingAddress(walletId)` | The Stellar Receiving address                                  | `WalletIdError`           |
+| Function                                | Returns                                                        | Throws                    |
+| --------------------------------------- | -------------------------------------------------------------- | ------------------------- |
+| `walletId(owner, index)`                | The Wallet ID of an Owner’s Unified Wallet `index` (0, 1 or 2) | `TypeError`, `RangeError` |
+| `receivingAddress(walletId, "evm")`     | The EVM Receiving address, the same on every EVM chain         | `WalletIdError`           |
+| `receivingAddress(walletId, "stellar")` | The Stellar Receiving address                                  | `WalletIdError`           |
 
 ## Chains
 

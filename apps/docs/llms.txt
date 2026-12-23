@@ -11,7 +11,7 @@ Key facts:
 - App: https://testnet-app.useray.xyz (sign in with a Stellar wallet, create Unified Wallets and API keys, withdraw)
 - Facilitator: https://testnet-facilitator.useray.xyz (stock x402 v2, Bearer API key, USDC only, `exact` scheme only)
 - Chains: Base Sepolia `eip155:84532`, Arbitrum Sepolia `eip155:421614`, Arc testnet `eip155:5042002`, Stellar testnet `stellar:testnet`
-- SDK: `npm i @rayprotocol/x402` (ESM, 0.1.0). It exports `accepts()`, `walletId()`, `receivingAddress()`, `stellarReceivingAddress()`, `RAY_CHAINS`, `RAY_FACTORY` and 4 error classes.
+- SDK: `npm i @rayprotocol/x402` (ESM, 0.2.0). It exports `accepts()`, `walletId()`, `receivingAddress()`, `RAY_CHAINS`, `RAY_FACTORY` and 4 error classes.
 - Provider code: build the stock `HTTPFacilitatorClient` with `url: "https://testnet-facilitator.useray.xyz"` and `createAuthHeaders` that sends `Authorization: Bearer <API key>` on `verify`, `settle` and `supported`. Put `await accepts({ walletId, price, env: "testnet", facilitator })` in each route's `accepts`. Register `eip155:*` with `ExactEvmScheme` and `stellar:*` with `ExactStellarScheme`.
 - Always set `url`. Without it, `HTTPFacilitatorClient` sends the API key to https://x402.org/facilitator.
 - With `@x402/hono` 2.35, install `hono@4`.
@@ -47,7 +47,7 @@ Terms: agentic payment, Provider, Buyer, Owner, Unified Wallet, Wallet name, Wal
 
 - [Overview](https://docs.useray.xyz/sdk/index.md): Install and every export.
 - [accepts()](https://docs.useray.xyz/sdk/accepts.md): Options, return value and errors.
-- [Helpers](https://docs.useray.xyz/sdk/helpers.md): walletId(), receivingAddress(), stellarReceivingAddress(), RAY_CHAINS and RAY_FACTORY.
+- [Helpers](https://docs.useray.xyz/sdk/helpers.md): walletId(), receivingAddress(), RAY_CHAINS and RAY_FACTORY.
 
 ## Facilitator API
 

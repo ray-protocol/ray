@@ -1,6 +1,6 @@
 import { RAY_CHAINS } from "../chains.ts";
 import type { RayChain } from "../chains.ts";
-import { UNIFIED_WALLETS_PER_OWNER, receivingAddressOn, walletId } from "../wallets.ts";
+import { UNIFIED_WALLETS_PER_OWNER, receivingAddress, walletId } from "../wallets.ts";
 import type { ReceivingAddress } from "../wallets.ts";
 import { isPaymentPayloadV2, isPaymentRequirementsV2 } from "@x402/core/schemas";
 import type { PaymentPayload, PaymentRequirements } from "@x402/core/types";
@@ -77,7 +77,7 @@ export function admit(owner: string, body: unknown): Result<Payment, PaymentReje
 
 function receivingAddresses(chain: RayChain, owner: string): ReadonlyArray<ReceivingAddress> {
   return Array.from({ length: UNIFIED_WALLETS_PER_OWNER }, (_, index) =>
-    receivingAddressOn(chain.kind, walletId(owner, index)),
+    receivingAddress(walletId(owner, index), chain.kind),
   );
 }
 

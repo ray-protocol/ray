@@ -3,7 +3,7 @@ import { STELLAR_TESTNET, evmTestnet } from "@rayprotocol/core/chains";
 import type { EvmChainName } from "@rayprotocol/core/chains";
 import { createIris } from "@rayprotocol/circle/iris";
 import { EvmRpcError } from "@rayprotocol/core/withdrawals";
-import { stellarReceivingAddress, walletId } from "@rayprotocol/core/wallets";
+import { receivingAddress, walletId } from "@rayprotocol/core/wallets";
 import type {
   ContractEvent,
   EvmChainClient,
@@ -109,7 +109,7 @@ export function testWorld() {
 
   const stellarReceiving: ReadonlySet<string> = new Set(
     [owner, otherKey.publicKey()].flatMap((anOwner) =>
-      [0, 1, 2].map((index) => stellarReceivingAddress(walletId(anOwner, index))),
+      [0, 1, 2].map((index) => receivingAddress(walletId(anOwner, index), "stellar")),
     ),
   );
 

@@ -4,7 +4,7 @@ A Unified Wallet has one Receiving address for each kind of chain, and every cha
 
 `apps/app/src/components/brand/chain-kinds.tsx` holds the one table that the UI needs for a kind: its name and its mark. The table is a `Record` over `RayChain["kind"]`, so a new kind of chain in core does not compile in the app until the table has an entry for it.
 
-Adding a chain of a kind that exists, such as another EVM chain, needs no change in the UI. The chain's logo joins the stack in the row of its kind. Adding a new kind of chain needs three changes: the kind and its address derivation in core (`receivingAddressOn`, `walletAddressOn`, `WalletAddresses`), the entry in `chain-kinds.tsx`, and the chain's logo.
+Adding a chain of a kind that exists, such as another EVM chain, needs no change in the UI. The chain's logo joins the stack in the row of its kind. Adding a new kind of chain needs three changes: the kind and its address derivation in core (`receivingAddress`, `walletAddressOn`, `WalletAddresses`), the entry in `chain-kinds.tsx`, and the chain's logo.
 
 ## Considered Options
 
