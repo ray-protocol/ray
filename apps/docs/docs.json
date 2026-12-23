@@ -1,0 +1,53 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "version": 2,
+  "name": "Ray",
+  "description": "Ray lets a Seller with a Stellar wallet take x402 payments in USDC on EVM chains and on Stellar, into one Unified Wallet.",
+  "colors": {
+    "primary": "#171717",
+    "light": "#fafafa",
+    "dark": "#171717"
+  },
+  "logo": {
+    "light": "/logo/light.svg",
+    "dark": "/logo/dark.svg"
+  },
+  "favicon": "/favicon.svg",
+  "fonts": {
+    "family": "Geist"
+  },
+  "icons": {
+    "library": "lucide"
+  },
+  "navigation": {
+    "groups": [
+      {
+        "group": "Get started",
+        "pages": ["quickstart", "testnet"]
+      }
+    ]
+  },
+  "navbar": {
+    "links": [
+      {
+        "label": "Testnet app",
+        "href": "https://testnet-app.useray.xyz"
+      }
+    ],
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/ray-protocol/ray"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/ray-protocol/ray"
+    }
+  },
+  "seo": {
+    "metatags": {
+      "og:locale": "en_US"
+    }
+  }
+}
