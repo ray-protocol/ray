@@ -6,8 +6,18 @@
   "description": "Ray lets a Seller with a Stellar wallet take agentic payments in USDC on EVM chains and on Stellar, into one Unified Wallet, and withdraw to Stellar with one signature.",
   "colors": {
     "primary": "#171717",
-    "light": "#fafafa",
+    "light": "#ededed",
     "dark": "#171717"
+  },
+  "background": {
+    "color": {
+      "light": "#ffffff",
+      "dark": "#141414"
+    }
+  },
+  "appearance": {
+    "default": "system",
+    "strict": false
   },
   "logo": {
     "light": "/logo/light.svg",
@@ -15,7 +25,14 @@
   },
   "favicon": "/favicon.svg",
   "fonts": {
-    "family": "Geist"
+    "heading": {
+      "family": "Geist",
+      "weight": 500
+    },
+    "body": {
+      "family": "Geist",
+      "weight": 400
+    }
   },
   "icons": {
     "library": "lucide"
@@ -116,6 +133,14 @@
   "footer": {
     "socials": {
       "github": "https://github.com/ray-protocol/ray"
+    }
+  },
+  "styling": {
+    "codeblocks": {
+      "theme": {
+        "light": "github-light",
+        "dark": "github-dark"
+      }
     }
   }
 }

@@ -1,0 +1,104 @@
+@import url("https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&display=swap");
+
+:root,
+.light {
+  --mint-border-radius: 10px;
+  --font-paper-mono: "Geist Mono";
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --default-mono-font-family: var(--font-mono);
+
+  --surface-main-surface-0: #ffffff;
+  --surface-main-surface-1: #ffffff;
+  --surface-main-surface-sunken-1: #f5f5f5;
+  --surface-main-surface-sunken-2: #ededed;
+  --surface-hover-base: rgb(0 0 0 / 5%);
+  --surface-hover-base-strong: rgb(0 0 0 / 6%);
+  --surface-brand-base: #171717;
+  --surface-alert-info: rgb(0 0 0 / 4%);
+  --stroke-alert-info: rgb(0 0 0 / 8%);
+  --icon-alert-info: #666666;
+
+  --stroke-main-weak: rgb(0 0 0 / 8%);
+  --stroke-main-base: rgb(0 0 0 / 12%);
+
+  --text-main-strong: #171717;
+  --text-main-base: #262626;
+  --text-main-weak: #666666;
+}
+
+.dark {
+  --surface-main-surface-0: #141414;
+  --surface-main-surface-1: #1a1a1a;
+  --surface-main-surface-sunken-1: #1c1c1c;
+  --surface-main-surface-sunken-2: #242424;
+  --surface-hover-base: rgb(255 255 255 / 6%);
+  --surface-hover-base-strong: rgb(255 255 255 / 8%);
+  --surface-brand-base: #ededed;
+  --surface-alert-info: rgb(255 255 255 / 5%);
+  --stroke-alert-info: rgb(255 255 255 / 8%);
+  --icon-alert-info: #9b9b9b;
+
+  --stroke-main-weak: rgb(255 255 255 / 8%);
+  --stroke-main-base: rgb(255 255 255 / 13%);
+
+  --text-main-strong: #ededed;
+  --text-main-base: #d4d4d4;
+  --text-main-weak: #9b9b9b;
+}
+
+html {
+  font-kerning: normal;
+  font-synthesis: none;
+  font-optical-sizing: auto;
+}
+
+[data-layout-item="content"] :is(h1, h2, h3, h4),
+[data-layout-item="page-title"] {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  hyphens: manual;
+}
+
+[data-layout-item="content"] :is(p, li, dd, figcaption),
+[data-layout-item="page-description"] {
+  text-wrap: pretty;
+}
+
+[data-layout-item="content"] :is(code, pre, kbd, samp) {
+  font-variant-ligatures: none;
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+[data-component-item="docs-table"] {
+  font-variant-numeric: tabular-nums;
+}
+
+[data-layout-item="content"] a {
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: max(1px, 0.06em);
+  text-decoration-skip-ink: auto;
+}
+
+[data-layout-item="sidebar-item"] {
+  font-size: 13px;
+  color: var(--text-main-base);
+}
+
+[data-layout-item="sidebar-item"][aria-current="page"] {
+  background-color: var(--surface-hover-base-strong);
+  color: var(--text-main-strong);
+  font-weight: 500;
+}
+
+[data-component-item="code-block"] {
+  border-radius: 14px;
+}
+
+.dark [data-component-item="code-block"] {
+  background-color: var(--surface-main-surface-sunken-1);
+}
+
+.dark [data-component-item="code-block-card"] {
+  background-color: var(--surface-main-surface-1) !important;
+}
