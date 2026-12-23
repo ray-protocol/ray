@@ -46,6 +46,10 @@ _Avoid_: Transfer, step, sub-withdrawal
 
 ### Integration
 
+**Environment**:
+One whole copy of Ray: its own hosts, database, **API keys** and chains. Ray has a testnet environment, and a mainnet environment comes after the audit. An API key works in one environment only.
+_Avoid_: Network, stage, mode
+
 **API key**:
 A secret that an **Owner** issues for its servers to present to Ray's **Facilitator**. It belongs to the **Owner**, not to a **Unified Wallet**.
 _Avoid_: Token, access key
@@ -53,3 +57,7 @@ _Avoid_: Token, access key
 **Facilitator**:
 The service that checks and settles a **Buyer**'s payment on the Buyer's own chain and pays its gas. A **Seller** can use Ray's Facilitator or another one, such as CDP's. The chains a Seller is paid on are the chains its Facilitators support.
 _Avoid_: Settler, payment server
+
+**Relayer**:
+The part of Ray that carries a **Withdrawal** after its **Owner** approves it. It pays the Stellar fee and the gas on each chain, and finishes each **Leg**. It takes no part in a **Buyer**'s payment, which is the **Facilitator**'s work.
+_Avoid_: Bridge, sponsor, settler
