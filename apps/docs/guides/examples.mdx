@@ -1,0 +1,27 @@
+---
+title: "Run the examples"
+description: "A working paid API and Buyer from the repository."
+keywords: ["examples", "paid-api", "buyer"]
+---
+
+You need [Vite+](https://viteplus.dev) (`vp`), a Wallet ID, an API key and a Buyer with testnet USDC.
+
+```sh
+git clone https://github.com/ray-protocol/ray.git
+cd ray
+vp install
+cp examples/paid-api/.env.example examples/paid-api/.env
+cp examples/buyer/.env.example examples/buyer/.env
+```
+
+Put `RAY_API_KEY` and `WALLET_ID` in `examples/paid-api/.env`, and `BUYER_PRIVATE_KEY` or `BUYER_STELLAR_SECRET` in `examples/buyer/.env`. Then run each in its own terminal:
+
+```sh
+cd examples/paid-api && vp run start
+```
+
+```sh
+cd examples/buyer && vp run buy
+```
+
+Add `--chain stellar-testnet` to pay on Stellar. [`docs/recorded-runs.md`](https://github.com/ray-protocol/ray/blob/main/docs/recorded-runs.md) links every transaction of the recorded runs.

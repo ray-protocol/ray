@@ -1,0 +1,80 @@
+---
+title: "Troubleshooting"
+description: "Find the message you see, then the fix."
+keywords: ["troubleshooting", "errors"]
+---
+
+## Startup
+
+<AccordionGroup>
+  <Accordion title="FacilitatorSupportedError … (401)">
+    The API key is missing, wrong or revoked. Check `RAY_API_KEY` and `createAuthHeaders`.
+  </Accordion>
+
+<Accordion title="NoRayChainError">
+  The facilitator supports no Ray testnet chain. Set `url` to
+  `https://testnet-facilitator.useray.xyz`.
+</Accordion>
+
+<Accordion title="UnknownEnvError">Set `env: "testnet"`.</Accordion>
+
+<Accordion title="WalletIdError">
+  `WALLET_ID` is empty or has a typo. Copy it again from the app.
+</Accordion>
+
+<Accordion title="RouteConfigurationError: No scheme implementation registered">
+  Register both `eip155:*` and `stellar:*` on `x402ResourceServer`.
+</Accordion>
+
+<Accordion title="Cannot use import statement outside a module">
+  Add `"type": "module"` to `package.json`.
+</Accordion>
+
+  <Accordion title="npm error ERESOLVE … from @x402/hono">
+    Install `hono@4`. `@x402/hono` 2.35 refuses Hono 5.
+  </Accordion>
+</AccordionGroup>
+
+## Payments
+
+<AccordionGroup>
+  <Accordion title="invalid_exact_evm_payload_recipient_mismatch or invalid_exact_stellar_payload_wrong_recipient">
+    `payTo` isn’t a Receiving address of the API key’s Owner. Use `accepts()` with a Wallet ID of that Owner.
+  </Accordion>
+
+<Accordion title="invalid_exact_stellar_payload_fee_exceeds_maximum">
+  Another facilitator refused the first payment to a new Stellar address. See [Use another
+  Facilitator](/guides/other-facilitators#the-first-stellar-payment).
+</Accordion>
+
+<Accordion title="invalid_exact_evm_transaction_failed">
+  The Buyer may lack USDC, or a public RPC was busy. Try again.
+</Accordion>
+
+  <Accordion title="A Stellar payment is missing from the list">
+    Another facilitator settled it. It’s still in the balance.
+  </Accordion>
+</AccordionGroup>
+
+## Withdrawals
+
+<AccordionGroup>
+  <Accordion title="A Leg is Failed">
+    Its amount was under 1 USDC or over the balance. The USDC is still in the Unified Wallet.
+  </Accordion>
+
+<Accordion title="This quote expired.">
+  Select **Get a new quote** and sign within 5 minutes.
+</Accordion>
+
+<Accordion title="The recipient has no USDC trustline">
+  Add a trustline to `USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`, then get a new
+  quote.
+</Accordion>
+
+  <Accordion title="A Leg isn’t Arrived, but the USDC is there">
+    A known issue ([#67](https://github.com/ray-protocol/ray/issues/67)). Check the balance on [stellar.expert](https://stellar.expert/explorer/testnet).
+  </Accordion>
+</AccordionGroup>
+
+Still stuck? [Open an issue](https://github.com/ray-protocol/ray/issues) with the error and the transaction hash. Never include your API key.

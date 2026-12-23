@@ -1,0 +1,17 @@
+---
+title: "Unified Wallets"
+description: "One Wallet ID that receives USDC on every chain."
+keywords: ["Unified Wallet", "Wallet ID", "Receiving address", "Owner"]
+---
+
+A Unified Wallet belongs to one **Owner**: the Stellar account that signed in. Only the Owner can move its USDC. An Owner can have 3.
+
+- **Wallet ID**, such as `ray_4xh5sosff2irjcy6nmstriqvmz2u7adc`, is public. Put it in code.
+- **Receiving addresses** are public: one `0x…` for every EVM chain, and one `C…` on Stellar.
+- **Wallet name** is a label that only you see.
+
+- The Wallet ID never changes, and it fixes both Receiving addresses.
+- The Stellar address is a contract, so it needs no trustline.
+- USDC can arrive before anything is deployed at an address.
+- A Receiving address only moves USDC. Don’t send it another token, ETH or XLM.
+- The Owner account is the only key. If you lose it, Ray can’t reset it.

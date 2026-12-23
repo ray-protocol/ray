@@ -1,0 +1,18 @@
+---
+title: "Use with AI"
+description: "Read these docs from an AI agent."
+keywords: ["AI", "llms.txt", "MCP", "agent"]
+---
+
+| URL                                                       | Holds                                |
+| --------------------------------------------------------- | ------------------------------------ |
+| [`/llms.txt`](https://docs.useray.xyz/llms.txt)           | Key facts and every page             |
+| [`/llms-full.txt`](https://docs.useray.xyz/llms-full.txt) | Every page in one file               |
+| [`/skill.md`](https://docs.useray.xyz/skill.md)           | A skill to add Ray to an x402 server |
+| Any page plus `.md`                                       | That page as Markdown                |
+
+Add the docs MCP server to Claude Code:
+
+```sh
+claude mcp add --transport http ray-docs https://docs.useray.xyz/mcp
+```

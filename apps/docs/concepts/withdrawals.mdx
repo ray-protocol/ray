@@ -1,0 +1,36 @@
+---
+title: "Withdraw"
+description: "Move USDC from every chain to Stellar with one signature."
+keywords: ["Withdrawal", "Leg", "Stellar", "trustline"]
+---
+
+## Withdraw
+
+1. In **Withdraw**, pick the Unified Wallet and type an amount for each chain.
+2. Keep **Your Stellar address**, or choose **Another address**.
+3. Select **Review withdrawal**, then **Sign and withdraw**, within 5 minutes.
+
+The Withdrawal keeps running if you leave the page.
+
+## Rules
+
+- Each chain is one **Leg**. A Leg moves 1 USDC or more, up to its balance.
+- A Leg that fails leaves its USDC in the Unified Wallet. The other Legs still run.
+- A `G…` recipient needs a trustline to `USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`.
+- Ray pays the Stellar fee and the gas. Circle took less than 0.0005 USDC per EVM Leg on Dec 23, 2026.
+- A Unified Wallet can make 10 Withdrawals in 24 hours.
+
+## Statuses
+
+| Withdrawal      | Meaning                 |
+| --------------- | ----------------------- |
+| **In progress** | Some USDC is on its way |
+| **Done**        | All the USDC arrived    |
+| **Partly done** | Some Legs failed        |
+| **Failed**      | Nothing moved           |
+
+| Leg         | Meaning                     |
+| ----------- | --------------------------- |
+| **Sending** | On its way to Stellar       |
+| **Arrived** | At the recipient            |
+| **Failed**  | Still in the Unified Wallet |

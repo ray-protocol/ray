@@ -1,0 +1,46 @@
+---
+title: "Use another Facilitator"
+sidebarTitle: "Other facilitators"
+description: "Pass any stock facilitator to accepts(), alone or next to Ray’s."
+keywords: ["Facilitator", "x402.org", "multiple facilitators"]
+---
+
+`accepts()` offers each Ray chain that at least one facilitator supports. On Dec 23, 2026:
+
+| `facilitator` | Chains                        |
+| ------------- | ----------------------------- |
+| Ray’s         | All 4                         |
+| x402.org’s    | Base Sepolia, Stellar testnet |
+
+```ts
+import { accepts } from "@rayprotocol/x402";
+import { HTTPFacilitatorClient, x402ResourceServer } from "@x402/core/server";
+import { ExactEvmScheme } from "@x402/evm/exact/server";
+import { ExactStellarScheme } from "@x402/stellar/exact/server";
+
+const headers = { Authorization: `Bearer ${process.env.RAY_API_KEY}` };
+const ray = new HTTPFacilitatorClient({
+  url: "https://testnet-facilitator.useray.xyz",
+  createAuthHeaders: async () => ({ verify: headers, settle: headers, supported: headers }),
+});
+const x402org = new HTTPFacilitatorClient({ url: "https://x402.org/facilitator" });
+
+const options = await accepts({
+  walletId: process.env.WALLET_ID!,
+  price: "$0.01",
+  env: "testnet",
+  facilitator: [ray, x402org],
+});
+
+const server = new x402ResourceServer([ray, x402org])
+  .register("eip155:*", new ExactEvmScheme())
+  .register("stellar:*", new ExactStellarScheme());
+```
+
+`x402ResourceServer` uses the first facilitator in the list that supports a chain.
+
+## The first Stellar payment
+
+The first payment to a Stellar Receiving address costs about 3.6 XLM in fees. x402.org refuses it with `invalid_exact_stellar_payload_fee_exceeds_maximum`. Take that payment through Ray’s Facilitator, or send the address any USDC first.
+
+The app lists Stellar payments only when Ray’s Facilitator settled them.

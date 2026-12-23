@@ -6,15 +6,16 @@ Run `vp install` after each pull. Run `vp run db:migrate:local` once before you 
 
 ## Parts
 
-| Part                                                | What it is                                                                                | Run it                                           |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| [`apps/app`](../apps/app/README.md)                 | The website and the Relayer. Sign-in, Unified Wallets, API keys, balances and withdrawals | `vp run dev` in `apps/app`, port 5173            |
-| [`apps/facilitator`](../apps/facilitator/README.md) | Ray's x402 Facilitator, a Cloudflare Worker                                               | `vp run dev` in `apps/facilitator`, port 8787    |
-| [`examples/paid-api`](../examples/README.md)        | A Seller's paid API, with stock x402 packages and `@rayprotocol/x402`                     | `vp run start` in `examples/paid-api`, port 4021 |
-| [`examples/buyer`](../examples/README.md)           | A Buyer that pays the paid API, with stock x402 packages                                  | `vp run buy` in `examples/buyer`                 |
-| [`packages`](../packages/README.md)                 | The business logic (`core`), the tables (`db`), the adapters and the Seller's SDK         | `vp test` at the root                            |
-| [`contracts/evm`](../contracts/evm)                 | `RayFactory` and `RayAccount`, in Solidity with Foundry                                   | `forge test` in `contracts/evm`                  |
-| [`contracts/stellar`](../contracts/stellar)         | `RayRouter`, in Rust with Soroban                                                         | `cargo test` in `contracts/stellar`              |
+| Part                                                | What it is                                                                                                | Run it                                           |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| [`apps/app`](../apps/app/README.md)                 | The website and the Relayer. Sign-in, Unified Wallets, API keys, balances and withdrawals                 | `vp run dev` in `apps/app`, port 5173            |
+| [`apps/facilitator`](../apps/facilitator/README.md) | Ray's x402 Facilitator, a Cloudflare Worker                                                               | `vp run dev` in `apps/facilitator`, port 8787    |
+| [`apps/docs`](../apps/docs)                         | The docs site for `docs.useray.xyz`, a Mintlify project. `mint validate` and `mint broken-links` check it | `mint dev` in `apps/docs`, port 3000             |
+| [`examples/paid-api`](../examples/README.md)        | A Seller's paid API, with stock x402 packages and `@rayprotocol/x402`                                     | `vp run start` in `examples/paid-api`, port 4021 |
+| [`examples/buyer`](../examples/README.md)           | A Buyer that pays the paid API, with stock x402 packages                                                  | `vp run buy` in `examples/buyer`                 |
+| [`packages`](../packages/README.md)                 | The business logic (`core`), the tables (`db`), the adapters and the Seller's SDK                         | `vp test` at the root                            |
+| [`contracts/evm`](../contracts/evm)                 | `RayFactory` and `RayAccount`, in Solidity with Foundry                                                   | `forge test` in `contracts/evm`                  |
+| [`contracts/stellar`](../contracts/stellar)         | `RayRouter`, in Rust with Soroban                                                                         | `cargo test` in `contracts/stellar`              |
 
 ## Environment variables
 

@@ -1,0 +1,20 @@
+---
+title: "SDK"
+sidebarTitle: "Overview"
+description: "@rayprotocol/x402 for your x402 server."
+keywords: ["SDK", "@rayprotocol/x402", "npm"]
+---
+
+```sh
+npm i @rayprotocol/x402
+```
+
+Version 0.1.0, ESM with types, Node.js 20 or later. [Source](https://github.com/ray-protocol/ray/tree/main/packages/x402).
+
+| Export                                                                                                    |                                             |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| [`accepts()`](/sdk/accepts)                                                                               | Payment options for a Unified Wallet        |
+| [`walletId()`, `receivingAddress()`, `stellarReceivingAddress()`](/sdk/helpers)                           | Wallet IDs and Receiving addresses, offline |
+| [`RAY_CHAINS`, `RAY_FACTORY`](/sdk/helpers#chains)                                                        | Chain data                                  |
+| [`FacilitatorSupportedError`, `NoRayChainError`, `UnknownEnvError`, `WalletIdError`](/sdk/accepts#errors) | Errors                                      |
+| `AcceptsOptions`, `AcceptsError`, `RayPaymentOption`, `RayChain`, `RayEnv`, `WalletId`                    | Types                                       |

@@ -1,0 +1,15 @@
+---
+title: "API keys"
+description: "Your x402 server signs in to Ray’s Facilitator with one."
+keywords: ["API key", "Bearer", "RAY_API_KEY"]
+---
+
+An API key belongs to the Owner, so one key works for all of its Unified Wallets. You need one only for Ray’s Facilitator.
+
+- Create one in **API keys**. Ray shows it once.
+- Keep it in an environment variable, such as `RAY_API_KEY`, never in code.
+- Send it as a Bearer header, as in the [Quickstart](/quickstart#add-ray-to-your-x402-server).
+- It can’t move money, and it settles payments only to its Owner’s Receiving addresses.
+- It works on testnet only. An Owner can have 10.
+
+To revoke a key, select **Revoke key**. Servers that use it stop taking payments at once, so give them a new key first.

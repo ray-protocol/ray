@@ -1,0 +1,53 @@
+---
+title: "accepts()"
+description: "Payment options for a Unified Wallet, one per chain."
+keywords: ["accepts", "errors", "payTo"]
+---
+
+```ts
+function accepts(options: AcceptsOptions): Promise<RayPaymentOption[]>;
+```
+
+<ParamField body="walletId" type="string" required>
+  The Unified Wallet’s Wallet ID.
+</ParamField>
+
+<ParamField body="price" type="Money" required>
+  An x402 price, such as `"$0.01"`.
+</ParamField>
+
+<ParamField body="env" type="RayEnv" required>
+  `"testnet"`.
+</ParamField>
+
+<ParamField body="facilitator" type="FacilitatorClient | FacilitatorClient[]" required>
+  One or more stock facilitator clients. Always set their `url`.
+</ParamField>
+
+It returns `{ scheme: "exact", network, price, payTo }` for each Ray chain that a facilitator supports. `payTo` is the Receiving address on that chain.
+
+Call it once at startup. It asks each client for its chains once, and keeps the answer.
+
+## Errors
+
+It throws, so a bad setup stops the server before it takes requests. Check with `instanceof`.
+
+| Error                       | When                                                |
+| --------------------------- | --------------------------------------------------- |
+| `FacilitatorSupportedError` | A facilitator didn’t answer, for example with `401` |
+| `NoRayChainError`           | No facilitator supports a chain of `env`            |
+| `UnknownEnvError`           | `env` isn’t `"testnet"`                             |
+| `WalletIdError`             | The Wallet ID is empty or has a typo                |
+
+```ts
+import { accepts, FacilitatorSupportedError } from "@rayprotocol/x402";
+
+try {
+  await accepts({ walletId, price: "$0.01", env: "testnet", facilitator });
+} catch (error) {
+  if (error instanceof FacilitatorSupportedError) {
+    console.error("Check RAY_API_KEY and the Facilitator URL");
+  }
+  throw error;
+}
+```

@@ -1,0 +1,171 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "version": 2,
+  "name": "Ray",
+  "description": "Ray lets a Seller with a Stellar wallet take agentic payments in USDC on EVM chains and on Stellar, into one Unified Wallet, and withdraw to Stellar with one signature.",
+  "colors": {
+    "primary": "#171717",
+    "light": "#ededed",
+    "dark": "#171717"
+  },
+  "background": {
+    "color": {
+      "light": "#ffffff",
+      "dark": "#141414"
+    }
+  },
+  "appearance": {
+    "default": "system",
+    "strict": false
+  },
+  "logo": {
+    "light": "/logo/light.svg",
+    "dark": "/logo/dark.svg"
+  },
+  "favicon": "/favicon.svg",
+  "fonts": {
+    "heading": {
+      "family": "Geist",
+      "weight": 500
+    },
+    "body": {
+      "family": "Geist",
+      "weight": 400
+    }
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get started",
+            "pages": ["index", "quickstart", "quickstart-buyers", "how-it-works"]
+          },
+          {
+            "group": "Concepts",
+            "pages": [
+              "concepts/unified-wallets",
+              "concepts/api-keys",
+              "concepts/withdrawals",
+              "concepts/security"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/x402-server",
+              "guides/other-facilitators",
+              "guides/troubleshooting",
+              "guides/examples"
+            ]
+          },
+          {
+            "group": "Reference",
+            "pages": ["reference/testnet", "reference/glossary", "reference/faq", "reference/ai"]
+          }
+        ]
+      },
+      {
+        "tab": "SDK",
+        "groups": [
+          {
+            "group": "@rayprotocol/x402",
+            "pages": ["sdk/index", "sdk/accepts", "sdk/helpers"]
+          }
+        ]
+      },
+      {
+        "tab": "Facilitator API",
+        "groups": [
+          {
+            "group": "Facilitator API",
+            "openapi": "api-reference/openapi.yaml",
+            "pages": [
+              "api-reference/index",
+              "GET /supported",
+              "POST /verify",
+              "POST /settle",
+              "GET /health"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "redirects": [
+    {
+      "source": "/testnet",
+      "destination": "/reference/testnet"
+    },
+    {
+      "source": "/concepts/environments",
+      "destination": "/reference/testnet"
+    },
+    {
+      "source": "/concepts/owners",
+      "destination": "/concepts/unified-wallets"
+    },
+    {
+      "source": "/concepts/receiving-addresses",
+      "destination": "/concepts/unified-wallets"
+    },
+    {
+      "source": "/concepts/payments",
+      "destination": "/how-it-works"
+    },
+    {
+      "source": "/guides/withdraw",
+      "destination": "/concepts/withdrawals"
+    },
+    {
+      "source": "/guides/test-your-integration",
+      "destination": "/guides/x402-server"
+    },
+    {
+      "source": "/reference/contracts",
+      "destination": "/reference/testnet"
+    },
+    {
+      "source": "/sdk/errors",
+      "destination": "/sdk/accepts"
+    },
+    {
+      "source": "/sdk/wallets",
+      "destination": "/sdk/helpers"
+    },
+    {
+      "source": "/sdk/chains",
+      "destination": "/sdk/helpers"
+    }
+  ],
+  "contextual": {
+    "options": ["copy", "view", "chatgpt", "claude", "cursor", "mcp"]
+  },
+  "navbar": {
+    "links": [
+      {
+        "label": "Testnet app",
+        "href": "https://testnet-app.useray.xyz"
+      }
+    ],
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/ray-protocol/ray"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/ray-protocol/ray"
+    }
+  },
+  "styling": {
+    "codeblocks": {
+      "theme": {
+        "light": "github-light",
+        "dark": "github-dark"
+      }
+    }
+  }
+}

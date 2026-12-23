@@ -20,6 +20,10 @@ _Avoid_: Signer, admin, passkey
 
 ### Money
 
+**Agentic payment**:
+A payment that a **Buyer**, often an AI agent, makes per request to a **Seller**'s API, with no human step. Ray supports one protocol for it now, x402, and MPP comes later.
+_Avoid_: x402 payment (for the product), micropayment
+
 **Unified Wallet**:
 One receiving identity of a **Seller**, with its own **Receiving address**. Buyers on every supported chain pay into it, and only its **Owner** can move what it holds. It has no key of its own. Each Owner numbers its Unified Wallets 0, 1, 2, …, and that number fixes the **Wallet ID**. Code calls the number `index`.
 _Avoid_: Agent, account, vault

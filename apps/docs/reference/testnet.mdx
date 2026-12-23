@@ -1,0 +1,49 @@
+---
+title: "Testnet"
+description: "Hosts, chains, USDC, contracts and limits."
+keywords: ["testnet", "USDC", "contracts", "limits", "CAIP-2"]
+---
+
+Use `env: "testnet"` in `accepts()`. A testnet API key works nowhere else.
+
+## Hosts
+
+| Host                                     | Use                                |
+| ---------------------------------------- | ---------------------------------- |
+| `https://testnet-app.useray.xyz`         | The app                            |
+| `https://testnet-facilitator.useray.xyz` | The Facilitator, with your API key |
+
+## Chains and USDC
+
+| Chain            | Network           | USDC                                                       | Decimals |
+| ---------------- | ----------------- | ---------------------------------------------------------- | -------- |
+| Base Sepolia     | `eip155:84532`    | `0x036CbD53842c5426634e7929541eC2318f3dCF7e`               | 6        |
+| Arbitrum Sepolia | `eip155:421614`   | `0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d`               | 6        |
+| Arc testnet      | `eip155:5042002`  | `0x3600000000000000000000000000000000000000`               | 6        |
+| Stellar testnet  | `stellar:testnet` | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` | 7        |
+
+So `$0.01` is `10000` on EVM chains and `100000` on Stellar. For a Stellar trustline, use the classic asset `USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`. [Circle’s faucet](https://faucet.circle.com/) gives testnet USDC on all 4 chains.
+
+## Contracts
+
+Nobody can change or pause these contracts.
+
+| Contract                      | Address                                                                                                                                                                 |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RayController`, Stellar      | [`CDFFX6EMWSO2IS3HJIGRYRGW4GFJBLOUXQW76PRY44NXWL4DJ2TJTNM5`](https://stellar.expert/explorer/testnet/contract/CDFFX6EMWSO2IS3HJIGRYRGW4GFJBLOUXQW76PRY44NXWL4DJ2TJTNM5) |
+| `RayRouter`, Stellar          | [`CD4MVQGHHMAZZU5LVBJCVXGZDM34K4XDGSV6MSZ2YXQ3KDA5R5ZIPTTA`](https://stellar.expert/explorer/testnet/contract/CD4MVQGHHMAZZU5LVBJCVXGZDM34K4XDGSV6MSZ2YXQ3KDA5R5ZIPTTA) |
+| `RayFactory`, every EVM chain | [`0x79aD1053391E3aDff27206E4dF113AdBfbf166D3`](https://sepolia.basescan.org/address/0x79aD1053391E3aDff27206E4dF113AdBfbf166D3)                                         |
+| `RayAccount`, every EVM chain | [`0x987C3C47f5DDd3D9cf677f2A9210A5E7bC4b157a`](https://sepolia.basescan.org/address/0x987C3C47f5DDd3D9cf677f2A9210A5E7bC4b157a)                                         |
+
+Circle CCTP V2: `MessageTransmitterV2` is `0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275` and `TokenMessengerV2` is `0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA` on every EVM chain. On Stellar, the CctpForwarder is `CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ`. [`docs/contracts.md`](https://github.com/ray-protocol/ray/blob/main/docs/contracts.md) has the deploys.
+
+## Limits
+
+| Limit                          | Value          |
+| ------------------------------ | -------------- |
+| Unified Wallets per Owner      | 3              |
+| API keys per Owner             | 10             |
+| Minimum per Leg                | 1 USDC         |
+| Withdrawals per Unified Wallet | 10 in 24 hours |
+| Quote                          | 5 minutes      |
+| Session                        | 1 hour         |

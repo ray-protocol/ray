@@ -1,0 +1,22 @@
+---
+title: "How Ray works"
+description: "From an agentic payment to USDC on Stellar."
+keywords: ["architecture", "CCTP", "Facilitator", "Withdrawal"]
+---
+
+## A Buyer pays
+
+1. The Seller’s server answers `402` with one USDC option per chain. Each option pays the Unified Wallet’s Receiving address on that chain.
+2. The Buyer signs a payment on its own chain.
+3. Ray’s Facilitator checks that the address belongs to the API key’s Owner, sends the transfer and pays the gas.
+
+Ray’s Facilitator settles only x402 v2 `exact` payments in USDC on Ray chains. Ray takes no fee.
+
+## The Owner withdraws
+
+1. The Owner signs one Stellar transaction. It holds the recipient and each amount, so nobody can change them.
+2. `RayController` pays the Stellar Leg, and `RayRouter` sends one Circle CCTP message per EVM Leg.
+3. On each EVM chain, `RayFactory` tells the Receiving address to burn its USDC.
+4. Circle mints the USDC on Stellar, at the recipient. Ray pays the Stellar fee and the gas.
+
+On Dec 23, 2026, a Withdrawal from 4 chains arrived in 44 seconds.
