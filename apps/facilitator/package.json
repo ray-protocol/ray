@@ -5,7 +5,7 @@
   "description": "Ray's x402 Facilitator: settles USDC payments to an Owner's Receiving addresses and pays the gas and the Stellar fees",
   "type": "module",
   "scripts": {
-    "build": "cf build",
+    "build": "cf build --mode testnet",
     "types": "cf workers types",
     "test": "vp test"
   },
