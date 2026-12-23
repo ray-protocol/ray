@@ -67,7 +67,7 @@ function Balance({ wallet, shown }: { readonly wallet: UnifiedWallet; readonly s
             ? `Balance, excluding ${formatList(unread.map((balance) => rayChain(balance.chain).name))}`
             : "Balance"}
         </CardDescription>
-        <CardTitle className="flex min-h-9 min-w-0 items-center text-[28px]/9 font-medium tracking-tight tabular-nums [overflow-wrap:anywhere]">
+        <CardTitle className="flex min-h-9 min-w-0 items-baseline text-[28px]/9 font-medium tracking-tight tabular-nums [overflow-wrap:anywhere]">
           {shown === undefined ? (
             <Skeleton className="h-6 w-24" />
           ) : activity !== undefined && read.length > 0 ? (

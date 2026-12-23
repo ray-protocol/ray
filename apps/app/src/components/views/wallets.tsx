@@ -75,7 +75,7 @@ function WalletCard({
       </span>
       <div className="flex min-w-0 flex-col gap-1">
         <span className="text-[13px] font-medium">Balance</span>
-        <span className="flex min-h-9 items-center text-[28px]/9 font-medium tracking-tight tabular-nums">
+        <span className="flex min-h-9 items-baseline text-[28px]/9 font-medium tracking-tight tabular-nums">
           <TotalBalance balances={balances} />
         </span>
       </div>

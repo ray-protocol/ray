@@ -63,7 +63,7 @@ function WalletBalances({
         <CardDescription className="text-[15px]/5 font-medium text-foreground">
           Balance
         </CardDescription>
-        <CardTitle className="flex min-h-9 items-center text-[28px]/9 font-medium tracking-tight tabular-nums">
+        <CardTitle className="flex min-h-9 items-baseline text-[28px]/9 font-medium tracking-tight tabular-nums">
           <TotalBalance balances={chains} />
         </CardTitle>
       </CardHeader>
