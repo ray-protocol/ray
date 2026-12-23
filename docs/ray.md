@@ -90,7 +90,7 @@ address   = CREATE2(RayFactory, salt = bytes32(walletId), init code = ERC-1167 c
 | Relayer                | Ray infra       | Quotes, fee-bumps and sends the Owner's transaction, polls Circle Iris, delivers each message, calls `mint_and_forward`, pays gas. Can't move funds on its own                                                       |
 | Circle CCTP V2 + Iris  | Circle          | Carries messages from Stellar, burns USDC on EVM, attests, and mints on Stellar through `CctpForwarder`                                                                                                              |
 
-The website, the Facilitator and the Relayer are apps that compose `@rayprotocol/core`, and they never call each other ([ADR 0012](adr/0012-apps-compose-core-and-adapters.md)). The website and the Facilitator share one D1 database for Owners' API keys and Unified Wallets ([ADR 0014](adr/0014-owners-live-in-one-d1-database.md)). A Withdrawal's steps are core's withdrawal service, so the Relayer's command line runs them today and the website can run the same service.
+The website and the Facilitator are apps that compose `@rayprotocol/core`, and they never call each other ([ADR 0012](adr/0012-apps-compose-core-and-adapters.md)). The website and the Facilitator share one D1 database for Owners' API keys and Unified Wallets ([ADR 0014](adr/0014-owners-live-in-one-d1-database.md)). A Withdrawal's steps are core's withdrawal service. The Relayer runs them inside the website's Worker, and the Withdraw page reaches it only through server functions behind the session ([ADR 0019](adr/0019-the-relayer-is-part-of-the-app.md)).
 
 ## Architecture
 

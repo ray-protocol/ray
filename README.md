@@ -14,19 +14,11 @@ Ray is for a Seller that sells access to an API and keeps its money on Stellar. 
 
 Ray never holds the money. The contracts have no admin and no upgrade function, and an Owner can finish a Withdrawal without Ray. The design is in [`docs/ray.md`](docs/ray.md).
 
-## Run the demo
+## Run it on your computer
 
-You need [Vite+](https://viteplus.dev) (`vp`), Node.js 23.6 or later, [Foundry](https://getfoundry.sh) (`cast`), `jq` and `curl`.
+You need [Vite+](https://viteplus.dev) (`vp`) and Node.js 23.6 or later. [`docs/development.md`](docs/development.md) tells how to start the website and the Facilitator, and which testnet keys each one needs. Sign in on the website with a Stellar wallet, create a Unified Wallet and an API key, let the [examples](examples/README.md) pay it, then withdraw on the Withdraw page.
 
-```sh
-vp install
-scripts/demo/setup.sh   # creates the testnet keys and funds the accounts
-vp run demo             # pays on three chains, then withdraws to Stellar
-```
-
-The Buyer pays 1 USDC on Base Sepolia, Arbitrum Sepolia and Arc testnet. Then the Owner withdraws from all three chains to Stellar. The script prints a link for each transaction. [`docs/demo.md`](docs/demo.md) tells what each step does.
-
-[`docs/recorded-runs.md`](docs/recorded-runs.md) links each transaction of the run on Dec 19, 2026. That Withdrawal is Done, and each Leg arrived on Stellar.
+[`docs/recorded-runs.md`](docs/recorded-runs.md) links each transaction of the recorded runs.
 
 ## Contracts
 
@@ -41,19 +33,15 @@ The two EVM contracts have the same address on each chain. [`docs/contracts.md`]
 ## Not finished
 
 - Ray runs on testnet only. It has no mainnet addresses, and the contracts have had no audit.
-- The demo runs the Facilitator and the Relayer on your computer. No deployed Facilitator, Relayer or website is recorded.
-- The demo has no sign-in. It puts the Owner's API key straight into the local database, and it signs with the Owner's secret key from a file. A real Owner signs in and withdraws with its own wallet on the website.
-- The demo pays to a Receiving address that earlier Withdrawals deployed. The payment to an address with no code is an [earlier record](docs/recorded-runs.md#earlier-runs).
-- `vp run withdraw` doesn't try a Leg again after an RPC or gas error ([#24](https://github.com/ray-protocol/ray/issues/24)). The Relayer Worker does.
-- The website has no automated tests.
-- How the hackathon judges run the demo is not decided.
+- No deployed Facilitator or website is recorded. Each recorded run used Ray on a computer.
+- Most of the website's pages have no automated tests. The app's tests cover its withdrawal server functions, the Relayer's Durable Object and how the Withdraw page shows a Withdrawal.
+- How the hackathon judges try Ray is not decided.
 
-Nothing in the demo is mocked. It uses the real chains, Circle's Iris sandbox and the contracts above. Only the automated tests use fakes.
+Nothing in the recorded runs is mocked. They use the real chains, Circle's Iris sandbox and the contracts above. Only the automated tests use fakes.
 
 ## More
 
 - [`docs/development.md`](docs/development.md): how to run each part, and the environment variables
-- [`docs/demo.md`](docs/demo.md): the demo step by step
 - [`docs/recorded-runs.md`](docs/recorded-runs.md): the transactions of each recorded run
 - [`docs/contracts.md`](docs/contracts.md): the contracts and their deploys
 - [`docs/ray.md`](docs/ray.md): the design

@@ -3,20 +3,17 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "ready": "vp -C apps/facilitator run types && vp -C apps/relayer run types && vp -C apps/app run types && vp check && vp run lint:comments && vp run lint:boundaries && vp test && vp -C apps/facilitator test && vp -C apps/relayer test && vp -C apps/app test && vp -C apps/app run build && vp -C apps/relayer run build"
+    "ready": "vp -C apps/facilitator run types && vp -C apps/app run types && vp check && vp run lint:comments && vp run lint:boundaries && vp test && vp -C apps/facilitator test && vp -C apps/app test && vp -C apps/app run build"
   },
   "devDependencies": {
     "@cloudflare/oxlint-config": "^0.2.0",
     "@rayprotocol/core": "workspace:*",
     "@rayprotocol/db": "workspace:*",
-    "@rayprotocol/relayer-client": "workspace:*",
-    "@rayprotocol/stellar": "workspace:*",
     "@stellar/stellar-base": "catalog:",
     "@swc/core": "catalog:",
     "@types/node": "catalog:",
     "better-result": "catalog:",
     "dependency-cruiser": "catalog:",
-    "drizzle-orm": "catalog:",
     "miniflare": "catalog:",
     "typescript": "catalog:",
     "viem": "catalog:",

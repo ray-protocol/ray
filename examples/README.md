@@ -46,4 +46,4 @@ cd examples/buyer && vp run buy --chain stellar-testnet --out results/stellar-x4
 
 The first USDC sent to a Stellar Receiving address creates its USDC balance entry, which cost 3.6 XLM in fees on Dec 22, 2026 ([ADR 0018](../docs/adr/0018-stellar-payments-are-written-by-rays-facilitator.md)). Ray's Facilitator pays it. x402.org's facilitator refuses that payment with `invalid_exact_stellar_payload_fee_exceeds_maximum`. Send any USDC amount to the address once from a funded account first (see [`docs/recorded-runs.md`](../docs/recorded-runs.md)).
 
-To run these with a Withdrawal after them, in one command, see [`docs/demo.md`](../docs/demo.md).
+To withdraw what the Buyer paid, use the Withdraw page of the app.
