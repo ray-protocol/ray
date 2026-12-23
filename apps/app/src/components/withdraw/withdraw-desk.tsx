@@ -32,8 +32,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { useNowMs } from "@/lib/clock";
-import { relayer } from "@/lib/relayer";
 import { usePolled } from "@/lib/use-polled";
+import { callServer } from "@/lib/wire";
+import { getWithdrawal } from "@/server/withdrawals";
 import { useWithdrawFlow } from "@/lib/use-withdraw-flow";
 import type { WithdrawRequest } from "@/lib/use-withdraw-flow";
 import { formatUsdc, formatUsdcColumn, formatUsdcProse, subtractUsdc } from "@/lib/usdc";
@@ -415,7 +416,7 @@ function ReviewStep({
 
 function TrackingStep({ id, onAgain }: { readonly id: string; readonly onAgain: () => void }) {
   const polled = usePolled(
-    () => relayer.status(id),
+    () => callServer(() => getWithdrawal({ data: { id } })),
     (latest) => (latest?.status === "In progress" || latest === undefined ? 2000 : undefined),
     id,
   );

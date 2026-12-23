@@ -99,3 +99,16 @@ export class StoredWithdrawalError extends TaggedError("StoredWithdrawalError")<
     super({ ...args, message: `The saved Withdrawal ${args.id} can't be read.` });
   }
 }
+
+export class OtherOwnerError extends TaggedError("OtherOwnerError")<{
+  owner: string;
+  sessionOwner: string;
+  message: string;
+}> {
+  constructor(args: Readonly<{ owner: string; sessionOwner: string }>) {
+    super({
+      ...args,
+      message: `This transaction is for another Owner. Sign in as ${args.owner} to send it.`,
+    });
+  }
+}

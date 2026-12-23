@@ -28,6 +28,7 @@ jobs:
       - run: vp test
       - run: vp -C apps/facilitator test
       - run: vp -C apps/relayer test
+      - run: vp -C apps/app test
       - run: vp -C apps/app run build
       - run: vp -C apps/relayer run build
 

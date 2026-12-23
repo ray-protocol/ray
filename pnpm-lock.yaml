@@ -398,15 +398,15 @@ importers:
       '@phosphor-icons/react':
         specifier: 'catalog:'
         version: 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@rayprotocol/circle':
+        specifier: workspace:*
+        version: link:../../packages/circle
       '@rayprotocol/core':
         specifier: workspace:*
         version: link:../../packages/core
       '@rayprotocol/evm':
         specifier: workspace:*
         version: link:../../packages/evm
-      '@rayprotocol/relayer-client':
-        specifier: workspace:*
-        version: link:../../packages/relayer-client
       '@rayprotocol/stellar':
         specifier: workspace:*
         version: link:../../packages/stellar
@@ -456,12 +456,18 @@ importers:
       '@cloudflare/vite-plugin':
         specifier: 'catalog:'
         version: 2.2.0(@types/node@26.6.12)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(typescript@7.1.2))(bufferutil@4.2.0)(utf-8-validate@6.1.0)(workerd@1.20261216.1)
+      '@cloudflare/vitest-plugin':
+        specifier: 'catalog:'
+        version: 1.13.2(@types/node@26.6.12)(bufferutil@4.2.0)(utf-8-validate@6.1.0)(vitest@5.1.2)
       '@rayprotocol/db':
         specifier: workspace:*
         version: link:../../packages/db
       '@tailwindcss/vite':
         specifier: 'catalog:'
         version: 4.3.5(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(typescript@7.1.2))
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.4
@@ -489,6 +495,9 @@ importers:
       vite-plus:
         specifier: 'catalog:'
         version: 1.10.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/ui@5.1.2)(bufferutil@4.2.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(typescript@7.1.2)(utf-8-validate@6.1.0)
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(typescript@7.1.2))
 
   apps/facilitator:
     dependencies:
@@ -9783,7 +9792,7 @@ snapshots:
 
   '@types/connect@3.4.38':
     dependencies:
-      '@types/node': 12.20.55
+      '@types/node': 26.6.12
 
   '@types/d3-array@3.2.2': {}
 
@@ -9847,7 +9856,7 @@ snapshots:
 
   '@types/ws@7.4.7':
     dependencies:
-      '@types/node': 12.20.55
+      '@types/node': 26.6.12
 
   '@types/ws@8.5.10':
     dependencies:

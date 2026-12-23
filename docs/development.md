@@ -33,10 +33,11 @@ Git ignores each of these files. Put testnet keys in them only. These wizards wr
 | `apps/relayer/.env`          | `OWNER_SECRET`                                                            | The Owner's Stellar secret key. Only `vp run demo` and `vp run withdraw` use it |
 | `apps/relayer/.env`          | `BASE_SEPOLIA_RPC_URL`, `ARBITRUM_SEPOLIA_RPC_URL`, `ARC_TESTNET_RPC_URL` | Optional. Each chain's public RPC is the default                                |
 | `apps/app/.dev.vars`         | `SEP10_SIGNING_KEY`, `SESSION_SECRET`                                     | Sign the SEP-10 challenges and the Owners' sessions                             |
+| `apps/app/.dev.vars`         | `RELAYER_STELLAR_SECRET`, `RELAYER_EVM_PRIVATE_KEY`                       | The Relayer's keys in the app's Worker. The same keys as in `apps/relayer/.env` |
 | `examples/paid-api/.env`     | `RAY_API_KEY`, `WALLET_ID`                                                | The Seller's API key and Wallet ID, from the website                            |
 | `examples/paid-api/.env`     | `FACILITATOR_URL`, `PRICE`                                                | Optional. The defaults are `http://localhost:8787` and `$0.01`                  |
 | `examples/buyer/.env`        | `BUYER_PRIVATE_KEY`                                                       | The Buyer's EVM key. Its account holds the USDC that the Buyer pays             |
 | `examples/buyer/.env`        | `API_URL`                                                                 | Optional. The default is `http://localhost:4021/weather`                        |
 | `scripts/demo/.env`          | `RAY_API_KEY`                                                             | The Owner's API key in the local database. `vp run demo` writes it              |
 
-The Workers get their RPC URLs from `cloudflare.config.ts`. The website gets `VITE_FACILITATOR_URL` and `VITE_RELAYER_URL` when you build it.
+The Workers get their RPC URLs from `cloudflare.config.ts`. The website gets `VITE_FACILITATOR_URL` when you build it. The Withdraw page no longer calls the Relayer Worker: the Relayer runs in the app's Worker.

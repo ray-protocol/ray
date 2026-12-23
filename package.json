@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "ready": "vp -C apps/facilitator run types && vp -C apps/relayer run types && vp -C apps/app run types && vp check && vp run lint:comments && vp run lint:boundaries && vp test && vp -C apps/facilitator test && vp -C apps/relayer test && vp -C apps/app run build && vp -C apps/relayer run build"
+    "ready": "vp -C apps/facilitator run types && vp -C apps/relayer run types && vp -C apps/app run types && vp check && vp run lint:comments && vp run lint:boundaries && vp test && vp -C apps/facilitator test && vp -C apps/relayer test && vp -C apps/app test && vp -C apps/app run build && vp -C apps/relayer run build"
   },
   "devDependencies": {
     "@cloudflare/oxlint-config": "^0.2.0",

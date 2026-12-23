@@ -1,5 +1,6 @@
 import type { WithdrawalView } from "@rayprotocol/core/relayer";
-import { relayer } from "./relayer.ts";
+import { getWithdrawals } from "@/server/withdrawals";
+import { callServer } from "./wire.ts";
 import { usePolled } from "./use-polled.ts";
 import type { Polled } from "./use-polled.ts";
 
@@ -16,7 +17,7 @@ export const inProgress = (withdrawals: Withdrawals): number =>
 
 export function useWithdrawals(owner: string, index: number, refreshKey: number): Withdrawals {
   return usePolled(
-    () => relayer.history(owner, index),
+    () => callServer(() => getWithdrawals({ data: { index } })),
     delayFor,
     `${owner}-${index}-${refreshKey}`,
   );
