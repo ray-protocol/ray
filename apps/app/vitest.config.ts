@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { migrationsDir } from "@rayprotocol/db/migrations";
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
+import svgr from "vite-plugin-svgr";
 import { defineConfig } from "vite-plus";
 
 const UNREACHABLE = "http://127.0.0.1:9";
@@ -8,6 +9,7 @@ const UNREACHABLE_HTTPS = "https://127.0.0.1:9";
 
 export default defineConfig(async () => ({
   plugins: [
+    svgr({ include: "**/*.svg?react" }),
     cloudflareTest({
       config: fileURLToPath(import.meta.resolve("./cloudflare.config.ts")),
       main: fileURLToPath(import.meta.resolve("./test/worker.ts")),

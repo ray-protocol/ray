@@ -2,6 +2,15 @@ import { Result } from "better-result";
 import { STELLAR_TESTNET, evmTestnet } from "@rayprotocol/core/chains";
 import type { EvmChainName } from "@rayprotocol/core/chains";
 import { createIris } from "@rayprotocol/circle/iris";
+import { createActivityService } from "@rayprotocol/core/activity";
+import type {
+  StellarUsdcReader,
+  UsdcReader,
+  UsdcTransfer,
+  WalletActivity,
+} from "@rayprotocol/core/activity";
+import { createOwnerService } from "@rayprotocol/core/owners";
+import type { IssuedApiKey } from "@rayprotocol/core/owners";
 import { EvmRpcError } from "@rayprotocol/core/withdrawals";
 import { receivingAddress, walletId } from "@rayprotocol/core/wallets";
 import type {
@@ -18,6 +27,7 @@ import {
 } from "@rayprotocol/stellar/transactions";
 import { Account, Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
 import { env } from "cloudflare:workers";
+import { drizzle } from "drizzle-orm/d1";
 import { composeRelayer } from "../src/server/relayer.ts";
 import type { RelayerPorts } from "../src/server/relayer.ts";
 import {
@@ -26,17 +36,29 @@ import {
   withdrawalHistory,
   withdrawalStatus,
 } from "../src/server/withdrawing.ts";
-import { fromWire } from "../src/lib/wire.ts";
+import type { OwnerData } from "../src/lib/use-owner-data.ts";
+import { ServerError, fromWire, toWire } from "../src/lib/wire.ts";
 import type { Wire } from "../src/lib/wire.ts";
+import type { OwnerActivity, OwnerBalances } from "../src/server/activity.ts";
 import fixtures from "./fixtures/iris.json" with { type: "json" };
 
 const FEE_ACCOUNT = Keypair.fromRawEd25519Seed(Buffer.alloc(32, 8));
 const NETWORK = "Test SDF Network ; September 2015";
 export const START = Date.UTC(2026, 11, 20, 12, 0, 0);
 const DELIVERY = `0x${"de".repeat(32)}` as const;
+export const BUYER = "0x721b6Cc64636C97ca54abD0E887669Db1F9781D3" as const;
+
+export type ScriptedPayment = UsdcTransfer & {
+  readonly chain: EvmChainName;
+  readonly to: Parameters<UsdcReader["balanceOf"]>[0];
+};
+
+const rejectsClicks = () =>
+  Promise.resolve(Result.err(new ServerError({ message: "A page test does not click." })));
 
 export type Script = {
   balances: Record<EvmChainName, bigint>;
+  payments: Array<ScriptedPayment>;
   stellarBalance: bigint;
   failedDeliveries: Record<EvmChainName, number>;
   outcomes: Partial<Record<EvmChainName, LegOutcome>>;
@@ -65,6 +87,7 @@ export function testWorld() {
   let clock = START;
   const script: Script = {
     balances: { "base-sepolia": 49_000_000n, "arbitrum-sepolia": 0n, "arc-testnet": 0n },
+    payments: [],
     stellarBalance: 30_000_000n,
     failedDeliveries: { "base-sepolia": 0, "arbitrum-sepolia": 0, "arc-testnet": 0 },
     outcomes: {},
@@ -112,6 +135,9 @@ export function testWorld() {
       [0, 1, 2].map((index) => receivingAddress(walletId(anOwner, index), "stellar")),
     ),
   );
+
+  const stellarBalanceOf = (address: string): bigint =>
+    stellarReceiving.has(address) ? script.stellarBalance : 0n;
 
   const eventsOf = (innerXdr: string): ReadonlyArray<ContractEvent> => {
     const call = inspectWithdrawal(innerXdr).unwrap();
@@ -171,8 +197,121 @@ export function testWorld() {
     mintAndForward: () => Promise.resolve(Result.ok({ hash: "mint-hash", ledger: 8 })),
     findMint: () => Promise.resolve(Result.ok(undefined)),
     xlmBalance: () => Promise.resolve(Result.ok(100n)),
-    usdcBalance: (address) =>
-      Promise.resolve(Result.ok(stellarReceiving.has(address) ? script.stellarBalance : 0n)),
+    usdcBalance: (address) => Promise.resolve(Result.ok(stellarBalanceOf(address))),
+  };
+
+  const usdcReader = (name: EvmChainName): UsdcReader => ({
+    chain: evmTestnet(name),
+    maxBlockRange: 1000,
+    maxRangesPerRead: 10,
+    head: () => Promise.resolve(Result.ok(evmTestnet(name).paymentsFromBlock + 10)),
+    balanceOf: () => Promise.resolve(Result.ok(script.balances[name])),
+    transfersTo: (holder, range) =>
+      Promise.resolve(
+        Result.ok(
+          script.payments
+            .filter(
+              (payment) =>
+                payment.chain === name &&
+                payment.to === holder &&
+                payment.blockNumber >= range.fromBlock &&
+                payment.blockNumber <= range.toBlock,
+            )
+            .map(({ chain: _chain, to: _to, ...transfer }) => transfer),
+        ),
+      ),
+  });
+
+  const stellarUsdcReader: StellarUsdcReader = {
+    chain: STELLAR_TESTNET,
+    balance: (holder) => Promise.resolve(Result.ok(stellarBalanceOf(holder))),
+  };
+
+  const db = drizzle(env.DB);
+
+  const owners = createOwnerService({
+    db,
+    now: () => clock,
+    randomBytes: (length) => crypto.getRandomValues(new Uint8Array(length)),
+    newId: () => crypto.randomUUID(),
+  });
+
+  const activity = createActivityService({
+    db,
+    readers: {
+      "base-sepolia": usdcReader("base-sepolia"),
+      "arbitrum-sepolia": usdcReader("arbitrum-sepolia"),
+      "arc-testnet": usdcReader("arc-testnet"),
+    },
+    stellar: stellarUsdcReader,
+  });
+
+  const unifiedWallets = async () => (await owners.unifiedWallets(owner)).unwrap();
+
+  const receive = (to: ScriptedPayment["to"], chain: EvmChainName, amount: bigint): void => {
+    const blockNumber = evmTestnet(chain).paymentsFromBlock + script.payments.length + 1;
+    script.payments.push({
+      chain,
+      to,
+      amount,
+      blockNumber,
+      transactionHash: `0x${blockNumber.toString(16).padStart(64, "0")}`,
+      logIndex: 1,
+      sender: BUYER,
+      paidAt: clock,
+    });
+  };
+
+  const pages = {
+    receive,
+    ownerData: async (issuedKey?: IssuedApiKey): Promise<OwnerData> => ({
+      wallets: await unifiedWallets(),
+      apiKeys: (await owners.apiKeys(owner)).unwrap(),
+      issuedKey,
+      creatingWallet: false,
+      creatingKey: false,
+      revoking: undefined,
+      addWallet: rejectsClicks,
+      renameWallet: rejectsClicks,
+      addKey: () => undefined,
+      revoke: () => undefined,
+      forgetIssuedKey: () => undefined,
+    }),
+    balances: async (): Promise<Wire<OwnerBalances>> => {
+      const { items } = await unifiedWallets();
+      return toWire(
+        Result.ok({
+          wallets: await Promise.all(
+            items.map(async (wallet) => ({
+              index: wallet.index,
+              chains: await activity.balances(wallet),
+            })),
+          ),
+        }),
+      );
+    },
+    ownerActivity: async (): Promise<Wire<OwnerActivity>> => {
+      const { items } = await unifiedWallets();
+      return toWire(
+        Result.all(
+          await Promise.all(
+            items.map(async (wallet) =>
+              (await activity.activity(wallet)).map((read) => ({
+                index: wallet.index,
+                activity: read,
+              })),
+            ),
+          ),
+        ).map((wallets): OwnerActivity => ({ wallets })),
+      );
+    },
+    walletActivity: async (index: number): Promise<Wire<WalletActivity>> => {
+      const { items } = await unifiedWallets();
+      const wallet = items.find((item) => item.index === index);
+      return wallet === undefined
+        ? { ok: false, message: `You have no Unified Wallet with the number ${index}.` }
+        : toWire(await activity.activity(wallet));
+    },
   };
 
   const ports = (): RelayerPorts => ({
@@ -225,6 +364,8 @@ export function testWorld() {
     quoted,
     quotedByOther,
     script,
+    owners,
+    pages,
     scheduled: () => scheduled,
     submitted: () => submitted,
     advanceClock: (ms: number) => {
