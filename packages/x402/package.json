@@ -40,6 +40,6 @@
     "vite-plus": "catalog:"
   },
   "engines": {
-    "node": ">=23.6"
+    "node": ">=20"
   }
 }
