@@ -79,7 +79,7 @@ const RESEND_AFTER_MS = 2000;
 const WITHDRAW_ARGUMENTS = 5;
 
 const NONCE_ALREADY_USED = "Error(Contract, #6908)";
-const MESSAGE_RECEIVED_PAGES = 20;
+const MAX_MESSAGE_RECEIVED_PAGES = 20;
 
 function withdrawArgs({
   owner,
@@ -433,7 +433,7 @@ function mintAndForward(
       ).then((result) =>
         result.mapError((error) =>
           isNonceAlreadyUsed(error)
-            ? new NonceAlreadyUsedError({ nonce: burn.header.nonce })
+            ? new NonceAlreadyUsedError({ nonce: burn.header.nonce, cause: error })
             : error,
         ),
       ),
@@ -484,7 +484,7 @@ function findMint(
     );
     for (
       let pages = 1;
-      page.events.length === 0 && !scannedToEnd(page) && pages < MESSAGE_RECEIVED_PAGES;
+      page.events.length === 0 && !scannedToEnd(page) && pages < MAX_MESSAGE_RECEIVED_PAGES;
       pages++
     ) {
       const { cursor } = page;

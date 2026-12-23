@@ -131,8 +131,9 @@ export class WithdrawalSimulationError extends TaggedError("WithdrawalSimulation
 export class NonceAlreadyUsedError extends TaggedError("NonceAlreadyUsedError")<{
   nonce: string;
   message: string;
+  cause: unknown;
 }> {
-  constructor(args: Readonly<{ nonce: string }>) {
+  constructor(args: Readonly<{ nonce: string; cause: unknown }>) {
     super({
       ...args,
       message: `Stellar's MessageTransmitter already received the message with nonce ${args.nonce}, so its USDC was minted before`,

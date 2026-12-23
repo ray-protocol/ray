@@ -76,10 +76,13 @@ const STELLAR_LEG_SENT = [
   },
 ];
 
+type MintAnswer = "lands" | "nonceUsed" | "refused";
+
 type StellarScript = {
-  readonly mint?: "lands" | "nonceUsed" | "refused";
-  readonly readsAfterMint?: "work" | "fail";
+  readonly mints?: ReadonlyArray<MintAnswer>;
+  readonly failingReads?: "afterMint" | "afterQuote";
   readonly earlierMint?: Landed;
+  readonly searchedFrom?: (fromLedger: number) => void;
 };
 
 const usdcReadFails = () =>
@@ -96,6 +99,8 @@ const usdcReadFails = () =>
 function fakeStellar(script: StellarScript = {}): StellarClient {
   let recipientUsdc = 0n;
   let minted = false;
+  let mintCalls = 0;
+  let recipientReads = 0;
   let built: WithdrawCall | undefined;
   return {
     feeSource: "GFEE",
@@ -116,10 +121,14 @@ function fakeStellar(script: StellarScript = {}): StellarClient {
         }),
       ),
     mintAndForward: () => {
-      if (script.mint === "nonceUsed") {
-        return Promise.resolve(Result.err(new NonceAlreadyUsedError({ nonce: "0x01" })));
+      const answer = script.mints?.[mintCalls] ?? script.mints?.at(-1) ?? "lands";
+      mintCalls += 1;
+      if (answer === "nonceUsed") {
+        return Promise.resolve(
+          Result.err(new NonceAlreadyUsedError({ nonce: "0x01", cause: undefined })),
+        );
       }
-      if (script.mint === "refused") {
+      if (answer === "refused") {
         return Promise.resolve(
           Result.err(
             new StellarRpcError({
@@ -134,14 +143,21 @@ function fakeStellar(script: StellarScript = {}): StellarClient {
       minted = true;
       return Promise.resolve(Result.ok({ hash: "mint-hash", ledger: 8 }));
     },
-    findMint: () => Promise.resolve(Result.ok(script.earlierMint)),
+    findMint: (_burn, fromLedger) => {
+      script.searchedFrom?.(fromLedger);
+      return Promise.resolve(Result.ok(script.earlierMint));
+    },
     xlmBalance: () => Promise.resolve(Result.ok(100n)),
-    usdcBalance: (address) =>
-      address.startsWith("C")
-        ? Promise.resolve(Result.ok(30_000_000n))
-        : minted && script.readsAfterMint === "fail"
-          ? usdcReadFails()
-          : Promise.resolve(Result.ok(recipientUsdc)),
+    usdcBalance: (address) => {
+      if (address.startsWith("C")) {
+        return Promise.resolve(Result.ok(30_000_000n));
+      }
+      recipientReads += 1;
+      return (script.failingReads === "afterQuote" && recipientReads > 1) ||
+        (minted && script.failingReads === "afterMint")
+        ? usdcReadFails()
+        : Promise.resolve(Result.ok(recipientUsdc));
+    },
   };
 }
 
@@ -240,7 +256,7 @@ describe("a Withdrawal", () => {
   });
 
   it("ends a Leg minted with its hash when the USDC read after mint_and_forward fails", async () => {
-    const { relayed } = await runToEnd({ balance: 49_000_000n }, { readsAfterMint: "fail" });
+    const { relayed } = await runToEnd({ balance: 49_000_000n }, { failingReads: "afterMint" });
 
     expect(relayed.stuck).toEqual([]);
     const [leg] = relayed.progress.legs;
@@ -253,10 +269,47 @@ describe("a Withdrawal", () => {
     expect(withdrawalStatus(relayed.progress.legs)).toBe("Done");
   });
 
+  it("ends a Leg minted with its hash when both USDC reads around mint_and_forward fail", async () => {
+    const { relayed } = await runToEnd({ balance: 49_000_000n }, { failingReads: "afterQuote" });
+
+    const [leg] = relayed.progress.legs;
+    expect(leg?.stage === "minted" && leg.mint).toEqual({ hash: "mint-hash", ledger: 8 });
+    expect(withdrawalStatus(relayed.progress.legs)).toBe("Done");
+  });
+
+  it("ends a Leg left burnAttested minted on the next run, from the mint found after the Withdrawal's ledger", async () => {
+    const searched: Array<number> = [];
+    const { relayed: first } = await runToEnd(
+      { balance: 49_000_000n },
+      {
+        mints: ["refused", "nonceUsed"],
+        earlierMint: { hash: "earlier-mint", ledger: 9 },
+        searchedFrom: (fromLedger) => searched.push(fromLedger),
+      },
+    );
+    expect(first.progress.legs.map((leg) => leg.stage)).toEqual(["burnAttested"]);
+
+    const service = withdrawals(
+      { balance: 49_000_000n },
+      {
+        mints: ["nonceUsed"],
+        earlierMint: { hash: "earlier-mint", ledger: 9 },
+        searchedFrom: (fromLedger) => searched.push(fromLedger),
+      },
+    );
+    const second = (await service.carry(first.progress, () => undefined)).unwrap();
+
+    expect(second.stuck).toEqual([]);
+    const [leg] = second.progress.legs;
+    expect(leg?.stage === "minted" && leg.mint).toEqual({ hash: "earlier-mint", ledger: 9 });
+    expect(searched).toEqual([7]);
+    expect(withdrawalStatus(second.progress.legs)).toBe("Done");
+  });
+
   it("ends a Leg minted with the earlier mint when mint_and_forward finds its nonce used", async () => {
     const { relayed } = await runToEnd(
       { balance: 49_000_000n },
-      { mint: "nonceUsed", earlierMint: { hash: "earlier-mint", ledger: 9 } },
+      { mints: ["nonceUsed"], earlierMint: { hash: "earlier-mint", ledger: 9 } },
     );
 
     expect(relayed.stuck).toEqual([]);
@@ -266,7 +319,7 @@ describe("a Withdrawal", () => {
   });
 
   it("ends a Leg minted with no hash when its nonce is used and the earlier mint can't be found", async () => {
-    const { relayed } = await runToEnd({ balance: 49_000_000n }, { mint: "nonceUsed" });
+    const { relayed } = await runToEnd({ balance: 49_000_000n }, { mints: ["nonceUsed"] });
 
     expect(relayed.stuck).toEqual([]);
     const [leg] = relayed.progress.legs;
@@ -275,7 +328,7 @@ describe("a Withdrawal", () => {
   });
 
   it("keeps a Leg burnAttested when mint_and_forward fails for another reason", async () => {
-    const { relayed } = await runToEnd({ balance: 49_000_000n }, { mint: "refused" });
+    const { relayed } = await runToEnd({ balance: 49_000_000n }, { mints: ["refused"] });
 
     expect(relayed.stuck).toEqual([
       {
