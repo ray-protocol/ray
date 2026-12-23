@@ -1,15 +1,24 @@
+import { panic } from "better-result";
 import { bindings, defineConfig, exports } from "cf/config";
 import * as entrypoint from "./src/server.ts" with { type: "cf-worker" };
 
-const LOCAL = {
-  name: "ray-app",
-  database: "ray",
+type Environment = {
+  readonly name: string;
+  readonly database: string;
+  readonly domains: ReadonlyArray<string>;
+  readonly homeDomain: string;
+  readonly webAuthDomain: string;
+};
+
+const LOCAL: Environment = {
+  name: "ray-local-app",
+  database: "ray-local",
   domains: [],
   homeDomain: "localhost",
   webAuthDomain: "localhost:5173",
 };
 
-const TESTNET = {
+const TESTNET: Environment = {
   name: "ray-testnet-app",
   database: "ray-testnet",
   domains: ["testnet-app.useray.xyz"],
@@ -17,15 +26,31 @@ const TESTNET = {
   webAuthDomain: "testnet-app.useray.xyz",
 };
 
+const ENVIRONMENTS = {
+  development: LOCAL,
+  test: LOCAL,
+  testnet: TESTNET,
+} satisfies Readonly<Record<string, Environment>>;
+
+const isMode = (mode: string): mode is keyof typeof ENVIRONMENTS =>
+  Object.hasOwn(ENVIRONMENTS, mode);
+
+function environmentOf(mode: string | undefined): Environment {
+  const named = mode ?? "development";
+  return isMode(named)
+    ? ENVIRONMENTS[named]
+    : panic(`apps/app has no mode "${named}". Use development or testnet.`);
+}
+
 export default defineConfig(({ mode }) => {
-  const environment = mode === "testnet" ? TESTNET : LOCAL;
+  const environment = environmentOf(mode);
   return {
     worker: {
       name: environment.name,
       compatibilityDate: "2026-12-16",
       compatibilityFlags: ["nodejs_compat"],
       entrypoint,
-      domains: environment.domains,
+      domains: [...environment.domains],
       exports: {
         WithdrawalRelay: exports.durableObject({ storage: "sqlite" }),
       },
