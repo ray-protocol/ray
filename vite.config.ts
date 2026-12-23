@@ -192,9 +192,8 @@ export default defineConfig({
       "check:x402": { command: "vpx scripts/check-x402-pack.ts", cache: false },
       "publish:x402": {
         command: [
-          "vp -C packages/x402 pack",
           "vpx scripts/check-x402-pack.ts",
-          "vp -C packages/x402 pm publish --access public",
+          "vp -C packages/x402 pm publish -- --ignore-scripts",
         ],
         cache: false,
       },
