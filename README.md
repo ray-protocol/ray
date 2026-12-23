@@ -14,11 +14,23 @@ Ray is for a Seller that sells access to an API and keeps its money on Stellar. 
 
 Ray never holds the money. The contracts have no admin and no upgrade function, and an Owner can finish a Withdrawal without Ray. The design is in [`docs/ray.md`](docs/ray.md).
 
-## Run it on your computer
+## Try it on testnet
 
-You need [Vite+](https://viteplus.dev) (`vp`) and Node.js 23.6 or later. [`docs/development.md`](docs/development.md) tells how to start the website and the Facilitator, and which testnet keys each one needs. Sign in on the website with a Stellar wallet, create a Unified Wallet and an API key, let the [examples](examples/README.md) pay it, then withdraw on the Withdraw page.
+Ray runs on testnet at [testnet-app.useray.xyz](https://testnet-app.useray.xyz). Its Facilitator is `https://testnet-facilitator.useray.xyz`.
 
-[`docs/recorded-runs.md`](docs/recorded-runs.md) links each transaction of the recorded runs.
+1. Sign in at [testnet-app.useray.xyz](https://testnet-app.useray.xyz) with a Stellar wallet set to Testnet, such as Freighter. Add a USDC trustline to the account, because Withdrawals pay USDC to it.
+2. Create a Unified Wallet and an API key. Copy the key when the app shows it: Ray shows it only once.
+3. Install the SDK in your x402 server and give it the Facilitator's URL and your key:
+
+   ```sh
+   npm i @rayprotocol/x402
+   ```
+
+   Each Unified Wallet's page has the code to copy, with its Wallet ID and the Facilitator's URL. [`examples/paid-api`](examples/paid-api) is a working server, and [`examples/buyer`](examples/buyer) pays it with stock x402 clients on Base Sepolia, Arbitrum Sepolia, Arc testnet and Stellar testnet. [`examples/README.md`](examples/README.md) tells how to run them.
+
+4. On the Withdraw page, choose the Unified Wallet, review the amounts and sign once. Each chain must hold at least 1 USDC to be in the Withdrawal.
+
+[`docs/recorded-runs.md`](docs/recorded-runs.md) links each transaction of the recorded runs, including a run on the live site. To run Ray on your own computer, read [`docs/development.md`](docs/development.md).
 
 ## Contracts
 
@@ -33,9 +45,10 @@ The two EVM contracts have the same address on each chain. [`docs/contracts.md`]
 ## Not finished
 
 - Ray runs on testnet only. It has no mainnet addresses, and the contracts have had no audit.
-- No deployed Facilitator or website is recorded. Each recorded run used Ray on a computer.
+- The Withdraw page can show a Leg as not arrived when its USDC did arrive. The live run's Arbitrum Sepolia Leg was minted, but the Relayer did not save the mint ([#67](https://github.com/ray-protocol/ray/issues/67)).
+- The app serves no `stellar.toml`. Sign-in on the app's own page works, but a wallet that looks for the file does not find it.
+- The docs site at `docs.useray.xyz` is not written yet ([#59](https://github.com/ray-protocol/ray/issues/59)).
 - Most of the website's pages have no automated tests. The app's tests cover its withdrawal server functions, the Relayer's Durable Object and how the Withdraw page shows a Withdrawal.
-- How the hackathon judges try Ray is not decided.
 
 Nothing in the recorded runs is mocked. They use the real chains, Circle's Iris sandbox and the contracts above. Only the automated tests use fakes.
 
