@@ -10,6 +10,11 @@ import { defineConfig, loadEnv } from "vite-plus";
 
 const APP_DIR = fileURLToPath(new URL(".", import.meta.url));
 
+const notSet = (missing: ReadonlyArray<string>, mode: string): string =>
+  missing.length === 1
+    ? `${missing.join("")} is not set in mode "${mode}". Put it in apps/app/.env.${mode}.`
+    : `${missing.join(", ")} are not set in mode "${mode}". Put them in apps/app/.env.${mode}.`;
+
 function requireEnv(mode: string, names: ReadonlyArray<string>): Plugin {
   const env = loadEnv(mode, APP_DIR, "VITE_");
   const missing = names.filter((name) => !env[name]);
@@ -17,9 +22,7 @@ function requireEnv(mode: string, names: ReadonlyArray<string>): Plugin {
     name: "ray:require-env",
     buildStart() {
       if (missing.length > 0) {
-        this.error(
-          `${missing.join(", ")} is not set in mode "${mode}". Put it in apps/app/.env.${mode}.`,
-        );
+        this.error(notSet(missing, mode));
       }
     },
   };
