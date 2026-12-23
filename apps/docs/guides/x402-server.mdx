@@ -1,67 +1,55 @@
 ---
-title: "Add Ray to an existing x402 server"
-sidebarTitle: "Add Ray to an x402 server"
-description: "Change a stock x402 server to take payments into a Unified Wallet: replace the accepts list, register the Stellar scheme and price each route on its own."
-keywords: ["x402 server", "middleware", "Hono", "Express", "routes", "accepts", "register scheme"]
+title: "Add Ray to an x402 server"
+sidebarTitle: "Add Ray to a server"
+description: "3 changes to a stock x402 server."
+keywords: ["x402 server", "middleware", "accepts", "test"]
 ---
 
-If you already run an x402 server, Ray changes three things. Your middleware, routes and handlers stay the same.
-
-## 1. Install the SDK and the Stellar scheme
+Your middleware, routes and handlers stay the same.
 
 ```sh
 npm i @rayprotocol/x402 @x402/stellar
 ```
 
-`@x402/stellar` is needed because Ray’s Facilitator supports Stellar testnet.
+1. Point the facilitator client at Ray, with your API key.
 
-## 2. Use Ray’s Facilitator
+   ```diff
+   - const facilitator = new HTTPFacilitatorClient({ url: "https://x402.org/facilitator" });
+   + const headers = { Authorization: `Bearer ${process.env.RAY_API_KEY}` };
+   + const facilitator = new HTTPFacilitatorClient({
+   +   url: "https://testnet-facilitator.useray.xyz",
+   +   createAuthHeaders: async () => ({ verify: headers, settle: headers, supported: headers }),
+   + });
+   ```
 
-Point the stock `HTTPFacilitatorClient` at Ray’s Facilitator, with your API key as a Bearer header.
+2. Replace each route’s `accepts` list.
 
-```diff
-- const facilitator = new HTTPFacilitatorClient({ url: "https://x402.org/facilitator" });
-+ const headers = { Authorization: `Bearer ${process.env.RAY_API_KEY}` };
-+ const facilitator = new HTTPFacilitatorClient({
-+   url: "https://testnet-facilitator.useray.xyz",
-+   createAuthHeaders: async () => ({ verify: headers, settle: headers, supported: headers }),
-+ });
-```
+   ```diff
+     "GET /weather": {
+   -   accepts: [
+   -     { scheme: "exact", price: "$0.01", network: "eip155:84532", payTo: "0xYourAddress" },
+   -   ],
+   +   accepts: await accepts({
+   +     walletId: process.env.WALLET_ID!,
+   +     price: "$0.01",
+   +     env: "testnet",
+   +     facilitator,
+   +   }),
+       description: "Today's weather",
+       mimeType: "application/json",
+     },
+   ```
 
-## 3. Replace the list of payment options
+3. Register a scheme for each kind of chain.
 
-Replace the hand-written `accepts` list with `await accepts()`. `accepts()` writes one option per chain, each with the right `payTo`.
+   ```diff
+     const server = new x402ResourceServer(facilitator)
+   -   .register("eip155:84532", new ExactEvmScheme());
+   +   .register("eip155:*", new ExactEvmScheme())
+   +   .register("stellar:*", new ExactStellarScheme());
+   ```
 
-```diff
-  "GET /weather": {
--   accepts: [
--     { scheme: "exact", price: "$0.01", network: "eip155:84532", payTo: "0xYourAddress" },
--   ],
-+   accepts: await accepts({
-+     walletId: process.env.WALLET_ID!,
-+     price: "$0.01",
-+     env: "testnet",
-+     facilitator,
-+   }),
-    description: "Today's weather",
-    mimeType: "application/json",
-  },
-```
-
-## 4. Register a scheme for each kind of chain
-
-Register the EVM and Stellar schemes with wildcards. If an option has a network with no scheme, the middleware throws `RouteConfigurationError` and the server stops.
-
-```diff
-  const server = new x402ResourceServer(facilitator)
--   .register("eip155:84532", new ExactEvmScheme());
-+   .register("eip155:*", new ExactEvmScheme())
-+   .register("stellar:*", new ExactStellarScheme());
-```
-
-## Example: two routes, two prices
-
-Each route can have its own price and its own Unified Wallet. This server sells `/weather` for $0.01 into one Unified Wallet, and `/forecast` for $0.05 into another.
+## 2 routes, 2 Unified Wallets
 
 ```ts server.ts
 import { serve } from "@hono/node-server";
@@ -106,8 +94,34 @@ const app = new Hono()
 serve({ fetch: app.fetch, port: 4021 });
 ```
 
-One API key serves both routes, because both Unified Wallets have the same Owner.
+## Check the 402 answer
 
-## Other frameworks
+This script checks that each option pays your Unified Wallet.
 
-`accepts()` returns a plain array of x402 payment options. Any x402 v2 middleware that takes an `accepts` list can use it, such as `@x402/express` or `@x402/next`.
+```ts check.ts
+import { receivingAddress, stellarReceivingAddress } from "@rayprotocol/x402";
+import { decodePaymentRequiredHeader } from "@x402/core/http";
+
+const url = process.argv[2] ?? "http://localhost:4021/weather";
+const walletId = process.env.WALLET_ID!;
+const expected = { evm: receivingAddress(walletId), stellar: stellarReceivingAddress(walletId) };
+
+const response = await fetch(url);
+const header = response.headers.get("PAYMENT-REQUIRED");
+if (response.status !== 402 || header === null) {
+  throw new Error(`${url} answered ${response.status} with no PAYMENT-REQUIRED header`);
+}
+
+for (const option of decodePaymentRequiredHeader(header).accepts) {
+  const want = option.network.startsWith("stellar:") ? expected.stellar : expected.evm;
+  const ok = option.payTo.toLowerCase() === want.toLowerCase();
+  console.log(ok ? "ok  " : "FAIL", option.network, option.amount, option.asset, option.payTo);
+}
+```
+
+```text
+ok   eip155:84532 10000 0x036CbD53842c5426634e7929541eC2318f3dCF7e 0x4CE7c2CE88cA777b611B949Bfc27825dd6Cf73bD
+ok   eip155:421614 10000 0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d 0x4CE7c2CE88cA777b611B949Bfc27825dd6Cf73bD
+ok   eip155:5042002 10000 0x3600000000000000000000000000000000000000 0x4CE7c2CE88cA777b611B949Bfc27825dd6Cf73bD
+ok   stellar:testnet 100000 CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA CAUV7WNGDHXJCFUSLPJPPN4PSWWIPI2NDZDLKKLUM4UMAEEXNHM7C4MZ
+```

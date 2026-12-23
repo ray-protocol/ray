@@ -1,88 +1,31 @@
 ---
-title: "Facilitator API: verify and settle payments with Ray"
+title: "Facilitator API"
 sidebarTitle: "Overview"
-description: "Ray’s Facilitator is a stock x402 v2 facilitator for USDC on Ray chains. Learn its base URL, Bearer API key, routes, answers and every refusal reason."
-keywords:
-  ["Facilitator API", "x402", "verify", "settle", "supported", "Bearer", "API key", "errors"]
+description: "A stock x402 v2 facilitator for USDC on Ray chains."
+keywords: ["Facilitator API", "verify", "settle", "Bearer"]
 ---
 
-Ray’s Facilitator is a stock x402 v2 facilitator for USDC on the Ray chains. With the stock `HTTPFacilitatorClient`, you never call these routes yourself.
-
-## Base URL
-
-```text
-https://testnet-facilitator.useray.xyz
-```
-
-## Authentication
-
-Send your API key as a Bearer token on every route except `/health`:
+With the stock `HTTPFacilitatorClient`, you never call these routes yourself.
 
 ```sh
 curl https://testnet-facilitator.useray.xyz/supported \
   -H "Authorization: Bearer $RAY_API_KEY"
 ```
 
-A missing, wrong or revoked key gets `401`:
-
-```json
-{ "error": "Unauthorized" }
-```
-
-## Routes
-
-| Route                                                                 | What it does                                             |
-| --------------------------------------------------------------------- | -------------------------------------------------------- |
-| [`GET /supported`](/api-reference/payments/list-the-supported-chains) | Lists the chains and the accounts that send transactions |
-| [`POST /verify`](/api-reference/payments/verify-a-payment)            | Checks a signed payment. Nothing moves.                  |
-| [`POST /settle`](/api-reference/payments/settle-a-payment)            | Checks the payment again and sends it                    |
-| [`GET /health`](/api-reference/status/check-the-facilitator)          | Answers `{"status":"ok"}`. Needs no key.                 |
-
-`/verify` and `/settle` take the same body, the stock x402 v2 request:
-
-```json
-{
-  "x402Version": 2,
-  "paymentPayload": { "x402Version": 2, "accepted": { … }, "payload": { … } },
-  "paymentRequirements": { "scheme": "exact", "network": "eip155:84532", … }
-}
-```
-
-The body can be up to 64 KiB.
-
-## Answers
-
-| Status | When                                       | Body                                                                               |
-| ------ | ------------------------------------------ | ---------------------------------------------------------------------------------- |
-| `200`  | The payment is valid or settled            | `{"isValid": true, …}` or `{"success": true, …}`                                   |
-| `200`  | Ray or the scheme refused the payment      | `{"isValid": false, "invalidReason": …}` or `{"success": false, "errorReason": …}` |
-| `400`  | The body is not an x402 v2 payment request | Same as a refusal, with reason `invalid_payload`                                   |
-| `401`  | The API key is missing, wrong or revoked   | `{"error": "Unauthorized"}`                                                        |
-| `413`  | The body is larger than 64 KiB             | `{"error": "A payment body is at most 64 KiB"}`                                    |
-| `500`  | The Facilitator failed                     | `{"error": "…Try again."}`                                                         |
+Every route except `/health` needs your API key. A bad key gets `401`. A body can be up to 64 KiB.
 
 ## Refusal reasons
 
-Ray checks each payment before the stock x402 scheme does. Ray’s reasons:
+A refused payment answers `200` with `isValid: false` or `success: false`, and a reason. A body that isn’t x402 v2 gets `400`.
 
-| Reason                                          | Cause                                                                             |
-| ----------------------------------------------- | --------------------------------------------------------------------------------- |
-| `invalid_payload`                               | The body is not `{ x402Version, paymentPayload, paymentRequirements }` in x402 v2 |
-| `invalid_x402_version`                          | The request or the payload is not x402 version 2                                  |
-| `unsupported_scheme`                            | The scheme is not `exact`                                                         |
-| `invalid_network`                               | The network is not a Ray chain of this Environment                                |
-| `invalid_payment_requirements`                  | The asset is not USDC on that chain                                               |
-| `invalid_exact_evm_payload_recipient_mismatch`  | On an EVM chain, `payTo` is not a Receiving address of the API key’s Owner        |
-| `invalid_exact_stellar_payload_wrong_recipient` | On Stellar, `payTo` is not a Receiving address of the API key’s Owner             |
+| Reason                                          | Cause                                           |
+| ----------------------------------------------- | ----------------------------------------------- |
+| `invalid_payload`                               | The body isn’t an x402 v2 payment request       |
+| `invalid_x402_version`                          | It isn’t x402 version 2                         |
+| `unsupported_scheme`                            | The scheme isn’t `exact`                        |
+| `invalid_network`                               | The network isn’t a Ray chain                   |
+| `invalid_payment_requirements`                  | The asset isn’t USDC                            |
+| `invalid_exact_evm_payload_recipient_mismatch`  | On EVM, `payTo` isn’t the API key’s Owner’s     |
+| `invalid_exact_stellar_payload_wrong_recipient` | On Stellar, `payTo` isn’t the API key’s Owner’s |
 
-After Ray’s checks, the stock `@x402/evm` and `@x402/stellar` schemes check the signature, the amount, the balance and the time. Their reasons start with `invalid_exact_evm_` or `invalid_exact_stellar_`.
-
-Each refusal has a message that says what is wrong:
-
-```json
-{
-  "isValid": false,
-  "invalidReason": "invalid_exact_evm_payload_recipient_mismatch",
-  "invalidMessage": "payTo 0x0000000000000000000000000000000000000001 isn't a Receiving address of this API key's Owner on Base Sepolia"
-}
-```
+The stock schemes add their own reasons, which start with `invalid_exact_evm_` or `invalid_exact_stellar_`.

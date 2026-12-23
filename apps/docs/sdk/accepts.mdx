@@ -1,106 +1,53 @@
 ---
-title: "accepts(): build x402 payment options for a Unified Wallet"
-sidebarTitle: "accepts()"
-description: "accepts() returns one x402 exact payment option per Ray chain that your facilitators support, with the Unified Wallet’s Receiving address as payTo."
-keywords: ["accepts", "payment options", "payTo", "facilitator", "price", "env", "walletId"]
+title: "accepts()"
+description: "Payment options for a Unified Wallet, one per chain."
+keywords: ["accepts", "errors", "payTo"]
 ---
-
-`accepts()` builds the `accepts` list of an x402 route for one Unified Wallet. It asks each Facilitator which chains it supports. It returns one `exact` USDC option per Ray chain that at least one Facilitator supports.
 
 ```ts
 function accepts(options: AcceptsOptions): Promise<RayPaymentOption[]>;
 ```
 
-## Example
-
-```ts
-import { accepts } from "@rayprotocol/x402";
-import { HTTPFacilitatorClient } from "@x402/core/server";
-
-const headers = { Authorization: `Bearer ${process.env.RAY_API_KEY}` };
-const facilitator = new HTTPFacilitatorClient({
-  url: "https://testnet-facilitator.useray.xyz",
-  createAuthHeaders: async () => ({ verify: headers, settle: headers, supported: headers }),
-});
-
-const options = await accepts({
-  walletId: "ray_4xh5sosff2irjcy6nmstriqvmz2u7adc",
-  price: "$0.01",
-  env: "testnet",
-  facilitator,
-});
-```
-
-```text
-[
-  { scheme: 'exact', network: 'eip155:84532', price: '$0.01', payTo: '0x4CE7c2CE88cA777b611B949Bfc27825dd6Cf73bD' },
-  { scheme: 'exact', network: 'eip155:421614', price: '$0.01', payTo: '0x4CE7c2CE88cA777b611B949Bfc27825dd6Cf73bD' },
-  { scheme: 'exact', network: 'eip155:5042002', price: '$0.01', payTo: '0x4CE7c2CE88cA777b611B949Bfc27825dd6Cf73bD' },
-  { scheme: 'exact', network: 'stellar:testnet', price: '$0.01', payTo: 'CAUV7WNGDHXJCFUSLPJPPN4PSWWIPI2NDZDLKKLUM4UMAEEXNHM7C4MZ' }
-]
-```
-
-## Options
-
 <ParamField body="walletId" type="string" required>
-  The Wallet ID of the Unified Wallet to pay, such as `ray_4xh5sosff2irjcy6nmstriqvmz2u7adc`. Copy
-  it from the app. A Wallet ID with a typo throws `WalletIdError`.
+  The Unified Wallet’s Wallet ID.
 </ParamField>
 
 <ParamField body="price" type="Money" required>
-  The price of one request, as a stock x402 `Money` value: a string such as `"$0.01"` or a number
-  such as `0.01`. x402 turns it into USDC subunits for each chain.
+  An x402 price, such as `"$0.01"`.
 </ParamField>
 
 <ParamField body="env" type="RayEnv" required>
-  The Environment. Use `"testnet"`. Another value throws `UnknownEnvError`.
+  `"testnet"`.
 </ParamField>
 
 <ParamField body="facilitator" type="FacilitatorClient | FacilitatorClient[]" required>
-  One stock x402 facilitator client, or a list. Usually an `HTTPFacilitatorClient` with Ray’s
-  Facilitator URL and your API key. With a list, `accepts()` offers each chain that at least one
-  client supports.
+  One or more stock facilitator clients. Always set their `url`.
 </ParamField>
 
-## Returns
+It returns `{ scheme: "exact", network, price, payTo }` for each Ray chain that a facilitator supports. `payTo` is the Receiving address on that chain.
 
-`Promise<RayPaymentOption[]>`. Each option has:
-
-<ResponseField name="scheme" type='"exact"'>
-  Always `exact`.
-</ResponseField>
-
-<ResponseField name="network" type="string">
-  The chain as a CAIP-2 ID, such as `eip155:84532` or `stellar:testnet`.
-</ResponseField>
-
-<ResponseField name="price" type="Money">
-  The `price` that you passed.
-</ResponseField>
-
-<ResponseField name="payTo" type="string">
-  The Unified Wallet’s Receiving address on that chain. It is the same `0x…` address on each EVM
-  chain, and a `C…` address on Stellar.
-</ResponseField>
-
-The options are in the order of `RAY_CHAINS[env]`: Base Sepolia, Arbitrum Sepolia, Arc testnet, Stellar testnet. A chain that no Facilitator supports is left out.
+Call it once at startup. It asks each client for its chains once, and keeps the answer.
 
 ## Errors
 
-`accepts()` throws. It does not return an error value.
+It throws, so a bad setup stops the server before it takes requests. Check with `instanceof`.
 
-| Error                       | When                                                             |
-| --------------------------- | ---------------------------------------------------------------- |
-| `UnknownEnvError`           | `env` is not a Ray Environment                                   |
-| `WalletIdError`             | `walletId` is not a valid Wallet ID                              |
-| `FacilitatorSupportedError` | A Facilitator did not answer `supported`, for example with `401` |
-| `NoRayChainError`           | No Facilitator supports the `exact` scheme on a chain of `env`   |
+| Error                       | When                                                |
+| --------------------------- | --------------------------------------------------- |
+| `FacilitatorSupportedError` | A facilitator didn’t answer, for example with `401` |
+| `NoRayChainError`           | No facilitator supports a chain of `env`            |
+| `UnknownEnvError`           | `env` isn’t `"testnet"`                             |
+| `WalletIdError`             | The Wallet ID is empty or has a typo                |
 
-[Errors](/sdk/errors) has each message and how to handle it.
+```ts
+import { accepts, FacilitatorSupportedError } from "@rayprotocol/x402";
 
-## Behavior
-
-- **One request per Facilitator client.** `accepts()` keeps each client’s `supported` answer for the life of the client object. Many routes with the same client make one request. A failed answer is not kept, so the next call asks again.
-- **No network call for addresses.** The Receiving addresses come from the Wallet ID alone.
-- **x402 version 2.** `accepts()` counts only `supported` kinds with `x402Version: 2` and `scheme: "exact"`.
-- **Always set `url`.** `accepts()` cannot tell which host a client calls. A client with no `url` calls `https://x402.org/facilitator`, which supports some Ray chains. `accepts()` then succeeds, but sends your API key there.
+try {
+  await accepts({ walletId, price: "$0.01", env: "testnet", facilitator });
+} catch (error) {
+  if (error instanceof FacilitatorSupportedError) {
+    console.error("Check RAY_API_KEY and the Facilitator URL");
+  }
+  throw error;
+}
+```

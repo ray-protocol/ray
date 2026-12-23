@@ -24,7 +24,7 @@ Most x402 Buyers pay on Base and other EVM chains. Without Ray, a Seller on Stel
 
 - The site is written in the words of the repo's `GLOSSARY.md` (Seller, Buyer, Owner, Unified Wallet, Wallet name, Wallet ID, Receiving address, API key, Facilitator, Environment, Withdrawal, Leg).
 - It does not name the Relayer, which is not a public API (ADR 0019). Pages say that Ray carries a Withdrawal and pays its fees.
-- Readers are people and AI agents. Prose follows the repo's "Writing for humans" rule: short sentences, one instruction per sentence, active voice. Every page is also served as Markdown, and the root has a custom `llms.txt` and `skill.md`.
+- Readers are people and AI agents. Copy follows the app's voice (ux-writing): short, front-loaded, Sentence case, contractions, numerals, and the app's own labels in bold. Pages stay short: no text that repeats another page or describes the screen. Every page is also served as Markdown, and the root has a custom `llms.txt` and `skill.md`.
 - Code snippets follow docs.x402.org: full, runnable files, with Hono and Express tabs where both apply. Every snippet and every output on the site was run against the live testnet hosts and `@rayprotocol/x402` 0.1.0.
-- Structure: Get started, Concepts, Guides, Reference (Documentation tab); the SDK tab; the Facilitator API tab, generated from `api-reference/openapi.yaml`.
+- Structure: 16 pages in the Documentation tab (Get started, Concepts, Guides, Reference), 3 in SDK, and the Facilitator API tab generated from `api-reference/openapi.yaml`. Cards have no icons, because the app uses Phosphor and Mintlify can't load it.
 - Assumption: the site is hosted by Mintlify at `docs.useray.xyz`, and this folder is the docs root that the Mintlify project points at.

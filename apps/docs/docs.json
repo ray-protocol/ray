@@ -34,9 +34,6 @@
       "weight": 400
     }
   },
-  "icons": {
-    "library": "lucide"
-  },
   "navigation": {
     "tabs": [
       {
@@ -49,11 +46,8 @@
           {
             "group": "Concepts",
             "pages": [
-              "concepts/owners",
               "concepts/unified-wallets",
-              "concepts/receiving-addresses",
               "concepts/api-keys",
-              "concepts/payments",
               "concepts/withdrawals",
               "concepts/security"
             ]
@@ -63,21 +57,13 @@
             "pages": [
               "guides/x402-server",
               "guides/other-facilitators",
-              "guides/withdraw",
-              "guides/test-your-integration",
               "guides/troubleshooting",
               "guides/examples"
             ]
           },
           {
             "group": "Reference",
-            "pages": [
-              "reference/testnet",
-              "reference/contracts",
-              "reference/glossary",
-              "reference/faq",
-              "reference/ai"
-            ]
+            "pages": ["reference/testnet", "reference/glossary", "reference/faq", "reference/ai"]
           }
         ]
       },
@@ -86,7 +72,7 @@
         "groups": [
           {
             "group": "@rayprotocol/x402",
-            "pages": ["sdk/index", "sdk/accepts", "sdk/errors", "sdk/wallets", "sdk/chains"]
+            "pages": ["sdk/index", "sdk/accepts", "sdk/helpers"]
           }
         ]
       },
@@ -116,6 +102,42 @@
     {
       "source": "/concepts/environments",
       "destination": "/reference/testnet"
+    },
+    {
+      "source": "/concepts/owners",
+      "destination": "/concepts/unified-wallets"
+    },
+    {
+      "source": "/concepts/receiving-addresses",
+      "destination": "/concepts/unified-wallets"
+    },
+    {
+      "source": "/concepts/payments",
+      "destination": "/how-it-works"
+    },
+    {
+      "source": "/guides/withdraw",
+      "destination": "/concepts/withdrawals"
+    },
+    {
+      "source": "/guides/test-your-integration",
+      "destination": "/guides/x402-server"
+    },
+    {
+      "source": "/reference/contracts",
+      "destination": "/reference/testnet"
+    },
+    {
+      "source": "/sdk/errors",
+      "destination": "/sdk/accepts"
+    },
+    {
+      "source": "/sdk/wallets",
+      "destination": "/sdk/helpers"
+    },
+    {
+      "source": "/sdk/chains",
+      "destination": "/sdk/helpers"
     }
   ],
   "contextual": {

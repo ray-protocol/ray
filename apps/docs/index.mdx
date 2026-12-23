@@ -1,33 +1,27 @@
 ---
-title: "Ray: agentic payments on every chain, kept on Stellar"
+title: "Ray"
 sidebarTitle: "Introduction"
-description: "Ray lets a Seller with only a Stellar wallet take agentic payments in USDC on Base, Arbitrum, Arc and Stellar, and withdraw all of it to Stellar with one signature."
-keywords: ["Ray", "x402", "Stellar", "USDC", "Unified Wallet", "CCTP", "Facilitator"]
+description: "Agentic payments on every chain, kept on Stellar."
+keywords: ["Ray", "agentic payments", "x402", "Stellar", "USDC"]
 ---
 
-Ray is an agentic payment layer for Sellers that keep their money on Stellar. Buyers, often AI agents, pay per request. Ray supports the [x402](https://x402.org) protocol now, and MPP comes later. A Seller adds one function, `accepts()`, to a stock x402 server. Buyers then pay on Base, Arbitrum, Arc or Stellar, and the USDC from every chain lands in one Unified Wallet.
+Ray lets a Seller with a Stellar wallet take agentic payments in USDC on Base, Arbitrum, Arc and Stellar. The USDC from every chain lands in one Unified Wallet, and one signature moves it to Stellar. Ray supports x402 now, and MPP comes later.
 
-Ray never holds the money. Its contracts have no admin and no upgrade function.
+Ray never holds your money, and nobody can change its contracts.
 
 <Info>Ray runs on testnet only. Use test USDC.</Info>
 
-## Who Ray is for
-
-Most Buyers pay on Base and other EVM chains. Without Ray, a Seller on Stellar needs a wallet and a facilitator on each chain, and a bridge to move the money home. With Ray, the Seller needs one Stellar wallet and one npm package.
-
-## Start here
-
 <Columns cols={2}>
-  <Card title="Quickstart for Sellers" icon="rocket" href="/quickstart">
-    Take your first payment in 6 steps.
+  <Card title="Quickstart" href="/quickstart">
+    Take your first payment.
   </Card>
-  <Card title="Quickstart for Buyers" icon="wallet" href="/quickstart-buyers">
-    Pay a Ray Seller with a stock x402 client.
+  <Card title="Pay a Ray Seller" href="/quickstart-buyers">
+    Pay with a stock x402 client.
   </Card>
-  <Card title="How Ray works" icon="route" href="/how-it-works">
+  <Card title="How Ray works" href="/how-it-works">
     From a payment to USDC on Stellar.
   </Card>
-  <Card title="accepts()" icon="code" href="/sdk/accepts">
-    The one function that the SDK adds to your server.
+  <Card title="accepts()" href="/sdk/accepts">
+    The one function your server adds.
   </Card>
 </Columns>

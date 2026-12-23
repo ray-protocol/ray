@@ -1,29 +1,17 @@
 ---
-title: "Unified Wallets and Wallet IDs"
-sidebarTitle: "Unified Wallets"
-description: "A Unified Wallet is one receiving identity of a Seller, paid on every chain. Learn its Wallet ID, its Wallet name, its number and the limit per Owner."
-keywords: ["Unified Wallet", "Wallet ID", "Wallet name", "index", "ray_"]
+title: "Unified Wallets"
+description: "One Wallet ID that receives USDC on every chain."
+keywords: ["Unified Wallet", "Wallet ID", "Receiving address", "Owner"]
 ---
 
-A **Unified Wallet** is one receiving identity of a Seller. Buyers on every Ray chain pay into it. Only its Owner can move what it holds.
+A Unified Wallet belongs to one **Owner**: the Stellar account that signed in. Only the Owner can move its USDC. An Owner can have 3.
 
-| Field                     | Example                                                    | Who sees it             | Can it change? |
-| ------------------------- | ---------------------------------------------------------- | ----------------------- | -------------- |
-| Wallet ID                 | `ray_4xh5sosff2irjcy6nmstriqvmz2u7adc`                     | Anyone. Put it in code. | No             |
-| EVM Receiving address     | `0x4CE7c2CE88cA777b611B949Bfc27825dd6Cf73bD`               | Anyone                  | No             |
-| Stellar Receiving address | `CAUV7WNGDHXJCFUSLPJPPN4PSWWIPI2NDZDLKKLUM4UMAEEXNHM7C4MZ` | Anyone                  | No             |
-| Wallet name               | `Weather API`                                              | The Owner only          | Yes            |
+- **Wallet ID**, such as `ray_4xh5sosff2irjcy6nmstriqvmz2u7adc`, is public. Put it in code.
+- **Receiving addresses** are public: one `0x…` for every EVM chain, and one `C…` on Stellar.
+- **Wallet name** is a label that only you see.
 
-An Owner can have up to 3 Unified Wallets. The SDK numbers them 0, 1 and 2, as `index`.
-
-## Wallet ID
-
-The Wallet ID is the public ID of a Unified Wallet. It fixes the Owner and both Receiving addresses, and it never changes. It has a checksum, so the SDK refuses a Wallet ID with a typo.
-
-## Wallet name
-
-The Wallet name is a label for you, up to 32 characters. Changing it does not change the Wallet ID or the Receiving addresses.
-
-## More than one Unified Wallet
-
-Use one per product if you want to see their payments apart. One API key works for all of them.
+- The Wallet ID never changes, and it fixes both Receiving addresses.
+- The Stellar address is a contract, so it needs no trustline.
+- USDC can arrive before anything is deployed at an address.
+- A Receiving address only moves USDC. Don’t send it another token, ETH or XLM.
+- The Owner account is the only key. If you lose it, Ray can’t reset it.

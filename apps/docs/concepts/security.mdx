@@ -1,33 +1,21 @@
 ---
-title: "Security: what Ray can and cannot do with your money"
-sidebarTitle: "Security"
-description: "Ray never holds your USDC. Learn who can move a Unified Wallet’s money, what each contract checks, what an API key allows, and what is not done yet."
-keywords: ["security", "non-custodial", "no admin", "audit", "trust", "CCTP", "Owner"]
+title: "Security"
+description: "Only your Owner account can move your USDC."
+keywords: ["security", "non-custodial", "audit"]
 ---
 
-Ray never holds your USDC. It stays at your Receiving addresses until your Owner account signs a Withdrawal.
+<Warning>Ray runs on testnet only, and its contracts have had no audit.</Warning>
 
-<Warning>
-  Ray runs on testnet only. The contracts have had no audit. Do not send real money.
-</Warning>
+- A Receiving address only sends USDC to Stellar, to the recipient that the Owner signed for.
+- Nobody can change the recipient or the amounts. They’re in the signed transaction and in each Circle message.
+- Nobody, Ray included, can change or pause the contracts.
+- A leaked API key can’t move money. Revoke it in the app.
+- Wallet IDs and Receiving addresses are public, and so are their balances.
 
-## Risks
+## Without Ray
 
-| Risk                                         | How Ray handles it                                                                                |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Ray takes the money                          | A Receiving address can only send USDC to Stellar, to the recipient that the Owner signed for.    |
-| Someone changes the recipient or the amounts | They are in the Owner’s signed transaction and in each Circle message.                            |
-| Another Owner moves your Unified Wallet      | The contracts find the Receiving address from the Owner who signed.                               |
-| A Withdrawal runs twice                      | Each Leg is one Circle message, and Circle uses up its nonce on delivery.                         |
-| Ray changes the contracts                    | The contracts have no admin and no upgrade function.                                              |
-| Ray goes offline                             | You can [finish a Withdrawal without Ray](/concepts/withdrawals#finish-a-withdrawal-without-ray). |
-| Your API key leaks                           | The key cannot move money. Revoke it in the app.                                                  |
+Each Withdrawal step is open to anyone who pays its fee. If Ray stops, you can:
 
-## What is public
-
-Wallet IDs and Receiving addresses are public, so anyone who has them can see your balances. Each API key starts with its Owner’s `G…` address.
-
-## Not done yet
-
-- There is no mainnet Environment.
-- The app serves no `stellar.toml`. A wallet that looks for that file does not find it.
+1. Call `RayController.withdraw` on Stellar from your Owner account.
+2. Deliver each Circle message to `MessageTransmitterV2` on its EVM chain.
+3. Call `mint_and_forward` on Circle’s CctpForwarder on Stellar.

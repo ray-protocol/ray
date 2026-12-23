@@ -1,44 +1,18 @@
 ---
-title: "Quickstart for Sellers: take your first agentic payment"
-sidebarTitle: "Quickstart for Sellers"
-description: "Sign in to Ray with a Stellar wallet, create a Unified Wallet and an API key, add accepts() to a Hono or Express x402 server and take a USDC payment."
-keywords:
-  ["quickstart", "Seller", "x402", "accepts", "Hono", "Express", "API key", "Unified Wallet"]
+title: "Quickstart"
+description: "Take your first agentic payment into a Unified Wallet."
+keywords: ["quickstart", "Seller", "accepts", "Hono", "Express"]
 ---
 
-This guide makes a paid API that takes USDC on 4 chains into one Unified Wallet. Each step ran on Dec 23, 2026 with `@rayprotocol/x402` 0.1.0.
-
-## Prerequisites
-
-- A Stellar wallet in your browser, such as Varial (formerly Freighter), set to Testnet.
-- Node.js 23.6 or later. Node.js runs the `.ts` files in this guide without a build step.
-- For step 6, a Buyer account with testnet USDC on Base Sepolia. [Circle’s faucet](https://faucet.circle.com/) gives it.
+You need a Stellar wallet set to Testnet, such as Varial, and Node.js 23.6 or later. Each step ran on Dec 23, 2026 with `@rayprotocol/x402` 0.1.0.
 
 <Steps>
-  <Step title="Sign in with your Stellar wallet">
-    1. Open [testnet-app.useray.xyz](https://testnet-app.useray.xyz).
-    2. Select **Connect a Stellar wallet**, then pick your wallet.
-    3. Sign the challenge in your wallet. The challenge names `testnet-app.useray.xyz`.
-
-    Your wallet’s account is now the **Owner**. The account does not need XLM to sign in.
-
+  <Step title="Sign in">
+    Open [testnet-app.useray.xyz](https://testnet-app.useray.xyz), select **Connect a Stellar wallet** and sign the challenge. Your account is now the **Owner**.
   </Step>
 
-  <Step title="Create a Unified Wallet">
-    1. Go to **Unified Wallets**.
-    2. Select **Create a Unified Wallet**.
-    3. Type a Wallet name. Only you see it.
-
-    The app shows the **Wallet ID**, for example `ray_4xh5sosff2irjcy6nmstriqvmz2u7adc`. The Wallet ID is public and safe to put in code. Copy it.
-
-  </Step>
-
-  <Step title="Create an API key">
-    1. Go to **API keys**.
-    2. Select **Create an API key**.
-    3. Copy the key now. Ray shows it once.
-
-    Put the key and the Wallet ID in a `.env` file next to your server. Do not put the key in code.
+  <Step title="Create a Unified Wallet and an API key">
+    Select **Create a Unified Wallet**, then copy its Wallet ID. In **API keys**, select **Create an API key** and copy the key. Ray shows it once.
 
     ```sh .env
     RAY_API_KEY=ray_sk_…
@@ -48,8 +22,6 @@ This guide makes a paid API that takes USDC on 4 chains into one Unified Wallet.
   </Step>
 
   <Step title="Install the packages">
-    `@rayprotocol/x402` is the only package from Ray. The other packages are the stock x402 packages.
-
     <CodeGroup>
 
     ```sh Hono
@@ -62,16 +34,12 @@ This guide makes a paid API that takes USDC on 4 chains into one Unified Wallet.
 
     </CodeGroup>
 
-    Add `"type": "module"` to your `package.json`. Every package here is ESM.
-
-    <Note>
-      Use `hono@4`. `@x402/hono` 2.35 does not accept Hono 5, and `npm i hono` installs Hono 5.
-    </Note>
+    Add `"type": "module"` to `package.json`. Use `hono@4`, because `@x402/hono` 2.35 refuses Hono 5.
 
   </Step>
 
-  <Step title="Add Ray to your x402 server" id="add-ray-to-your-x402-server">
-    The Facilitator client is the stock `HTTPFacilitatorClient`. Give it the testnet Facilitator URL and your API key as a Bearer header. `accepts()` asks the Facilitator for its chains. It returns one payment option for each Ray chain that the Facilitator supports.
+  <Step title="Add Ray to your server" id="add-ray-to-your-x402-server">
+    Give the stock `HTTPFacilitatorClient` Ray’s URL and your key. `accepts()` returns one payment option per chain.
 
     <CodeGroup>
 
@@ -160,13 +128,11 @@ This guide makes a paid API that takes USDC on 4 chains into one Unified Wallet.
 
     </CodeGroup>
 
-    Start the server:
-
     ```sh
     node --env-file=.env server.ts
     ```
 
-    The server prints 4 payment options, one per chain. The EVM chains share one Receiving address.
+    The Hono server prints:
 
     ```text
     eip155:84532     0x4CE7c2CE88cA777b611B949Bfc27825dd6Cf73bD
@@ -175,20 +141,12 @@ This guide makes a paid API that takes USDC on 4 chains into one Unified Wallet.
     stellar:testnet  CAUV7WNGDHXJCFUSLPJPPN4PSWWIPI2NDZDLKKLUM4UMAEEXNHM7C4MZ
     ```
 
-    A request with no payment gets `402 Payment Required`:
-
-    ```sh
-    curl -i http://localhost:4021/weather
-    ```
-
-    <Warning>
-      Always set `url`. Without it, `HTTPFacilitatorClient` sends your API key to `https://x402.org/facilitator`.
-    </Warning>
+    <Warning>Always set `url`. Without it, the client sends your key to x402.org.</Warning>
 
   </Step>
 
   <Step title="Take a payment">
-    Any stock x402 Buyer can pay your server. This Buyer pays on Base Sepolia. It pays no gas, because the Facilitator pays it.
+    Pay from a Buyer with testnet USDC on Base Sepolia, from [Circle’s faucet](https://faucet.circle.com/). The Buyer pays no gas.
 
     ```sh
     npm i @x402/fetch viem
@@ -212,8 +170,6 @@ This guide makes a paid API that takes USDC on 4 chains into one Unified Wallet.
     BUYER_PRIVATE_KEY=0x… node buyer.ts
     ```
 
-    The Buyer gets `200` and the data. The `PAYMENT-RESPONSE` header holds the settlement:
-
     ```text
     200 { forecast: 'sunny' }
     {
@@ -224,26 +180,9 @@ This guide makes a paid API that takes USDC on 4 chains into one Unified Wallet.
     }
     ```
 
-    The transaction is [on Base Sepolia](https://sepolia.basescan.org/tx/0xd1be55f40339be1ca753857408b3a691e30e7b7515d536ddab8e82273deab964). Open the Unified Wallet in the app. Its Base Sepolia balance went up by 0.01 USDC, and the payment is in its list.
+    The payment is [on Base Sepolia](https://sepolia.basescan.org/tx/0xd1be55f40339be1ca753857408b3a691e30e7b7515d536ddab8e82273deab964) and in the app.
 
   </Step>
 </Steps>
 
-If the server does not start, see [Troubleshooting](/guides/troubleshooting#startup).
-
-## Next steps
-
-<Columns cols={2}>
-  <Card title="Pay on Stellar and other chains" icon="wallet" href="/quickstart-buyers">
-    Buyer code for each chain.
-  </Card>
-  <Card title="Withdraw to Stellar" icon="arrow-down-to-line" href="/guides/withdraw">
-    Move the USDC from every chain with one signature.
-  </Card>
-  <Card title="Test your integration" icon="flask-conical" href="/guides/test-your-integration">
-    Check your 402 answer and each chain.
-  </Card>
-  <Card title="accepts() reference" icon="code" href="/sdk/accepts">
-    Every option and every error.
-  </Card>
-</Columns>
+If the server doesn’t start, see [Troubleshooting](/guides/troubleshooting#startup).

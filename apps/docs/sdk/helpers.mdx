@@ -1,0 +1,38 @@
+---
+title: "Helpers"
+description: "Wallet IDs, Receiving addresses and chain data, offline."
+keywords: ["walletId", "receivingAddress", "RAY_CHAINS"]
+---
+
+```ts
+import { receivingAddress, stellarReceivingAddress, walletId } from "@rayprotocol/x402";
+
+const id = walletId("GA4K5TSOLMNU2VD2XC56GI27UUEWVOLV7NYCPVKNCI3L5VFCKQ7QPTK5", 1);
+// ray_4xh5sosff2irjcy6nmstriqvmz2u7adc
+
+receivingAddress(id);
+// 0x4CE7c2CE88cA777b611B949Bfc27825dd6Cf73bD
+
+stellarReceivingAddress(id);
+// CAUV7WNGDHXJCFUSLPJPPN4PSWWIPI2NDZDLKKLUM4UMAEEXNHM7C4MZ
+```
+
+| Function                            | Returns                                                        | Throws                    |
+| ----------------------------------- | -------------------------------------------------------------- | ------------------------- |
+| `walletId(owner, index)`            | The Wallet ID of an Owner’s Unified Wallet `index` (0, 1 or 2) | `TypeError`, `RangeError` |
+| `receivingAddress(walletId)`        | The EVM Receiving address, the same on every EVM chain         | `WalletIdError`           |
+| `stellarReceivingAddress(walletId)` | The Stellar Receiving address                                  | `WalletIdError`           |
+
+## Chains
+
+`RAY_CHAINS.testnet` lists each chain with `name`, `network`, `usdc`, `usdcDecimals`, `cctpDomain` and `explorer`. EVM chains also have `chainId`.
+
+```ts
+import { RAY_CHAINS, RAY_FACTORY } from "@rayprotocol/x402";
+
+RAY_CHAINS.testnet.map((chain) => chain.network);
+// ["eip155:84532", "eip155:421614", "eip155:5042002", "stellar:testnet"]
+
+RAY_FACTORY;
+// 0x79aD1053391E3aDff27206E4dF113AdBfbf166D3
+```

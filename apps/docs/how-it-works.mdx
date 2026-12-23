@@ -1,59 +1,22 @@
 ---
-title: "How Ray works: from an agentic payment to USDC on Stellar"
-sidebarTitle: "How Ray works"
-description: "The parties, addresses and contracts in Ray, how a Buyer’s agentic payment reaches a Unified Wallet, and how one Owner signature moves it to Stellar."
-keywords:
-  [
-    "architecture",
-    "x402",
-    "CCTP",
-    "Unified Wallet",
-    "Receiving address",
-    "Withdrawal",
-    "RayRouter",
-    "RayFactory",
-  ]
+title: "How Ray works"
+description: "From an agentic payment to USDC on Stellar."
+keywords: ["architecture", "CCTP", "Facilitator", "Withdrawal"]
 ---
-
-Ray has two paths. A Buyer pays into a Seller’s Unified Wallet on the Buyer’s own chain. Later, the Owner moves that USDC from every chain to Stellar.
 
 ## A Buyer pays
 
-<Steps>
-  <Step title="The server answers 402">
-    The Seller’s x402 server lists one USDC option per chain. Each option pays the Unified Wallet’s
-    Receiving address on that chain.
-  </Step>
-  <Step title="The Buyer signs a payment">
-    The Buyer picks a chain where it holds USDC, signs, and sends the request again.
-  </Step>
-  <Step title="The Facilitator settles it">
-    Ray’s Facilitator checks that the address belongs to the API key’s Owner. It sends the transfer
-    and pays the gas.
-  </Step>
-</Steps>
+1. The Seller’s server answers `402` with one USDC option per chain. Each option pays the Unified Wallet’s Receiving address on that chain.
+2. The Buyer signs a payment on its own chain.
+3. Ray’s Facilitator checks that the address belongs to the API key’s Owner, sends the transfer and pays the gas.
 
-Nothing has to be deployed at a Receiving address before a Buyer pays.
+Ray’s Facilitator settles only x402 v2 `exact` payments in USDC on Ray chains. Ray takes no fee.
 
 ## The Owner withdraws
 
-A **Withdrawal** moves USDC from one Unified Wallet to one Stellar address. It has one **Leg** per chain, and each Leg succeeds or fails on its own.
+1. The Owner signs one Stellar transaction. It holds the recipient and each amount, so nobody can change them.
+2. `RayController` pays the Stellar Leg, and `RayRouter` sends one Circle CCTP message per EVM Leg.
+3. On each EVM chain, `RayFactory` tells the Receiving address to burn its USDC.
+4. Circle mints the USDC on Stellar, at the recipient. Ray pays the Stellar fee and the gas.
 
-<Steps>
-  <Step title="The Owner signs one Stellar transaction">
-    The transaction holds the recipient and the amount on each chain, so nobody can change them.
-  </Step>
-  <Step title="`RayController` runs on Stellar">
-    It pays the Stellar Leg, and `RayRouter` sends one Circle CCTP message per EVM Leg.
-  </Step>
-  <Step title="Each EVM chain burns its USDC">
-    `RayFactory` receives the message and tells the Receiving address to burn its USDC through CCTP.
-  </Step>
-  <Step title="Circle mints the USDC on Stellar">
-    The USDC arrives at the recipient. Ray carries each step and pays the Stellar fee and the gas.
-  </Step>
-</Steps>
-
-On Dec 23, 2026, a Withdrawal from all 4 testnet chains arrived in 44 seconds.
-
-[Security](/concepts/security) explains why only the Owner can move the money.
+On Dec 23, 2026, a Withdrawal from 4 chains arrived in 44 seconds.

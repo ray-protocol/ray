@@ -1,80 +1,37 @@
 ---
-title: "Troubleshooting Ray: errors and fixes"
-sidebarTitle: "Troubleshooting"
-description: "Fixes for common problems with Ray: accepts() errors at startup, 401 answers, refused payments, install conflicts, the first Stellar payment and Withdrawals."
-keywords:
-  [
-    "troubleshooting",
-    "error",
-    "401",
-    "NoRayChainError",
-    "FacilitatorSupportedError",
-    "ERESOLVE",
-    "fee_exceeds_maximum",
-  ]
+title: "Troubleshooting"
+description: "Find the message you see, then the fix."
+keywords: ["troubleshooting", "errors"]
 ---
-
-Find the message you see, then follow the fix. Each message here is the real text from Ray or from the stock x402 packages.
 
 ## Startup
 
 <AccordionGroup>
-  <Accordion title="FacilitatorSupportedError: Facilitator getSupported failed (401)">
-    The Facilitator refused your API key. The key is missing, wrong or revoked.
-
-    1. Check that `RAY_API_KEY` is set in the server’s environment.
-    2. Check that `createAuthHeaders` sends the header on `supported`, `verify` and `settle`.
-    3. If you lost the key, create a new one in the app.
-
+  <Accordion title="FacilitatorSupportedError … (401)">
+    The API key is missing, wrong or revoked. Check `RAY_API_KEY` and `createAuthHeaders`.
   </Accordion>
 
-  <Accordion title="NoRayChainError: None of the facilitators supports the exact scheme on a Ray testnet chain">
-    The Facilitator answered, but it supports none of the chains of `env`.
-
-    - Check `url`. It must be `https://testnet-facilitator.useray.xyz` for `env: "testnet"`.
-    - If you left `url` out, the client used `https://x402.org/facilitator`. Set `url`.
-
-  </Accordion>
-
-<Accordion title='UnknownEnvError: accepts() env must be "testnet"'>
-  `env` is not a Ray Environment. Set `env: "testnet"`.
+<Accordion title="NoRayChainError">
+  The facilitator supports no Ray testnet chain. Set `url` to
+  `https://testnet-facilitator.useray.xyz`.
 </Accordion>
 
-<Accordion title="WalletIdError: Wallet ID … has a bad checksum">
-  The Wallet ID has a typo. Copy it again from the Unified Wallet’s page in the app.
+<Accordion title="UnknownEnvError">Set `env: "testnet"`.</Accordion>
+
+<Accordion title="WalletIdError">
+  `WALLET_ID` is empty or has a typo. Copy it again from the app.
 </Accordion>
 
-<Accordion title='WalletIdError: A Wallet ID starts with "ray_", got ""'>
-  The Wallet ID is empty. `WALLET_ID` is not set in the server’s environment. Start the server with
-  `node --env-file=.env server.ts`, or set the variable another way.
+<Accordion title="RouteConfigurationError: No scheme implementation registered">
+  Register both `eip155:*` and `stellar:*` on `x402ResourceServer`.
 </Accordion>
 
-  <Accordion title="RouteConfigurationError: No scheme implementation registered for &quot;exact&quot; on network &quot;stellar:testnet&quot;">
-    `accepts()` returned an option on a network that has no registered scheme. The middleware throws when it starts, and the server stops. Register both kinds:
+<Accordion title="Cannot use import statement outside a module">
+  Add `"type": "module"` to `package.json`.
+</Accordion>
 
-    ```ts
-    new x402ResourceServer(facilitator)
-      .register("eip155:*", new ExactEvmScheme())
-      .register("stellar:*", new ExactStellarScheme());
-    ```
-
-  </Accordion>
-
-  <Accordion title="SyntaxError: Cannot use import statement outside a module">
-    Add `"type": "module"` to your `package.json`.
-  </Accordion>
-</AccordionGroup>
-
-## Install
-
-<AccordionGroup>
-  <Accordion title="npm error ERESOLVE: peer hono@&quot;>=4.13.7 <5.0.0&quot; from @x402/hono">
-    `npm i hono` installs Hono 5. `@x402/hono` 2.35 needs Hono 4. Install `hono@4`:
-
-    ```sh
-    npm i hono@4
-    ```
-
+  <Accordion title="npm error ERESOLVE … from @x402/hono">
+    Install `hono@4`. `@x402/hono` 2.35 refuses Hono 5.
   </Accordion>
 </AccordionGroup>
 
@@ -82,30 +39,20 @@ Find the message you see, then follow the fix. Each message here is the real tex
 
 <AccordionGroup>
   <Accordion title="invalid_exact_evm_payload_recipient_mismatch or invalid_exact_stellar_payload_wrong_recipient">
-    `payTo` is not a Receiving address of the API key’s Owner. The route uses a Wallet ID of another Owner, or a hand-written `payTo`. Use `accepts()` with a Wallet ID of the same Owner as the API key.
+    `payTo` isn’t a Receiving address of the API key’s Owner. Use `accepts()` with a Wallet ID of that Owner.
   </Accordion>
 
-<Accordion title="invalid_network: Ray's Facilitator settles on Base Sepolia, Arbitrum Sepolia, Arc testnet, Stellar testnet only">
-  The payment is on a chain that Ray does not support. Use the options that `accepts()` returns.
-</Accordion>
-
-<Accordion title="invalid_payment_requirements: Ray's Facilitator settles USDC only">
-  The option names an asset that is not USDC. Use the options that `accepts()` returns.
-</Accordion>
-
 <Accordion title="invalid_exact_stellar_payload_fee_exceeds_maximum">
-  Another facilitator refused the first payment to a new Stellar Receiving address. Take that
-  payment through Ray’s Facilitator, or send any USDC amount to the address once. See [Use another
-  Facilitator](/guides/other-facilitators).
+  Another facilitator refused the first payment to a new Stellar address. See [Use another
+  Facilitator](/guides/other-facilitators#the-first-stellar-payment).
 </Accordion>
 
 <Accordion title="invalid_exact_evm_transaction_failed">
-  The EVM chain refused the transfer. Check that the Buyer holds enough USDC on that chain. On Dec
-  23, 2026, this also came from a busy public RPC. Try again after a short time.
+  The Buyer may lack USDC, or a public RPC was busy. Try again.
 </Accordion>
 
-  <Accordion title="A Stellar payment is in the balance but not in the payment list">
-    Another facilitator settled it, or someone sent USDC to the address directly. The app lists only the Stellar payments that Ray’s Facilitator settled.
+  <Accordion title="A Stellar payment is missing from the list">
+    Another facilitator settled it. It’s still in the balance.
   </Accordion>
 </AccordionGroup>
 
@@ -113,27 +60,21 @@ Find the message you see, then follow the fix. Each message here is the real tex
 
 <AccordionGroup>
   <Accordion title="A Leg is Failed">
-    The amount on that chain was under 1 USDC or over the balance. Nothing moved from that chain. Withdraw it again with a valid amount.
+    Its amount was under 1 USDC or over the balance. The USDC is still in the Unified Wallet.
   </Accordion>
 
 <Accordion title="This quote expired.">
-  The quote lapses 5 minutes after it is made. Select **Get a new quote**, then sign again.
+  Select **Get a new quote** and sign within 5 minutes.
 </Accordion>
 
 <Accordion title="The recipient has no USDC trustline">
-  A `G…` recipient needs a trustline to
-  `USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`. Add it, then get a new quote.
+  Add a trustline to `USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`, then get a new
+  quote.
 </Accordion>
 
-<Accordion title="Unified Wallet … already made 10 Withdrawals in the last 24 hours">
-  The app allows 10 Withdrawals per Unified Wallet in each 24 hours. Try again later.
-</Accordion>
-
-  <Accordion title="A Leg shows not arrived, but the USDC is at the recipient">
-    This is a known issue ([#67](https://github.com/ray-protocol/ray/issues/67)). Check the recipient’s balance on [stellar.expert](https://stellar.expert/explorer/testnet).
+  <Accordion title="A Leg isn’t Arrived, but the USDC is there">
+    A known issue ([#67](https://github.com/ray-protocol/ray/issues/67)). Check the balance on [stellar.expert](https://stellar.expert/explorer/testnet).
   </Accordion>
 </AccordionGroup>
 
-## Still stuck
-
-Open an issue at [github.com/ray-protocol/ray/issues](https://github.com/ray-protocol/ray/issues). Include the error text, the chain and the transaction hash if there is one. Do not include your API key.
+Still stuck? [Open an issue](https://github.com/ray-protocol/ray/issues) with the error and the transaction hash. Never include your API key.

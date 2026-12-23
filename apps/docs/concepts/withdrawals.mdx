@@ -1,46 +1,36 @@
 ---
-title: "Withdrawals and Legs: move USDC to Stellar with one signature"
-sidebarTitle: "Withdrawals and Legs"
-description: "A Withdrawal moves USDC from one Unified Wallet on each chain to one Stellar address. Learn its Legs, statuses, fees, limits and what happens on failure."
-keywords:
-  ["Withdrawal", "Leg", "CCTP", "Circle", "Fast Transfer", "recipient", "trustline", "Stellar"]
+title: "Withdraw"
+description: "Move USDC from every chain to Stellar with one signature."
+keywords: ["Withdrawal", "Leg", "Stellar", "trustline"]
 ---
 
-A **Withdrawal** moves USDC from one Unified Wallet to one Stellar address, with one signature by the Owner. The part on one chain is a **Leg**. Each Leg succeeds or fails on its own. [Withdraw to Stellar](/guides/withdraw) shows the steps.
+## Withdraw
 
-## Legs
+1. In **Withdraw**, pick the Unified Wallet and type an amount for each chain.
+2. Keep **Your Stellar address**, or choose **Another address**.
+3. Select **Review withdrawal**, then **Sign and withdraw**, within 5 minutes.
 
-A Withdrawal has up to 4 Legs, one per chain. Each Leg moves at least 1 USDC and no more than the balance on its chain. A Leg that breaks a rule fails, its USDC stays in the Unified Wallet, and the other Legs still run.
+The Withdrawal keeps running if you leave the page.
 
-## The recipient
+## Rules
 
-By default, the recipient is the Owner’s account. You can choose another `G…`, `C…` or `M…` address. A `G…` recipient needs a trustline to `USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`.
-
-## Fees
-
-Ray pays the Stellar fee and the gas. Circle takes a Fast Transfer fee from each EVM Leg. On Dec 23, 2026, it was less than 0.0005 USDC per Leg, and 0 on Arc testnet. The quote shows the maximum fee and lapses after 5 minutes.
+- Each chain is one **Leg**. A Leg moves 1 USDC or more, up to its balance.
+- A Leg that fails leaves its USDC in the Unified Wallet. The other Legs still run.
+- A `G…` recipient needs a trustline to `USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`.
+- Ray pays the Stellar fee and the gas. Circle took less than 0.0005 USDC per EVM Leg on Dec 23, 2026.
+- A Unified Wallet can make 10 Withdrawals in 24 hours.
 
 ## Statuses
 
-| Withdrawal      | Meaning                           |
-| --------------- | --------------------------------- |
-| **In progress** | Some USDC is still on its way     |
-| **Done**        | All the USDC arrived              |
-| **Partly done** | Some Legs arrived and some failed |
-| **Failed**      | No USDC moved                     |
+| Withdrawal      | Meaning                 |
+| --------------- | ----------------------- |
+| **In progress** | Some USDC is on its way |
+| **Done**        | All the USDC arrived    |
+| **Partly done** | Some Legs failed        |
+| **Failed**      | Nothing moved           |
 
-| Leg         | Meaning                                             |
-| ----------- | --------------------------------------------------- |
-| **Sending** | The USDC is on its way to Stellar                   |
-| **Arrived** | The USDC is at the recipient                        |
-| **Failed**  | Nothing moved. The USDC stays in the Unified Wallet |
-
-## Finish a Withdrawal without Ray
-
-Each step is open to anyone who pays its fee. If Ray stops, you can:
-
-1. Call `RayController.withdraw` on Stellar from your Owner account.
-2. Deliver each Circle message, with its attestation, to `MessageTransmitterV2` on its EVM chain.
-3. Call `mint_and_forward` on Circle’s CctpForwarder on Stellar with each burn’s attestation.
-
-The addresses are in [Contracts](/reference/contracts).
+| Leg         | Meaning                     |
+| ----------- | --------------------------- |
+| **Sending** | On its way to Stellar       |
+| **Arrived** | At the recipient            |
+| **Failed**  | Still in the Unified Wallet |

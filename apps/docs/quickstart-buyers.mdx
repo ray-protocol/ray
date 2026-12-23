@@ -1,22 +1,11 @@
 ---
-title: "Quickstart for Buyers: pay a Ray Seller with x402"
-sidebarTitle: "Quickstart for Buyers"
-description: "Pay a Seller that uses Ray with a stock x402 client on Base Sepolia, Arbitrum Sepolia, Arc testnet or Stellar testnet. You install nothing from Ray and pay no gas."
-keywords: ["Buyer", "x402", "fetch", "AI agent", "EVM", "Stellar", "USDC", "pay"]
+title: "Pay a Ray Seller"
+sidebarTitle: "Pay a Ray Seller"
+description: "Pay with a stock x402 client. No Ray package, no gas."
+keywords: ["Buyer", "x402", "AI agent", "fetch"]
 ---
 
-A Buyer, a person or an AI agent, pays a Ray Seller with a stock x402 client. It needs nothing from Ray and pays no gas. The code ran on Dec 23, 2026 against the server from the [Quickstart for Sellers](/quickstart).
-
-## What the Buyer needs
-
-| Chain                                       | Account                     | Funds                                               |
-| ------------------------------------------- | --------------------------- | --------------------------------------------------- |
-| Base Sepolia, Arbitrum Sepolia, Arc testnet | An EVM private key          | Testnet USDC. No ETH for gas.                       |
-| Stellar testnet                             | A Stellar secret key (`S…`) | A USDC trustline and testnet USDC. No XLM for fees. |
-
-[Circle’s faucet](https://faucet.circle.com/) gives testnet USDC on all 4 chains.
-
-## Install
+A Buyer, often an AI agent, needs testnet USDC from [Circle’s faucet](https://faucet.circle.com/). A Stellar Buyer also needs a USDC trustline.
 
 <CodeGroup>
 
@@ -29,10 +18,6 @@ npm i @x402/fetch @x402/stellar
 ```
 
 </CodeGroup>
-
-## Pay
-
-The Buyer registers one scheme for its chain. `wrapFetchWithPayment` reads the `402` answer, signs a payment for that chain and sends the request again.
 
 <CodeGroup>
 
@@ -65,11 +50,7 @@ console.log(decodePaymentResponseHeader(response.headers.get("PAYMENT-RESPONSE")
 
 </CodeGroup>
 
-To pay on another EVM chain, change the network. Use `eip155:421614` for Arbitrum Sepolia or `eip155:5042002` for Arc testnet.
-
-## Result
-
-The Stellar Buyer got this answer:
+For Arbitrum Sepolia use `eip155:421614`, and for Arc testnet `eip155:5042002`. On Dec 23, 2026 the Stellar Buyer got:
 
 ```text
 200 { forecast: 'sunny' }
@@ -80,5 +61,3 @@ The Stellar Buyer got this answer:
   network: 'stellar:testnet'
 }
 ```
-
-The transaction is [on Stellar testnet](https://stellar.expert/explorer/testnet/tx/5e57b0b1d36dd155e0c01a7ad2a830ce7b55c622f79a1b4854bbed7f84908286). The EVM result has the same shape, with a `0x…` transaction hash.

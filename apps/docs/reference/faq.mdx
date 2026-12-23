@@ -1,75 +1,27 @@
 ---
-title: "Ray FAQ: custody, fees, chains and Buyers"
-sidebarTitle: "FAQ"
-description: "Short answers about Ray: who holds the money, what it costs, which chains and assets it supports, what Buyers install, and what happens if Ray stops."
-keywords: ["FAQ", "custody", "fees", "chains", "mainnet", "Buyer", "AI agent"]
+title: "FAQ"
+description: "Short answers about Ray."
+keywords: ["FAQ"]
 ---
-
-Short answers to the questions that Sellers and Buyers ask most. Each answer links to the page with the details.
 
 <AccordionGroup>
   <Accordion title="Does Ray hold my money?">
-    No. The USDC stays at your Receiving addresses until your Owner account signs a Withdrawal. Ray’s contracts have no admin and no upgrade function. See [Security](/concepts/security).
+    No. Only your Owner account can move it. See [Security](/concepts/security).
   </Accordion>
 
 <Accordion title="What does Ray cost?">
-  Ray takes no fee from payments or Withdrawals. Ray’s Facilitator pays the gas of each payment. Ray
-  pays the Stellar fee and the gas of each Withdrawal. Circle takes its Fast Transfer fee from each
-  EVM Leg. See [Withdrawals and Legs](/concepts/withdrawals#fees).
-</Accordion>
-
-<Accordion title="Which chains and assets does Ray support?">
-  Base Sepolia, Arbitrum Sepolia, Arc testnet and Stellar testnet, in USDC only. See the [Testnet
-  reference](/reference/testnet).
-</Accordion>
-
-<Accordion title="Is Ray on mainnet?">
-  No. Ray runs on testnet only, and the contracts have had no audit. A mainnet Environment comes
-  after the audit.
-</Accordion>
-
-<Accordion title="Do Buyers need anything from Ray?">
-  No. A Buyer pays with a stock x402 client. It needs no Ray account and pays no gas. See the
-  [Quickstart for Buyers](/quickstart-buyers).
-</Accordion>
-
-<Accordion title="Can an AI agent pay a Ray Seller?">
-  Yes. An agent pays like any x402 Buyer, with `wrapFetchWithPayment` from `@x402/fetch`.
+  Nothing. Ray pays the gas, and Circle takes a small fee from each EVM Leg of a Withdrawal.
 </Accordion>
 
 <Accordion title="Do I need an EVM wallet?">
-  No. You need one Stellar wallet. Your Unified Wallet’s EVM Receiving address is controlled by your
-  Stellar account through Ray’s contracts.
-</Accordion>
-
-<Accordion title="Do I have to use Ray’s Facilitator?">
-  No. Any stock facilitator can pay your Receiving addresses. Ray’s Facilitator supports all 4 Ray
-  chains, and it pays the fee of the first payment to a new Stellar Receiving address. See [Use
-  another Facilitator](/guides/other-facilitators).
+  No. Your Stellar account controls the EVM Receiving address.
 </Accordion>
 
 <Accordion title="Can I withdraw to an EVM chain?">
-  No. A Withdrawal always goes to one Stellar address. EVM Receiving addresses can only burn their
-  USDC to Stellar.
+  No. A Withdrawal always goes to one Stellar address.
 </Accordion>
 
-<Accordion title="What happens if Ray stops?">
-  Your USDC stays at your Receiving addresses. Every step of a Withdrawal is open to anyone who pays
-  its fee, so you can finish one without Ray. See [Finish a Withdrawal without
-  Ray](/concepts/withdrawals#finish-a-withdrawal-without-ray).
-</Accordion>
-
-<Accordion title="What if I lose my Owner account?">
-  Nobody can withdraw from its Unified Wallets. Ray cannot reset it. Keep a backup of your wallet’s
-  recovery phrase.
-</Accordion>
-
-<Accordion title="Is my Wallet ID secret?">
-  No. Put it in code and publish it. Anyone who has it can compute your Receiving addresses and see
-  their balances. Only your API key is secret.
-</Accordion>
-
-  <Accordion title="Can I use a language other than TypeScript?">
-    The SDK is TypeScript only. An x402 server in another language can still use Ray. Copy the Receiving addresses from the Unified Wallet’s page into its payment options. Give its facilitator client the [Facilitator API](/api-reference) URL and your API key.
+  <Accordion title="Can I use another language than TypeScript?">
+    Yes. Put your Receiving addresses in the payment options and call the [Facilitator API](/api-reference) with your API key.
   </Accordion>
 </AccordionGroup>
