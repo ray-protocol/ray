@@ -32,7 +32,7 @@ export default defineConfig(async () => ({
     alias: [{ find: "@", replacement: fileURLToPath(new URL("./src", import.meta.url)) }],
   },
   test: {
-    include: ["test/**/*.test.ts"],
+    include: ["test/**/*.test.{ts,tsx}"],
     setupFiles: ["./test/apply-migrations.ts"],
   },
 }));

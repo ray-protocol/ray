@@ -12,6 +12,8 @@ import { describe, expect, it } from "vite-plus/test";
 import { START, testWorld, valueOf } from "./world.ts";
 
 const STELLAR_LEG = [{ chain: "stellar-testnet", amount: "25000000" }];
+const BASE_LEG = [{ chain: "base-sepolia", amount: "25000000" }];
+const BOTH_LEGS = [...STELLAR_LEG, ...BASE_LEG];
 
 const entry = (key: string, val: xdr.ScVal) =>
   new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(key), val });
@@ -31,6 +33,23 @@ describe("a quote", () => {
       stellarLeg: { chain: "stellar-testnet", amount: "25000000", balance: "30000000" },
       warnings: [],
     });
+    expect(checkQuote(quote).isOk()).toBe(true);
+  });
+
+  it("answers with Circle's fee for an EVM Leg, a 5-minute limit and the unsigned transaction to sign", async () => {
+    const world = testWorld();
+
+    const quote = valueOf(await world.quote({ index: 0, legs: BASE_LEG }));
+
+    expect(quote).toMatchObject({
+      owner: world.owner,
+      index: 0,
+      recipient: world.owner,
+      expiresAt: START + 5 * 60_000,
+      legs: [{ chain: "base-sepolia", amount: "25000000", maxFee: "3900", feeBps: 1.3 }],
+      warnings: [],
+    });
+    expect(quote.stellarLeg).toBeUndefined();
     expect(checkQuote(quote).isOk()).toBe(true);
   });
 
@@ -184,6 +203,167 @@ describe("a Withdrawal of Stellar USDC", () => {
 
     expect(answer).toEqual({ ok: false, message: "Your session ended. Sign in again." });
     expect(world.submitted()).toEqual([]);
+  });
+});
+
+describe("a Withdrawal of EVM USDC", () => {
+  it("fee-bumps the Owner's signed transaction from Ray's fee account, sends it, and hands the Withdrawal to the Durable Object", async () => {
+    const world = testWorld();
+    const signed = await world.quoted(0, BASE_LEG);
+
+    const submitted = valueOf(await world.submit({ transaction: signed }));
+
+    expect(submitted).toMatchObject({
+      status: "In progress",
+      owner: world.owner,
+      legs: [{ chain: "base-sepolia", status: "Sending" }],
+    });
+    expect(world.scheduled()).toEqual([submitted.id]);
+  });
+
+  it("carries each Leg through Iris, receiveMessage and mint_and_forward to Done, and shows every hash", async () => {
+    const world = testWorld();
+    const submitted = valueOf(await world.submit({ transaction: await world.quoted() }));
+
+    const advanced = (await world.runDelivery(submitted.id)).unwrap();
+    const shown = valueOf(await world.status(submitted.id));
+
+    expect(advanced.retryAfterMs).toBeUndefined();
+    expect(shown).toMatchObject({
+      id: submitted.id,
+      status: "Done",
+      withdraw: { hash: submitted.id },
+      legs: [
+        {
+          chain: "base-sepolia",
+          status: "Arrived",
+          receiveMessage: { url: expect.stringContaining("sepolia.basescan.org/tx/0x") },
+          mintAndForward: { hash: "mint-hash" },
+        },
+      ],
+    });
+    expect(world.submitted()).toHaveLength(1);
+  });
+
+  it("keeps a Withdrawal In progress after a dropped delivery, and finishes it on the run the Durable Object schedules", async () => {
+    const world = testWorld();
+    world.script.failedDeliveries["base-sepolia"] = 1;
+    const submitted = valueOf(await world.submit({ transaction: await world.quoted() }));
+
+    const first = (await world.runDelivery(submitted.id)).unwrap();
+    const midway = valueOf(await world.status(submitted.id));
+    const second = (await world.runDelivery(submitted.id)).unwrap();
+    const after = valueOf(await world.status(submitted.id));
+
+    expect(first.retryAfterMs).toBe(2000);
+    expect(midway).toMatchObject({ status: "In progress", legs: [{ status: "Sending" }] });
+    expect(second.retryAfterMs).toBeUndefined();
+    expect(after).toMatchObject({ status: "Done", legs: [{ status: "Arrived" }] });
+  });
+
+  it("stops after 20 runs with no progress, and says so", async () => {
+    const world = testWorld();
+    world.script.failedDeliveries["base-sepolia"] = 1000;
+    const submitted = valueOf(await world.submit({ transaction: await world.quoted() }));
+
+    const delays: Array<number | undefined> = [];
+    do {
+      delays.push((await world.runDelivery(submitted.id)).unwrap().retryAfterMs);
+    } while (delays.at(-1) !== undefined && delays.length < 50);
+    const shown = valueOf(await world.status(submitted.id));
+
+    expect(delays).toHaveLength(21);
+    expect(delays.slice(0, 8)).toEqual([2000, 2000, 4000, 8000, 16_000, 32_000, 60_000, 60_000]);
+    expect(shown.status).toBe("In progress");
+    expect(shown.note).toContain("Ray stopped trying");
+  });
+
+  it("reads Partly done when one Leg fails and another arrives, and says nothing moved on the failed one", async () => {
+    const world = testWorld();
+    world.script.balances["arc-testnet"] = 3_000_000n;
+    world.script.outcomes["arc-testnet"] = { status: "failed", amount: 3_000_000n, balance: 1n };
+    const submitted = valueOf(await world.submit({ transaction: await world.quoted() }));
+
+    await world.runDelivery(submitted.id);
+    const shown = valueOf(await world.status(submitted.id));
+
+    expect(shown.status).toBe("Partly done");
+    expect(shown.legs.map(({ chain, status }) => [chain, status])).toEqual([
+      ["base-sepolia", "Arrived"],
+      ["arc-testnet", "Failed"],
+    ]);
+    expect(shown.legs[1]?.failure).toContain("Nothing moved");
+    expect(shown.legs[1]?.mintAndForward).toBeUndefined();
+  });
+
+  it("reads Failed when every Leg fails", async () => {
+    const world = testWorld();
+    world.script.outcomes["base-sepolia"] = { status: "failed", amount: 49_000_000n, balance: 1n };
+    const submitted = valueOf(await world.submit({ transaction: await world.quoted() }));
+
+    const advanced = (await world.runDelivery(submitted.id)).unwrap();
+    const shown = valueOf(await world.status(submitted.id));
+
+    expect(advanced.retryAfterMs).toBeUndefined();
+    expect(shown).toMatchObject({ status: "Failed", legs: [{ status: "Failed" }] });
+  });
+
+  it("refuses a quote older than 5 minutes, and sends nothing", async () => {
+    const world = testWorld();
+    const signed = await world.quoted(0, BASE_LEG);
+
+    world.advanceClock(5 * 60_000 + 1000);
+    const answer = await world.submit({ transaction: signed });
+
+    expect(answer).toMatchObject({ ok: false, message: expect.stringContaining("lapsed") });
+    expect(world.submitted()).toEqual([]);
+  });
+});
+
+describe("a Withdrawal of Stellar and EVM USDC", () => {
+  it("quotes one RayController.withdraw with the Stellar Leg and the EVM Leg, which the app's check accepts", async () => {
+    const world = testWorld();
+
+    const quote = valueOf(await world.quote({ index: 0, legs: BOTH_LEGS }));
+
+    expect(quote).toMatchObject({
+      legs: [{ chain: "base-sepolia", amount: "25000000", maxFee: "3900" }],
+      stellarLeg: { chain: "stellar-testnet", amount: "25000000" },
+    });
+    expect(checkQuote(quote).isOk()).toBe(true);
+  });
+
+  it("sends the one transaction, sends the Stellar Leg in it, and carries the EVM Leg to Done", async () => {
+    const world = testWorld();
+    const submitted = valueOf(
+      await world.submit({ transaction: await world.quoted(0, BOTH_LEGS) }),
+    );
+
+    await world.runDelivery(submitted.id);
+    const shown = valueOf(await world.status(submitted.id));
+
+    expect(shown).toMatchObject({
+      status: "Done",
+      withdraw: { hash: submitted.id },
+      legs: [{ chain: "base-sepolia", status: "Arrived", mintAndForward: { hash: "mint-hash" } }],
+      stellarLeg: { chain: "stellar-testnet", amount: "25000000", status: "Arrived" },
+    });
+    expect(world.submitted()).toHaveLength(1);
+  });
+
+  it("reads Partly done when the Stellar Leg fails and the EVM Leg still arrives", async () => {
+    const world = testWorld();
+    const legs = [{ chain: "stellar-testnet", amount: "40000000" }, ...BASE_LEG];
+    const submitted = valueOf(await world.submit({ transaction: await world.quoted(0, legs) }));
+
+    await world.runDelivery(submitted.id);
+    const shown = valueOf(await world.status(submitted.id));
+
+    expect(shown).toMatchObject({
+      status: "Partly done",
+      legs: [{ chain: "base-sepolia", status: "Arrived" }],
+      stellarLeg: { status: "Failed", failure: expect.stringContaining("Nothing moved") },
+    });
   });
 });
 
