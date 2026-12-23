@@ -3,6 +3,7 @@ import type { QuoteView, RelayerService, WithdrawalView } from "@rayprotocol/cor
 import { Result } from "better-result";
 import { ServerError, toWire } from "@/lib/wire";
 import type { Wire } from "@/lib/wire";
+import { isObject, walletIndexIn } from "./input.ts";
 
 export type WithdrawingDeps = {
   readonly relayer: RelayerService;
@@ -60,22 +61,13 @@ const signedIn = (session: string | undefined): Result<string, ServerError> =>
     ? Result.err(new ServerError({ message: SESSION_ENDED }))
     : Result.ok(session);
 
-const isObject = (value: unknown): value is object =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
 const idIn = (input: unknown): Result<string, ServerError> =>
   isObject(input) && "id" in input && typeof input.id === "string" && input.id !== ""
     ? Result.ok(input.id)
-    : Result.err(new ServerError({ message: "A Withdrawal’s ID is the hash of its transaction." }));
-
-const indexIn = (input: unknown): Result<number, ServerError> =>
-  isObject(input) &&
-  "index" in input &&
-  typeof input.index === "number" &&
-  Number.isInteger(input.index)
-    ? Result.ok(input.index)
     : Result.err(
-        new ServerError({ message: "A Unified Wallet number is a whole number from 0 to 2." }),
+        new ServerError({
+          message: "Ray didn’t get a Withdrawal ID. Open the Withdrawal from your list again.",
+        }),
       );
 
 const started = async (
@@ -100,9 +92,11 @@ export async function quoteWithdrawal(
   input: unknown,
 ): Promise<Wire<QuoteView>> {
   return answer(
-    await signedIn(session)
-      .andThen((owner) => parseQuoteRequest(isObject(input) ? { ...input, owner } : input))
-      .andThenAsync((request) => deps.relayer.quote(request)),
+    await Result.gen(async function* () {
+      const owner = yield* signedIn(session);
+      const request = yield* parseQuoteRequest(isObject(input) ? { ...input, owner } : input);
+      return Result.ok(yield* Result.await(deps.relayer.quote(request)));
+    }),
   );
 }
 
@@ -112,11 +106,14 @@ export async function submitWithdrawal(
   input: unknown,
 ): Promise<Wire<WithdrawalView>> {
   return answer(
-    await (
-      await Result.all([signedIn(session), parseSubmitRequest(input)]).andThenAsync(
-        ([owner, transaction]) => deps.relayer.submitFor(owner, transaction),
-      )
-    ).andThenAsync((view) => started(deps, view)),
+    await Result.gen(async function* () {
+      const [owner, transaction] = yield* Result.all([
+        signedIn(session),
+        parseSubmitRequest(input),
+      ]);
+      const view = yield* Result.await(deps.relayer.submitFor(owner, transaction));
+      return Result.ok(yield* Result.await(started(deps, view)));
+    }),
   );
 }
 
@@ -138,7 +135,7 @@ export async function withdrawalHistory(
   input: unknown,
 ): Promise<Wire<ReadonlyArray<WithdrawalView>>> {
   return answer(
-    await Result.all([signedIn(session), indexIn(input)]).andThenAsync(([owner, index]) =>
+    await Result.all([signedIn(session), walletIndexIn(input)]).andThenAsync(([owner, index]) =>
       deps.relayer.history(owner, index),
     ),
   );

@@ -4,6 +4,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { Result } from "better-result";
 import { ServerError, toWire } from "@/lib/wire";
 import type { Wire } from "@/lib/wire";
+import { WALLET_INDEX_MISSING } from "./input.ts";
 import { ray } from "./ray.ts";
 import { requireOwner } from "./session.ts";
 
@@ -62,7 +63,7 @@ export const getWalletActivity = createServerFn({ method: "GET" })
                   new ServerError({
                     message:
                       data.index === undefined
-                        ? "A Unified Wallet number is a whole number from 0 to 2."
+                        ? WALLET_INDEX_MISSING
                         : `You have no Unified Wallet with the number ${data.index}.`,
                   }),
                 ),
