@@ -309,6 +309,13 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
+    "product-design-rules": {
+      "commit": "9fb33d6ae0517364027daaaa69c8687cc9a31554",
+      "computedHash": "f2795fe830a304c20eee373185a5b612cc6983ae80438a65f8ee3424422ebb9d",
+      "skillPath": "SKILL.md",
+      "source": "smmd999/product-design-rules",
+      "sourceType": "github"
+    },
     "prototype": {
       "commit": "4cf254eb8ad1036500595515332f8b3030c25cce",
       "computedHash": "3401d13909707b567ebffae8759651699929ab1a4a771b71a2de9730712c6361",
