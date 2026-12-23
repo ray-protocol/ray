@@ -189,6 +189,15 @@ export default defineConfig({
       "lint:boundaries": { command: "depcruise apps packages examples scripts", cache: false },
       "db:migrate:local": { command: "vpx scripts/migrate-local.ts", cache: false },
       "test-vectors": { command: "vpx scripts/test-vectors.ts", cache: false },
+      "check:x402": { command: "vpx scripts/check-x402-pack.ts", cache: false },
+      "publish:x402": {
+        command: [
+          "vp -C packages/x402 pack",
+          "vpx scripts/check-x402-pack.ts",
+          "vp -C packages/x402 pm publish --access public",
+        ],
+        cache: false,
+      },
       "factory-address": {
         command: [
           "forge script --root contracts/evm contracts/evm/script/WriteRayFactoryAddress.s.sol",
