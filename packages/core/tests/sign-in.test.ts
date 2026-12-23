@@ -7,12 +7,14 @@ const TESTNET = "Test SDF Network ; September 2015";
 const CONTRACT_ADDRESS = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
 const START = Date.UTC(2026, 11, 19);
 
-const signInAt = (clock: Readonly<{ ms: number }>) =>
+const SIGNING_PUBLIC_KEY = "GD6OZJZYLTRXHBF5LNOCGAKPFENCA7PNMRVDKLF3CBRD4YHRPTGPL5I4";
+
+const signInAt = (clock: Readonly<{ ms: number }>, webAuthDomain = "app.test") =>
   createSignInService({
     signingKey: "SABN2KTBBGHM7WTSAJE766YVO43V3IYDK64OWYH4NB2LESX67HWCVISW",
     sessionSecret: "test-session-secret-of-at-least-32-bytes",
     homeDomain: "localhost",
-    webAuthDomain: "app.test",
+    webAuthDomain,
     now: () => clock.ms,
     randomBytes: (length) => crypto.getRandomValues(new Uint8Array(length)),
   });
@@ -159,5 +161,30 @@ describe("the session", () => {
     ],
   ] as const)("names no Owner for %s", async ([, token]) => {
     expect(await signInAt({ ms: START }).ownerOfSession(token)).toBeUndefined();
+  });
+});
+
+describe("the stellar.toml", () => {
+  it("names the network, Ray's SEP-10 endpoint on its web auth domain and the public signing key", () => {
+    const toml = signInAt({ ms: START }, "testnet-app.useray.xyz").stellarToml();
+
+    expect(toml).toBe(
+      [
+        'NETWORK_PASSPHRASE = "Test SDF Network ; September 2015"',
+        'WEB_AUTH_ENDPOINT = "https://testnet-app.useray.xyz/auth"',
+        `SIGNING_KEY = "${SIGNING_PUBLIC_KEY}"`,
+        "",
+      ].join("\n"),
+    );
+  });
+
+  it("points a local app at http, because SEP-1 allows it only for localhost", () => {
+    const toml = signInAt({ ms: START }, "localhost:5173").stellarToml();
+
+    expect(toml).toContain('WEB_AUTH_ENDPOINT = "http://localhost:5173/auth"');
+  });
+
+  it("never holds the secret key", () => {
+    expect(signInAt({ ms: START }).stellarToml()).not.toContain("SABN2KTB");
   });
 });

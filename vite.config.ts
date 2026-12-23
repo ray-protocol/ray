@@ -43,6 +43,8 @@ const TAKES_A_DATABASE = [
 
 const TAKES_THE_RELAYER_SERVICE = ["apps/app/src/server/withdrawing.ts"];
 
+const TAKES_THE_SIGN_IN_SERVICE = ["apps/app/src/server/web-auth.ts"];
+
 const THROWS_AT_PUBLIC_API = ["packages/x402/lib/accepts.ts"];
 
 const COMPOSITION_ROOTS_READ_THE_CLOCK = [
@@ -146,7 +148,7 @@ export default defineConfig({
         rules: { "import/no-namespace": "off" },
       },
       {
-        files: [...TAKES_A_DATABASE, ...TAKES_THE_RELAYER_SERVICE],
+        files: [...TAKES_A_DATABASE, ...TAKES_THE_RELAYER_SERVICE, ...TAKES_THE_SIGN_IN_SERVICE],
         rules: { "typescript/prefer-readonly-parameter-types": "off" },
       },
       {

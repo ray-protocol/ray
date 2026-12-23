@@ -10,7 +10,9 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as DashboardRouteImport } from './routes/_dashboard'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as DotwellKnownStellarDottomlRouteImport } from './routes/[.]well-known/stellar[.]toml'
 import { Route as DashboardIndexRouteImport } from './routes/_dashboard/index'
 import { Route as DashboardApiKeysRouteImport } from './routes/_dashboard/api-keys'
 import { Route as DashboardPaymentsRouteImport } from './routes/_dashboard/payments'
@@ -22,11 +24,22 @@ const DashboardRoute = DashboardRouteImport.update({
   id: '/_dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignInRoute = SignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DotwellKnownStellarDottomlRoute =
+  DotwellKnownStellarDottomlRouteImport.update({
+    id: '/.well-known/stellar.toml',
+    path: '/.well-known/stellar.toml',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const DashboardIndexRoute = DashboardIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -61,7 +74,9 @@ const DashboardWalletsWalletIndexRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof DashboardIndexRoute
+  '/auth': typeof AuthRoute
   '/sign-in': typeof SignInRoute
+  '/.well-known/stellar.toml': typeof DotwellKnownStellarDottomlRoute
   '/api-keys': typeof DashboardApiKeysRoute
   '/payments': typeof DashboardPaymentsRoute
   '/withdraw': typeof DashboardWithdrawRoute
@@ -69,7 +84,9 @@ export interface FileRoutesByFullPath {
   '/wallets/': typeof DashboardWalletsIndexRoute
 }
 export interface FileRoutesByTo {
+  '/auth': typeof AuthRoute
   '/sign-in': typeof SignInRoute
+  '/.well-known/stellar.toml': typeof DotwellKnownStellarDottomlRoute
   '/api-keys': typeof DashboardApiKeysRoute
   '/payments': typeof DashboardPaymentsRoute
   '/withdraw': typeof DashboardWithdrawRoute
@@ -80,7 +97,9 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_dashboard': typeof DashboardRouteWithChildren
+  '/auth': typeof AuthRoute
   '/sign-in': typeof SignInRoute
+  '/.well-known/stellar.toml': typeof DotwellKnownStellarDottomlRoute
   '/_dashboard/api-keys': typeof DashboardApiKeysRoute
   '/_dashboard/payments': typeof DashboardPaymentsRoute
   '/_dashboard/withdraw': typeof DashboardWithdrawRoute
@@ -92,7 +111,9 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/auth'
     | '/sign-in'
+    | '/.well-known/stellar.toml'
     | '/api-keys'
     | '/payments'
     | '/withdraw'
@@ -100,7 +121,9 @@ export interface FileRouteTypes {
     | '/wallets/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/auth'
     | '/sign-in'
+    | '/.well-known/stellar.toml'
     | '/api-keys'
     | '/payments'
     | '/withdraw'
@@ -110,7 +133,9 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_dashboard'
+    | '/auth'
     | '/sign-in'
+    | '/.well-known/stellar.toml'
     | '/_dashboard/api-keys'
     | '/_dashboard/payments'
     | '/_dashboard/withdraw'
@@ -121,7 +146,9 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRouteWithChildren
+  AuthRoute: typeof AuthRoute
   SignInRoute: typeof SignInRoute
+  DotwellKnownStellarDottomlRoute: typeof DotwellKnownStellarDottomlRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -133,11 +160,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sign-in': {
       id: '/sign-in'
       path: '/sign-in'
       fullPath: '/sign-in'
       preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/stellar.toml': {
+      id: '/.well-known/stellar.toml'
+      path: '/.well-known/stellar.toml'
+      fullPath: '/.well-known/stellar.toml'
+      preLoaderRoute: typeof DotwellKnownStellarDottomlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_dashboard/': {
@@ -209,7 +250,9 @@ const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRouteWithChildren,
+  AuthRoute: AuthRoute,
   SignInRoute: SignInRoute,
+  DotwellKnownStellarDottomlRoute: DotwellKnownStellarDottomlRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
