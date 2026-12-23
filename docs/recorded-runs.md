@@ -1,5 +1,45 @@
 # Recorded runs
 
+## Dec 23, 2026: the live testnet site, from sign-in to a Withdrawal from 4 chains
+
+Ray ran on its testnet hosts on Dec 23, 2026 between 08:21 and 08:47 UTC, for [issue #57](https://github.com/ray-protocol/ray/issues/57). The Facilitator was `ray-testnet-facilitator` at `https://testnet-facilitator.useray.xyz` and the app was `ray-testnet-app` at `https://testnet-app.useray.xyz`, both deployed from `main` (commit `d99a933`). The Facilitator's Base Sepolia RPC was changed to publicnode during the run ([#66](https://github.com/ray-protocol/ray/pull/66)). The Seller's server was `examples/paid-api` with `@rayprotocol/x402` 0.1.0 and a stock `HTTPFacilitatorClient`, and the Buyer was `examples/buyer` with stock x402 clients. The full payment record is in [`testnet-live.json`](../examples/buyer/results/testnet-live.json).
+
+The Owner `GA4K5TSOLMNU2VD2XC56GI27UUEWVOLV7NYCPVKNCI3L5VFCKQ7QPTK5` signed in at the live app with a Stellar testnet wallet, created Unified Wallets 0 and 1 and an API key, then put Unified Wallet 1, `ray_4xh5sosff2irjcy6nmstriqvmz2u7adc`, and the key in `examples/paid-api/.env`. Its EVM Receiving address is `0x4CE7c2CE88cA777b611B949Bfc27825dd6Cf73bD` and its Stellar Receiving address is [`CAUV7WNGDHXJCFUSLPJPPN4PSWWIPI2NDZDLKKLUM4UMAEEXNHM7C4MZ`](https://stellar.expert/explorer/testnet/contract/CAUV7WNGDHXJCFUSLPJPPN4PSWWIPI2NDZDLKKLUM4UMAEEXNHM7C4MZ).
+
+The Buyer paid 1 USDC on each chain through the live Facilitator:
+
+| Step                 | Chain            | Transaction                                                                                                                    |
+| -------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| x402 payment, 1 USDC | Base Sepolia     | [`0x5b56c292…3a6ce`](https://sepolia.basescan.org/tx/0x5b56c292f9f256f64e3c1ca6d659789f2f084e8c2637d20ae0745c821a7aa6ce)       |
+| x402 payment, 1 USDC | Arbitrum Sepolia | [`0x7e1cd74e…fd3d`](https://sepolia.arbiscan.io/tx/0x7e1cd74ef853462080a2cdcaa6828eaeb79c611383d3c4a19b1663a215d8fd3d)         |
+| x402 payment, 1 USDC | Arc testnet      | [`0xd317daa7…033d`](https://testnet.arcscan.app/tx/0xd317daa736fbbfc5ec2c843631610e897033db317c1dfeac2277d688193d033d)         |
+| x402 payment, 1 USDC | Stellar testnet  | [`e47b3352…4872`](https://stellar.expert/explorer/testnet/tx/e47b335289a98f94008c6f3a8ed371a2e68eb2e1ee2ab35c7d238ce8d88a4872) |
+
+Earlier payments of the same run, while the price was 0.01 USDC and then 1 USDC, also went to Unified Wallet 1. Before the Withdrawal it held 3.02 USDC on Base Sepolia, 3.01 on Arbitrum Sepolia, 2.01 on Arc testnet and 2.01 on Stellar.
+
+Then the Owner withdrew everything on the live Withdraw page, with one signature:
+
+| Step                                 | Chain            | Transaction                                                                                                                    |
+| ------------------------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `RayController.withdraw`, fee-bumped | Stellar testnet  | [`d467c5cd…1867`](https://stellar.expert/explorer/testnet/tx/d467c5cd9f0b62a8ebb00cba9a8eab5d2e61c78e7cf19b2500f0792ac4971867) |
+| `receiveMessage` and burn, 3.02 USDC | Base Sepolia     | [`0x754baef4…18e3`](https://sepolia.basescan.org/tx/0x754baef4161cc007d090652a1b9f932aa63691c38cadf904a2313f80c7a418e3)        |
+| `receiveMessage` and burn, 3.01 USDC | Arbitrum Sepolia | [`0x18c939ab…3698`](https://sepolia.arbiscan.io/tx/0x18c939ab863abc22f9b9db55f371f32aa20849ccbd01b6a81afbcde743233698)         |
+| `receiveMessage` and burn, 2.01 USDC | Arc testnet      | [`0x66b5ac82…8262`](https://testnet.arcscan.app/tx/0x66b5ac822fef782ffbdd9658191f181c86ae17847637898a980be72e5a1c8262)         |
+| `mint_and_forward` from Base Sepolia | Stellar testnet  | [`a8f424e4…88bc`](https://stellar.expert/explorer/testnet/tx/a8f424e40460ebd9a653906db25b367d63587db79916f93a0fd10ad40b9988bc) |
+| `mint_and_forward` from Arbitrum     | Stellar testnet  | [`ff9df881…323e`](https://stellar.expert/explorer/testnet/tx/ff9df881a47489355e32a5418b08829d35f44e1c0bbe5e2368f4de7717bf323e) |
+| `mint_and_forward` from Arc testnet  | Stellar testnet  | [`4fae193f…17ca`](https://stellar.expert/explorer/testnet/tx/4fae193f3bf3c10a64715151ab923622339e98baf2451b07297867975aa017ca) |
+
+- The Withdrawal is `d467c5cd9f0b62a8ebb00cba9a8eab5d2e61c78e7cf19b2500f0792ac4971867`. The quote held 3 EVM Legs, `{ base-sepolia, 3020000, maxFee 472 }`, `{ arbitrum-sepolia, 3010000, maxFee 471 }` and `{ arc-testnet, 2010000, maxFee 0 }`, and one Stellar Leg of 20,100,000.
+- The Relayer in the app's Worker fee-bumped the Owner's transaction (ledger 6,398,384) from `GDSZTNUL7OB56SKPZJEDVBZ4RTLF7OPMDS5CBNN4S4JVKD574QAIF2UO`, delivered each Circle message, and called `mint_and_forward` 3 times (ledgers 6,398,389, 6,398,390 and 6,398,392). The Owner's XLM was 9,998.99997 before and after: it paid no fee.
+- The Owner received 2.01, 3.019608, 3.009609 and 2.01 USDC, 10.049217 USDC in total, 44 seconds after the Withdrawal was sent. Circle's fees were 392 and 391 subunits on Base Sepolia and Arbitrum Sepolia, and 0 on Arc testnet. After the run, the 3 EVM Receiving addresses hold 0.
+
+The Withdraw page shows this Withdrawal as **Partly done**, with the Arbitrum Sepolia Leg not arrived. That is wrong: the mint for that Leg succeeded on chain (`ff9df881…323e`), but the Relayer did not save it. Each later run called `mint_and_forward` again and was refused with `NonceAlreadyUsed` (`Error(Contract, #6908)`), until the Durable Object stopped. [Issue #67](https://github.com/ray-protocol/ray/issues/67) records the fix.
+
+Two failures came before the payments above. Both were fixed during the run:
+
+- The Facilitator refused Base Sepolia payments with `invalid_exact_evm_transaction_failed`, because `sepolia.base.org` answered `429` to `eth_sendRawTransaction`. Nothing was sent. Publicnode fixed it ([#66](https://github.com/ray-protocol/ray/pull/66)).
+- Payments of 0.01 USDC could not be withdrawn, because each Leg must move at least 1 USDC. The price went up to 1 USDC.
+
 ## Dec 22, 2026: one approval withdraws from Stellar and Base Sepolia
 
 The Relayer carried a Withdrawal with a Stellar Leg and a Base Sepolia Leg on Dec 22, 2026 at 11:27 UTC, for [issue #40](https://github.com/ray-protocol/ray/issues/40). It ran from branch `feat/withdraw-stellar-evm` (commit `3cbb6db`), with the Relayer Worker in `vp run dev` on `localhost:8788` and a script that did what the Withdraw screen does: `POST /quotes` through `@rayprotocol/relayer-client`, `checkQuote`, the Owner's one signature, `POST /withdrawals`, then `GET /withdrawals/:id` until the Withdrawal ended. It took 30 seconds.
