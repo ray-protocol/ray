@@ -169,6 +169,7 @@ export function testWorld() {
       return Promise.resolve(Result.ok({ hash: hex(bumped.hash()), ledger: 7, events }));
     },
     mintAndForward: () => Promise.resolve(Result.ok({ hash: "mint-hash", ledger: 8 })),
+    findMint: () => Promise.resolve(Result.ok(undefined)),
     xlmBalance: () => Promise.resolve(Result.ok(100n)),
     usdcBalance: (address) =>
       Promise.resolve(Result.ok(stellarReceiving.has(address) ? script.stellarBalance : 0n)),

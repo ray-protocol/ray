@@ -1,0 +1,290 @@
+{
+  "recorded": "Stellar testnet, Dec 23 2026: the Arbitrum Sepolia Leg of Withdrawal d467c5cd…1867, minted in ff9df881…323e",
+  "burn": {
+    "message": "0x00000001000000030000001b3e428daf9c482770253436a5c8e736c6ef5eeb6f0856058a99765bda787f342d0000000000000000000000008fe6b999dc680ccfdd5bf7eb0974218be2542daada6f9ee0786c812344d82817ef19b648b4af120f8bd10bf658e6b99eacff24b83de86ac50b47eaf2840fe23e48179551660fd1072fba6f445d4a6bd7af4ab93e000003e8000003e80000000100000000000000000000000075faf114eafb1bdbe2f0316df893fd58ce46aa4d3de86ac50b47eaf2840fe23e48179551660fd1072fba6f445d4a6bd7af4ab93e00000000000000000000000000000000000000000000000000000000002dedd00000000000000000000000004ce7c2ce88ca777b611b949bfc27825dd6cf73bd00000000000000000000000000000000000000000000000000000000000001d70000000000000000000000000000000000000000000000000000000000000187000000000000000000000000000000000000000000000000000000000061e53300000000000000000000000000000000000000000000000000000000000000384741344b3554534f4c4d4e5532564432584335364749323755554557564f4c56374e594350564b4e4349334c355646434b51375150544b35",
+    "attestation": "0x447bb2b866c071c667e2420ca800323d71f6a18c2437204b4c76df6cc55bdadc67ed0e79c68dc58940adafb996b82f18ed3c2f129fec3c5c9124973125f2e2b91bd82c6c924b522de71e2b72fe8622088822da94a31eaa975352646c28e1aadcc3763cfae7c78f4b6b9fcba2912d93dadf53306c597ec1fd2f62257912cc02bad71c"
+  },
+  "answers": {
+    "mintAndForward": [
+      {
+        "method": "getLedgerEntries",
+        "params": {
+          "keys": ["AAAAAAAAAAATmPYsbRpFfFG6aktfPb0vafypMhYhjciZfkFr0X2Tyg=="]
+        },
+        "answer": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": {
+            "entries": [
+              {
+                "key": "AAAAAAAAAAATmPYsbRpFfFG6aktfPb0vafypMhYhjciZfkFr0X2Tyg==",
+                "xdr": "AAAAAAAAAAATmPYsbRpFfFG6aktfPb0vafypMhYhjciZfkFr0X2TygAAABdIdugAAFDNZgAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAA",
+                "lastModifiedLedgerSeq": 5295462,
+                "extXdr": "AAAAAA=="
+              }
+            ],
+            "latestLedger": 6405563
+          }
+        }
+      },
+      {
+        "method": "simulateTransaction",
+        "params": {
+          "transaction": "AAAAAgAAAAATmPYsbRpFfFG6aktfPb0vafypMhYhjciZfkFr0X2TygAAAGQAUM1mAAAAAQAAAAEAAAAAAAAAAAAAAABrLBe+AAAAAAAAAAEAAAAAAAAAGAAAAAAAAAABPehqxQtH6vKED+I+SBeVUWYP0Qcvum9EXUpr169KuT4AAAAQbWludF9hbmRfZm9yd2FyZAAAAAIAAAANAAAB0AAAAAEAAAADAAAAGz5Cja+cSCdwJTQ2pcjnNsbvXutvCFYFipl2W9p4fzQtAAAAAAAAAAAAAAAAj+a5mdxoDM/dW/frCXQhi+JULarab57geGyBI0TYKBfvGbZItK8SD4vRC/ZY5rmerP8kuD3oasULR+ryhA/iPkgXlVFmD9EHL7pvRF1Ka9evSrk+AAAD6AAAA+gAAAABAAAAAAAAAAAAAAAAdfrxFOr7G9vi8DFt+JP9WM5Gqk096GrFC0fq8oQP4j5IF5VRZg/RBy+6b0RdSmvXr0q5PgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALe3QAAAAAAAAAAAAAAAATOfCzojKd3thG5Sb/CeCXdbPc70AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB1wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABh5TMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOEdBNEs1VFNPTE1OVTJWRDJYQzU2R0kyN1VVRVdWT0xWN05ZQ1BWS05DSTNMNVZGQ0tRN1FQVEs1AAAADQAAAIJEe7K4ZsBxxmfiQgyoADI9cfahjCQ3IEtMdt9sxVva3GftDnnGjcWJQK2vuZa4LxjtPC8Sn+w8XJEklzEl8uK5G9gsbJJLUi3nHity/oYiCIgi2pSjHqqXU1JkbCjhqtzDdjz658ePS2ufy6KRLZPa31MwbFl+wf0vYiV5EswCutccAAAAAAAAAAAAAAAAAAA=",
+          "useUpgradedAuth": true
+        },
+        "answer": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": {
+            "error": "HostError: Error(Contract, #6908)",
+            "events": [
+              "AAAAAAAAAAAAAAAAAAAAAgAAAAAAAAADAAAADwAAAAdmbl9jYWxsAAAAAA0AAAAgPehqxQtH6vKED+I+SBeVUWYP0Qcvum9EXUpr169KuT4AAAAPAAAAEG1pbnRfYW5kX2ZvcndhcmQAAAAQAAAAAQAAAAIAAAANAAAB0AAAAAEAAAADAAAAGz5Cja+cSCdwJTQ2pcjnNsbvXutvCFYFipl2W9p4fzQtAAAAAAAAAAAAAAAAj+a5mdxoDM/dW/frCXQhi+JULarab57geGyBI0TYKBfvGbZItK8SD4vRC/ZY5rmerP8kuD3oasULR+ryhA/iPkgXlVFmD9EHL7pvRF1Ka9evSrk+AAAD6AAAA+gAAAABAAAAAAAAAAAAAAAAdfrxFOr7G9vi8DFt+JP9WM5Gqk096GrFC0fq8oQP4j5IF5VRZg/RBy+6b0RdSmvXr0q5PgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALe3QAAAAAAAAAAAAAAAATOfCzojKd3thG5Sb/CeCXdbPc70AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB1wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABh5TMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOEdBNEs1VFNPTE1OVTJWRDJYQzU2R0kyN1VVRVdWT0xWN05ZQ1BWS05DSTNMNVZGQ0tRN1FQVEs1AAAADQAAAIJEe7K4ZsBxxmfiQgyoADI9cfahjCQ3IEtMdt9sxVva3GftDnnGjcWJQK2vuZa4LxjtPC8Sn+w8XJEklzEl8uK5G9gsbJJLUi3nHity/oYiCIgi2pSjHqqXU1JkbCjhqtzDdjz658ePS2ufy6KRLZPa31MwbFl+wf0vYiV5EswCutccAAA=",
+              "AAAAAAAAAAAAAAABPehqxQtH6vKED+I+SBeVUWYP0Qcvum9EXUpr169KuT4AAAACAAAAAAAAAAMAAAAPAAAAB2ZuX2NhbGwAAAAADQAAACDab57geGyBI0TYKBfvGbZItK8SD4vRC/ZY5rmerP8kuAAAAA8AAAAPZ2V0X2xvY2FsX3Rva2VuAAAAABAAAAABAAAAAgAAAAMAAAADAAAADQAAACAAAAAAAAAAAAAAAAB1+vEU6vsb2+LwMW34k/1YzkaqTQ==",
+              "AAAAAAAAAAAAAAAB2m+e4HhsgSNE2CgX7xm2SLSvEg+L0Qv2WOa5nqz/JLgAAAACAAAAAAAAAAIAAAAPAAAACWZuX3JldHVybgAAAAAAAA8AAAAPZ2V0X2xvY2FsX3Rva2VuAAAAABIAAAABUEXNXsBymnaP1a0CUFhS308Cjc6DDlrFIgm6SEg7LwE=",
+              "AAAAAAAAAAAAAAABPehqxQtH6vKED+I+SBeVUWYP0Qcvum9EXUpr169KuT4AAAACAAAAAAAAAAMAAAAPAAAAB2ZuX2NhbGwAAAAADQAAACBQRc1ewHKado/VrQJQWFLfTwKNzoMOWsUiCbpISDsvAQAAAA8AAAAHYmFsYW5jZQAAAAASAAAAAT3oasULR+ryhA/iPkgXlVFmD9EHL7pvRF1Ka9evSrk+",
+              "AAAAAAAAAAAAAAABUEXNXsBymnaP1a0CUFhS308Cjc6DDlrFIgm6SEg7LwEAAAACAAAAAAAAAAIAAAAPAAAACWZuX3JldHVybgAAAAAAAA8AAAAHYmFsYW5jZQAAAAAKAAAAAAAAAAAAAAAABMSl8A==",
+              "AAAAAAAAAAAAAAABPehqxQtH6vKED+I+SBeVUWYP0Qcvum9EXUpr169KuT4AAAACAAAAAAAAAAMAAAAPAAAAB2ZuX2NhbGwAAAAADQAAACBT5kxKVk39vYPIkskWI/jgRiOFUM/xGHKvLeKcUQigCgAAAA8AAAAPcmVjZWl2ZV9tZXNzYWdlAAAAABAAAAABAAAAAwAAABIAAAABPehqxQtH6vKED+I+SBeVUWYP0Qcvum9EXUpr169KuT4AAAANAAAB0AAAAAEAAAADAAAAGz5Cja+cSCdwJTQ2pcjnNsbvXutvCFYFipl2W9p4fzQtAAAAAAAAAAAAAAAAj+a5mdxoDM/dW/frCXQhi+JULarab57geGyBI0TYKBfvGbZItK8SD4vRC/ZY5rmerP8kuD3oasULR+ryhA/iPkgXlVFmD9EHL7pvRF1Ka9evSrk+AAAD6AAAA+gAAAABAAAAAAAAAAAAAAAAdfrxFOr7G9vi8DFt+JP9WM5Gqk096GrFC0fq8oQP4j5IF5VRZg/RBy+6b0RdSmvXr0q5PgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALe3QAAAAAAAAAAAAAAAATOfCzojKd3thG5Sb/CeCXdbPc70AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB1wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABh5TMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOEdBNEs1VFNPTE1OVTJWRDJYQzU2R0kyN1VVRVdWT0xWN05ZQ1BWS05DSTNMNVZGQ0tRN1FQVEs1AAAADQAAAIJEe7K4ZsBxxmfiQgyoADI9cfahjCQ3IEtMdt9sxVva3GftDnnGjcWJQK2vuZa4LxjtPC8Sn+w8XJEklzEl8uK5G9gsbJJLUi3nHity/oYiCIgi2pSjHqqXU1JkbCjhqtzDdjz658ePS2ufy6KRLZPa31MwbFl+wf0vYiV5EswCutccAAA=",
+              "AAAAAAAAAAAAAAABU+ZMSlZN/b2DyJLJFiP44EYjhVDP8Rhyry3inFEIoAoAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAABr8AAAAEAAAAAEAAAACAAAADgAAABtmYWlsaW5nIHdpdGggY29udHJhY3QgZXJyb3IAAAAAAwAAGvw=",
+              "AAAAAAAAAAAAAAABU+ZMSlZN/b2DyJLJFiP44EYjhVDP8Rhyry3inFEIoAoAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAABr8AAAADgAAAEtlc2NhbGF0aW5nIGVycm9yIHRvIFZNIHRyYXAgZnJvbSBmYWlsZWQgaG9zdCBmdW5jdGlvbiBjYWxsOiBmYWlsX3dpdGhfZXJyb3IA",
+              "AAAAAAAAAAAAAAABU+ZMSlZN/b2DyJLJFiP44EYjhVDP8Rhyry3inFEIoAoAAAACAAAAAAAAAAEAAAAPAAAAA2xvZwAAAAAQAAAAAQAAAAMAAAAOAAAAHlZNIGNhbGwgdHJhcHBlZCB3aXRoIEhvc3RFcnJvcgAAAAAADwAAAA9yZWNlaXZlX21lc3NhZ2UAAAAAAgAAAAAAABr8",
+              "AAAAAAAAAAAAAAABPehqxQtH6vKED+I+SBeVUWYP0Qcvum9EXUpr169KuT4AAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAABr8AAAAEAAAAAEAAAADAAAADgAAABRjb250cmFjdCBjYWxsIGZhaWxlZAAAAA8AAAAPcmVjZWl2ZV9tZXNzYWdlAAAAABAAAAABAAAAAwAAABIAAAABPehqxQtH6vKED+I+SBeVUWYP0Qcvum9EXUpr169KuT4AAAANAAAB0AAAAAEAAAADAAAAGz5Cja+cSCdwJTQ2pcjnNsbvXutvCFYFipl2W9p4fzQtAAAAAAAAAAAAAAAAj+a5mdxoDM/dW/frCXQhi+JULarab57geGyBI0TYKBfvGbZItK8SD4vRC/ZY5rmerP8kuD3oasULR+ryhA/iPkgXlVFmD9EHL7pvRF1Ka9evSrk+AAAD6AAAA+gAAAABAAAAAAAAAAAAAAAAdfrxFOr7G9vi8DFt+JP9WM5Gqk096GrFC0fq8oQP4j5IF5VRZg/RBy+6b0RdSmvXr0q5PgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALe3QAAAAAAAAAAAAAAAATOfCzojKd3thG5Sb/CeCXdbPc70AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB1wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABh5TMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOEdBNEs1VFNPTE1OVTJWRDJYQzU2R0kyN1VVRVdWT0xWN05ZQ1BWS05DSTNMNVZGQ0tRN1FQVEs1AAAADQAAAIJEe7K4ZsBxxmfiQgyoADI9cfahjCQ3IEtMdt9sxVva3GftDnnGjcWJQK2vuZa4LxjtPC8Sn+w8XJEklzEl8uK5G9gsbJJLUi3nHity/oYiCIgi2pSjHqqXU1JkbCjhqtzDdjz658ePS2ufy6KRLZPa31MwbFl+wf0vYiV5EswCutccAAA=",
+              "AAAAAAAAAAAAAAABPehqxQtH6vKED+I+SBeVUWYP0Qcvum9EXUpr169KuT4AAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAABr8AAAADgAAAEBlc2NhbGF0aW5nIGVycm9yIHRvIFZNIHRyYXAgZnJvbSBmYWlsZWQgaG9zdCBmdW5jdGlvbiBjYWxsOiBjYWxs",
+              "AAAAAAAAAAAAAAABPehqxQtH6vKED+I+SBeVUWYP0Qcvum9EXUpr169KuT4AAAACAAAAAAAAAAEAAAAPAAAAA2xvZwAAAAAQAAAAAQAAAAMAAAAOAAAAHlZNIGNhbGwgdHJhcHBlZCB3aXRoIEhvc3RFcnJvcgAAAAAADwAAABBtaW50X2FuZF9mb3J3YXJkAAAAAgAAAAAAABr8"
+            ],
+            "latestLedger": 6405563
+          }
+        }
+      }
+    ],
+    "findMint": [
+      {
+        "method": "getHealth",
+        "params": null,
+        "answer": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": {
+            "status": "healthy",
+            "latestLedger": 6405563,
+            "latestLedgerCloseTime": "1798051473",
+            "oldestLedger": 6284604,
+            "oldestLedgerCloseTime": "1797446674",
+            "ledgerRetentionWindow": 120960
+          }
+        }
+      },
+      {
+        "method": "getEvents",
+        "params": {
+          "filters": [
+            {
+              "type": "contract",
+              "contractIds": ["CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY"],
+              "topics": [
+                [
+                  "AAAADwAAABBtZXNzYWdlX3JlY2VpdmVk",
+                  "*",
+                  "AAAADQAAACA+Qo2vnEgncCU0NqXI5zbG717rbwhWBYqZdlvaeH80LQ==",
+                  "*"
+                ]
+              ]
+            }
+          ],
+          "pagination": {
+            "limit": 1
+          },
+          "startLedger": 6380000
+        },
+        "answer": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": {
+            "events": [],
+            "cursor": "0027444841021439999-4294967295",
+            "latestLedger": 6405563,
+            "oldestLedger": 6284604,
+            "latestLedgerCloseTime": "1798051473",
+            "oldestLedgerCloseTime": "1797446674"
+          }
+        }
+      },
+      {
+        "method": "getEvents",
+        "params": {
+          "filters": [
+            {
+              "type": "contract",
+              "contractIds": ["CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY"],
+              "topics": [
+                [
+                  "AAAADwAAABBtZXNzYWdlX3JlY2VpdmVk",
+                  "*",
+                  "AAAADQAAACA+Qo2vnEgncCU0NqXI5zbG717rbwhWBYqZdlvaeH80LQ==",
+                  "*"
+                ]
+              ]
+            }
+          ],
+          "pagination": {
+            "cursor": "0027444841021439999-4294967295",
+            "limit": 1
+          }
+        },
+        "answer": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": {
+            "events": [
+              {
+                "type": "contract",
+                "ledger": 6398390,
+                "ledgerClosedAt": "2026-12-23T08:46:48Z",
+                "contractId": "CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY",
+                "id": "0027480875797188608-0000000006",
+                "operationIndex": 0,
+                "transactionIndex": 33,
+                "txHash": "ff9df881a47489355e32a5418b08829d35f44e1c0bbe5e2368f4de7717bf323e",
+                "topic": [
+                  "AAAADwAAABBtZXNzYWdlX3JlY2VpdmVk",
+                  "AAAAEgAAAAE96GrFC0fq8oQP4j5IF5VRZg/RBy+6b0RdSmvXr0q5Pg==",
+                  "AAAADQAAACA+Qo2vnEgncCU0NqXI5zbG717rbwhWBYqZdlvaeH80LQ==",
+                  "AAAAAwAAA+g="
+                ],
+                "value": "AAAAEQAAAAEAAAADAAAADwAAAAxtZXNzYWdlX2JvZHkAAAANAAABPAAAAAEAAAAAAAAAAAAAAAB1+vEU6vsb2+LwMW34k/1YzkaqTT3oasULR+ryhA/iPkgXlVFmD9EHL7pvRF1Ka9evSrk+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAt7dAAAAAAAAAAAAAAAABM58LOiMp3e2EblJv8J4Jd1s9zvQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHXAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGHlMwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4R0E0SzVUU09MTU5VMlZEMlhDNTZHSTI3VVVFV1ZPTFY3TllDUFZLTkNJM0w1VkZDS1E3UVBUSzUAAAAPAAAABnNlbmRlcgAAAAAADQAAACAAAAAAAAAAAAAAAACP5rmZ3GgMz91b9+sJdCGL4lQtqgAAAA8AAAANc291cmNlX2RvbWFpbgAAAAAAAAMAAAAD"
+              }
+            ],
+            "cursor": "0027480875797188608-0000000006",
+            "latestLedger": 6405563,
+            "oldestLedger": 6284604,
+            "latestLedgerCloseTime": "1798051473",
+            "oldestLedgerCloseTime": "1797446674"
+          }
+        }
+      }
+    ],
+    "findNoMint": [
+      {
+        "method": "getHealth",
+        "params": null,
+        "answer": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": {
+            "status": "healthy",
+            "latestLedger": 6405563,
+            "latestLedgerCloseTime": "1798051473",
+            "oldestLedger": 6284604,
+            "oldestLedgerCloseTime": "1797446674",
+            "ledgerRetentionWindow": 120960
+          }
+        }
+      },
+      {
+        "method": "getEvents",
+        "params": {
+          "filters": [
+            {
+              "type": "contract",
+              "contractIds": ["CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY"],
+              "topics": [
+                [
+                  "AAAADwAAABBtZXNzYWdlX3JlY2VpdmVk",
+                  "*",
+                  "AAAADQAAACCrq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urqw==",
+                  "*"
+                ]
+              ]
+            }
+          ],
+          "pagination": {
+            "limit": 1
+          },
+          "startLedger": 6385000
+        },
+        "answer": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": {
+            "events": [],
+            "cursor": "0027466315857919999-4294967295",
+            "latestLedger": 6405563,
+            "oldestLedger": 6284604,
+            "latestLedgerCloseTime": "1798051473",
+            "oldestLedgerCloseTime": "1797446674"
+          }
+        }
+      },
+      {
+        "method": "getEvents",
+        "params": {
+          "filters": [
+            {
+              "type": "contract",
+              "contractIds": ["CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY"],
+              "topics": [
+                [
+                  "AAAADwAAABBtZXNzYWdlX3JlY2VpdmVk",
+                  "*",
+                  "AAAADQAAACCrq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urqw==",
+                  "*"
+                ]
+              ]
+            }
+          ],
+          "pagination": {
+            "cursor": "0027466315857919999-4294967295",
+            "limit": 1
+          }
+        },
+        "answer": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": {
+            "events": [],
+            "cursor": "0027509261235912703-4294967295",
+            "latestLedger": 6405563,
+            "oldestLedger": 6284604,
+            "latestLedgerCloseTime": "1798051473",
+            "oldestLedgerCloseTime": "1797446674"
+          }
+        }
+      },
+      {
+        "method": "getEvents",
+        "params": {
+          "filters": [
+            {
+              "type": "contract",
+              "contractIds": ["CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY"],
+              "topics": [
+                [
+                  "AAAADwAAABBtZXNzYWdlX3JlY2VpdmVk",
+                  "*",
+                  "AAAADQAAACCrq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urqw==",
+                  "*"
+                ]
+              ]
+            }
+          ],
+          "pagination": {
+            "cursor": "0027509261235912703-4294967295",
+            "limit": 1
+          }
+        },
+        "answer": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": {
+            "events": [],
+            "cursor": "0027511687892434943-4294967295",
+            "latestLedger": 6405563,
+            "oldestLedger": 6284604,
+            "latestLedgerCloseTime": "1798051473",
+            "oldestLedgerCloseTime": "1797446674"
+          }
+        }
+      }
+    ]
+  }
+}

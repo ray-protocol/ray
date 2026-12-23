@@ -11,9 +11,12 @@ import type {
   EvmLegRequest,
   LegProgress,
   LegRequest,
+  Mint,
   StellarLegProgress,
   StellarLegRequest,
 } from "./plan.ts";
+import type { AttestedMessage } from "../cctp/message.ts";
+import { NonceAlreadyUsedError } from "./ports.ts";
 import type {
   CctpAttestations,
   EvmChainClient,
@@ -63,6 +66,8 @@ export type SignedProgress = Quote & {
   readonly stage: "signed";
   readonly withdrawal: SignedWithdrawal;
 };
+
+type LegRun = Pick<SubmittedProgress, "receivingAddress" | "recipient" | "withdrawal">;
 
 export type WithdrawalProgress = QuotedProgress | SignedProgress | SubmittedProgress;
 
@@ -401,8 +406,29 @@ export function createWithdrawalService({
       });
     });
 
+  const recipientUsdc = async (recipient: string): Promise<string | undefined> =>
+    (await stellar.usdcBalance(recipient)).match({
+      ok: (balance) => (balance ?? 0n).toString(),
+      err: (error) => {
+        log(`   ${error.message}`);
+        return undefined;
+      },
+    });
+
+  const earlierMint = async (burn: AttestedMessage, fromLedger: number): Promise<Mint> =>
+    (await stellar.findMint(burn, fromLedger)).match({
+      ok: (found): Mint =>
+        found === undefined
+          ? { receivedEarlier: true }
+          : { hash: found.hash, ledger: found.ledger },
+      err: (error): Mint => {
+        log(`   ${error.message}`);
+        return { receivedEarlier: true };
+      },
+    });
+
   const advanceLeg = async (
-    run: Pick<Quote, "receivingAddress" | "recipient">,
+    run: LegRun,
     leg: LegProgress,
   ): Promise<Result<LegProgress, LegStoppedError>> => {
     const evm = chains[leg.chain];
@@ -500,25 +526,28 @@ export function createWithdrawalService({
           .mapError(stopsLeg(leg));
       }
       case "burnAttested": {
-        const minted = await Result.gen(async function* () {
-          say("call mint_and_forward");
-          const before = yield* Result.await(stellar.usdcBalance(run.recipient));
-          const mint = yield* Result.await(stellar.mintAndForward(leg.burn));
-          const after = yield* Result.await(stellar.usdcBalance(run.recipient));
-          return Result.ok({ mint, before: before ?? 0n, after: after ?? 0n });
+        say("call mint_and_forward");
+        const before = await recipientUsdc(run.recipient);
+        const sent = await stellar.mintAndForward(leg.burn);
+        if (sent.isErr() && NonceAlreadyUsedError.is(sent.error)) {
+          say(sent.error.message);
+          const mint = await earlierMint(leg.burn, run.withdrawal.ledger);
+          return Result.ok({ ...leg, stage: "minted", mint });
+        }
+        if (sent.isErr()) {
+          return Result.err(stopsLeg(leg)(sent.error));
+        }
+        const after = await recipientUsdc(run.recipient);
+        return Result.ok({
+          ...leg,
+          stage: "minted",
+          mint: {
+            hash: sent.value.hash,
+            ledger: sent.value.ledger,
+            recipientUsdcBefore: before,
+            recipientUsdcAfter: after,
+          },
         });
-        return minted
-          .map(({ mint, before, after }): LegProgress => ({
-            ...leg,
-            stage: "minted",
-            mint: {
-              hash: mint.hash,
-              ledger: mint.ledger,
-              recipientUsdcBefore: before.toString(),
-              recipientUsdcAfter: after.toString(),
-            },
-          }))
-          .mapError(stopsLeg(leg));
       }
       case "minted":
       case "failed":
@@ -531,7 +560,7 @@ export function createWithdrawalService({
   };
 
   const relayLeg = async (
-    run: Pick<Quote, "receivingAddress" | "recipient">,
+    run: LegRun,
     leg: LegProgress,
     update: (leg: LegProgress) => void,
   ): Promise<StuckLeg | undefined> => {

@@ -47,12 +47,14 @@ export type LegQuote = {
 
 export type Delivery = { readonly hash: Hex; readonly relayer: Address };
 
-export type Mint = {
-  readonly hash: string;
-  readonly ledger: number;
-  readonly recipientUsdcBefore: string;
-  readonly recipientUsdcAfter: string;
-};
+export type Mint =
+  | {
+      readonly hash: string;
+      readonly ledger: number;
+      readonly recipientUsdcBefore?: string | undefined;
+      readonly recipientUsdcAfter?: string | undefined;
+    }
+  | { readonly hash?: undefined; readonly receivedEarlier: true };
 
 export type LegFailure = {
   readonly amount: string;

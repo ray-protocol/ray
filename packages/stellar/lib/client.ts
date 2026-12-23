@@ -3,6 +3,7 @@ import { STELLAR_TESTNET } from "@rayprotocol/core/chains";
 import {
   AlreadyFeeBumpedError,
   FeeBumpError,
+  NonceAlreadyUsedError,
   NotAWithdrawalError,
   StellarTransactionError,
   TransactionXdrError,
@@ -12,6 +13,7 @@ import {
 import type {
   ContractEvent,
   InspectedWithdrawal,
+  Landed,
   SentTransaction,
   StellarClient,
   StellarLeg,
@@ -35,13 +37,15 @@ import {
 } from "@stellar/stellar-sdk";
 import { Result, TaggedError } from "better-result";
 import { hexToBytes } from "viem";
-import { USDC, call } from "./rpc.ts";
+import { USDC, call, causeText } from "./rpc.ts";
 
 export type StellarRpc = Pick<
   rpc.Server,
   | "getAccount"
   | "getAccountEntry"
   | "getAssetBalance"
+  | "getEvents"
+  | "getHealth"
   | "getTransaction"
   | "prepareTransaction"
   | "sendTransaction"
@@ -73,6 +77,9 @@ const RESEND_ATTEMPTS = 5;
 const RESEND_AFTER_MS = 2000;
 
 const WITHDRAW_ARGUMENTS = 5;
+
+const NONCE_ALREADY_USED = "Error(Contract, #6908)";
+const MAX_MESSAGE_RECEIVED_PAGES = 20;
 
 function withdrawArgs({
   owner,
@@ -402,12 +409,17 @@ function submit(
   });
 }
 
+const isNonceAlreadyUsed = ({ cause }: Readonly<{ cause: unknown }>): boolean =>
+  causeText(cause).includes(NONCE_ALREADY_USED);
+
 function mintAndForward(
   server: StellarRpc,
   sleep: (ms: number) => Promise<void>,
   feeSource: Keypair,
   burn: AttestedMessage,
-): Promise<Result<SentTransaction, StellarRpcError | StellarTransactionError>> {
+): Promise<
+  Result<SentTransaction, StellarRpcError | StellarTransactionError | NonceAlreadyUsedError>
+> {
   return Result.gen(async function* () {
     const prepared = yield* Result.await(
       prepare(
@@ -418,11 +430,72 @@ function mintAndForward(
           xdr.ScVal.scvBytes(Buffer.from(hexToBytes(burn.message))),
           xdr.ScVal.scvBytes(Buffer.from(hexToBytes(burn.attestation))),
         ),
+      ).then((result) =>
+        result.mapError((error) =>
+          isNonceAlreadyUsed(error)
+            ? new NonceAlreadyUsedError({ nonce: burn.header.nonce, cause: error })
+            : error,
+        ),
       ),
     );
     prepared.sign(feeSource);
     const minted = yield* Result.await(submit(server, sleep, prepared));
     return Result.ok(minted);
+  });
+}
+
+const messageReceivedFilter = (burn: AttestedMessage): rpc.Api.EventFilter => ({
+  type: "contract",
+  contractIds: [STELLAR_TESTNET.messageTransmitter],
+  topics: [
+    [
+      xdr.ScVal.scvSymbol("message_received").toXDR("base64"),
+      "*",
+      xdr.ScVal.scvBytes(Buffer.from(hexToBytes(burn.header.nonce))).toXDR("base64"),
+      "*",
+    ],
+  ],
+});
+
+const cursorLedger = (cursor: string): number => Number(BigInt(cursor.split("-")[0] ?? "0") >> 32n);
+
+const scannedToEnd = ({
+  cursor,
+  latestLedger,
+}: Readonly<{ cursor: string; latestLedger: number }>): boolean =>
+  cursor === "" || cursorLedger(cursor) >= latestLedger;
+
+function findMint(
+  server: StellarRpc,
+  burn: AttestedMessage,
+  fromLedger: number,
+): Promise<Result<Landed | undefined, StellarRpcError>> {
+  return Result.gen(async function* () {
+    const filters = [messageReceivedFilter(burn)];
+    const health = yield* Result.await(call("getHealth", () => server.getHealth()));
+    let page = yield* Result.await(
+      call("getEvents", () =>
+        server.getEvents({
+          filters,
+          startLedger: Math.max(fromLedger, health.oldestLedger),
+          limit: 1,
+        }),
+      ),
+    );
+    for (
+      let pages = 1;
+      page.events.length === 0 && !scannedToEnd(page) && pages < MAX_MESSAGE_RECEIVED_PAGES;
+      pages++
+    ) {
+      const { cursor } = page;
+      page = yield* Result.await(
+        call("getEvents", () => server.getEvents({ filters, cursor, limit: 1 })),
+      );
+    }
+    const [event] = page.events;
+    return Result.ok(
+      event === undefined ? undefined : { hash: event.txHash, ledger: event.ledger },
+    );
   });
 }
 
@@ -534,6 +607,7 @@ export function createStellarClient(
             }),
         }).andThenAsync((transaction) => submit(server, sleep, transaction)),
       mintAndForward: (burn) => oneAtATime(() => mintAndForward(server, sleep, feeSource, burn)),
+      findMint: (burn, fromLedger) => findMint(server, burn, fromLedger),
       xlmBalance: (account) => xlmBalance(server, account),
       usdcBalance: (address) => usdcBalance(server, address),
     };

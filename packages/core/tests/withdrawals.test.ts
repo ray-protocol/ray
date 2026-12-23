@@ -4,7 +4,9 @@ import { STELLAR_TESTNET, evmTestnet } from "../chains.ts";
 import type { EvmChainName } from "../chains.ts";
 import {
   EvmRpcError,
+  NonceAlreadyUsedError,
   NotAWithdrawalError,
+  StellarRpcError,
   createWithdrawalService,
   isSameWithdrawal,
   splitRequests,
@@ -15,6 +17,7 @@ import { withdrawalTotal } from "../relayer.ts";
 import type {
   CctpAttestations,
   EvmChainClient,
+  Landed,
   LegOutcome,
   StellarClient,
   WithdrawCall,
@@ -73,8 +76,31 @@ const STELLAR_LEG_SENT = [
   },
 ];
 
-function fakeStellar(): StellarClient {
+type MintAnswer = "lands" | "nonceUsed" | "refused";
+
+type StellarScript = {
+  readonly mints?: ReadonlyArray<MintAnswer>;
+  readonly failingReads?: "afterMint" | "afterQuote";
+  readonly earlierMint?: Landed;
+  readonly searchedFrom?: (fromLedger: number) => void;
+};
+
+const usdcReadFails = () =>
+  Promise.resolve(
+    Result.err(
+      new StellarRpcError({
+        operation: "getAssetBalance",
+        message: "Stellar RPC getAssetBalance failed: 503",
+        cause: undefined,
+      }),
+    ),
+  );
+
+function fakeStellar(script: StellarScript = {}): StellarClient {
   let recipientUsdc = 0n;
+  let minted = false;
+  let mintCalls = 0;
+  let recipientReads = 0;
   let built: WithdrawCall | undefined;
   return {
     feeSource: "GFEE",
@@ -95,12 +121,43 @@ function fakeStellar(): StellarClient {
         }),
       ),
     mintAndForward: () => {
+      const answer = script.mints?.[mintCalls] ?? script.mints?.at(-1) ?? "lands";
+      mintCalls += 1;
+      if (answer === "nonceUsed") {
+        return Promise.resolve(
+          Result.err(new NonceAlreadyUsedError({ nonce: "0x01", cause: undefined })),
+        );
+      }
+      if (answer === "refused") {
+        return Promise.resolve(
+          Result.err(
+            new StellarRpcError({
+              operation: "prepareTransaction",
+              message: "Stellar RPC prepareTransaction failed: HostError: Error(Contract, #7)",
+              cause: undefined,
+            }),
+          ),
+        );
+      }
       recipientUsdc += 49_000_000n;
+      minted = true;
       return Promise.resolve(Result.ok({ hash: "mint-hash", ledger: 8 }));
     },
+    findMint: (_burn, fromLedger) => {
+      script.searchedFrom?.(fromLedger);
+      return Promise.resolve(Result.ok(script.earlierMint));
+    },
     xlmBalance: () => Promise.resolve(Result.ok(100n)),
-    usdcBalance: (address) =>
-      Promise.resolve(Result.ok(address.startsWith("C") ? 30_000_000n : recipientUsdc)),
+    usdcBalance: (address) => {
+      if (address.startsWith("C")) {
+        return Promise.resolve(Result.ok(30_000_000n));
+      }
+      recipientReads += 1;
+      return (script.failingReads === "afterQuote" && recipientReads > 1) ||
+        (minted && script.failingReads === "afterMint")
+        ? usdcReadFails()
+        : Promise.resolve(Result.ok(recipientUsdc));
+    },
   };
 }
 
@@ -113,7 +170,7 @@ const attestations: CctpAttestations = {
     Promise.resolve(Result.ok(sourceDomain === 27 ? legMessageTo(6) : attestedIn("baseBurn"))),
 };
 
-const withdrawals = (base: ChainScript) =>
+const withdrawals = (base: ChainScript, stellar: StellarScript = {}) =>
   createWithdrawalService({
     now: () => 0,
     chains: {
@@ -121,13 +178,13 @@ const withdrawals = (base: ChainScript) =>
       "arbitrum-sepolia": fakeChain("arbitrum-sepolia", { balance: 0n }),
       "arc-testnet": fakeChain("arc-testnet", { balance: 0n }),
     },
-    stellar: fakeStellar(),
+    stellar: fakeStellar(stellar),
     attestations,
     log: () => undefined,
   });
 
-const runToEnd = async (base: ChainScript) => {
-  const service = withdrawals(base);
+const runToEnd = async (base: ChainScript, stellar: StellarScript = {}) => {
+  const service = withdrawals(base, stellar);
   const saved: Array<WithdrawalProgress> = [];
   const quoted = (
     await service.quote({ owner: OWNER, index: 0, recipient: OWNER, legs: [] })
@@ -196,6 +253,92 @@ describe("a Withdrawal", () => {
     ]);
     expect(relayed.progress.legs.map((leg) => leg.stage)).toEqual(["attested"]);
     expect(saved.at(-1)?.legs.map((leg) => leg.stage)).toEqual(["attested"]);
+  });
+
+  it("ends a Leg minted with its hash when the USDC read after mint_and_forward fails", async () => {
+    const { relayed } = await runToEnd({ balance: 49_000_000n }, { failingReads: "afterMint" });
+
+    expect(relayed.stuck).toEqual([]);
+    const [leg] = relayed.progress.legs;
+    expect(leg?.stage === "minted" && leg.mint).toEqual({
+      hash: "mint-hash",
+      ledger: 8,
+      recipientUsdcBefore: "0",
+      recipientUsdcAfter: undefined,
+    });
+    expect(withdrawalStatus(relayed.progress.legs)).toBe("Done");
+  });
+
+  it("ends a Leg minted with its hash when both USDC reads around mint_and_forward fail", async () => {
+    const { relayed } = await runToEnd({ balance: 49_000_000n }, { failingReads: "afterQuote" });
+
+    const [leg] = relayed.progress.legs;
+    expect(leg?.stage === "minted" && leg.mint).toEqual({ hash: "mint-hash", ledger: 8 });
+    expect(withdrawalStatus(relayed.progress.legs)).toBe("Done");
+  });
+
+  it("ends a Leg left burnAttested minted on the next run, from the mint found after the Withdrawal's ledger", async () => {
+    const searched: Array<number> = [];
+    const { relayed: first } = await runToEnd(
+      { balance: 49_000_000n },
+      {
+        mints: ["refused", "nonceUsed"],
+        earlierMint: { hash: "earlier-mint", ledger: 9 },
+        searchedFrom: (fromLedger) => searched.push(fromLedger),
+      },
+    );
+    expect(first.progress.legs.map((leg) => leg.stage)).toEqual(["burnAttested"]);
+
+    const service = withdrawals(
+      { balance: 49_000_000n },
+      {
+        mints: ["nonceUsed"],
+        earlierMint: { hash: "earlier-mint", ledger: 9 },
+        searchedFrom: (fromLedger) => searched.push(fromLedger),
+      },
+    );
+    const second = (await service.carry(first.progress, () => undefined)).unwrap();
+
+    expect(second.stuck).toEqual([]);
+    const [leg] = second.progress.legs;
+    expect(leg?.stage === "minted" && leg.mint).toEqual({ hash: "earlier-mint", ledger: 9 });
+    expect(searched).toEqual([7]);
+    expect(withdrawalStatus(second.progress.legs)).toBe("Done");
+  });
+
+  it("ends a Leg minted with the earlier mint when mint_and_forward finds its nonce used", async () => {
+    const { relayed } = await runToEnd(
+      { balance: 49_000_000n },
+      { mints: ["nonceUsed"], earlierMint: { hash: "earlier-mint", ledger: 9 } },
+    );
+
+    expect(relayed.stuck).toEqual([]);
+    const [leg] = relayed.progress.legs;
+    expect(leg?.stage === "minted" && leg.mint).toEqual({ hash: "earlier-mint", ledger: 9 });
+    expect(withdrawalStatus(relayed.progress.legs)).toBe("Done");
+  });
+
+  it("ends a Leg minted with no hash when its nonce is used and the earlier mint can't be found", async () => {
+    const { relayed } = await runToEnd({ balance: 49_000_000n }, { mints: ["nonceUsed"] });
+
+    expect(relayed.stuck).toEqual([]);
+    const [leg] = relayed.progress.legs;
+    expect(leg?.stage === "minted" && leg.mint).toEqual({ receivedEarlier: true });
+    expect(withdrawalStatus(relayed.progress.legs)).toBe("Done");
+  });
+
+  it("keeps a Leg burnAttested when mint_and_forward fails for another reason", async () => {
+    const { relayed } = await runToEnd({ balance: 49_000_000n }, { mints: ["refused"] });
+
+    expect(relayed.stuck).toEqual([
+      {
+        chain: "base-sepolia",
+        message: "Stellar RPC prepareTransaction failed: HostError: Error(Contract, #7)",
+        retryable: true,
+      },
+    ]);
+    expect(relayed.progress.legs.map((leg) => leg.stage)).toEqual(["burnAttested"]);
+    expect(withdrawalStatus(relayed.progress.legs)).toBe("In progress");
   });
 
   it("refuses to start when no chain holds 1 USDC", async () => {

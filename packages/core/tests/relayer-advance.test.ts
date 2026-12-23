@@ -1,8 +1,100 @@
 import { describe, expect, it } from "vite-plus/test";
+import { receivingAddress, walletId } from "../wallets.ts";
 import { OWNER, quoteRequest, relayerWorld } from "./relayer-world.ts";
 import type { StellarLegResult } from "./relayer-world.ts";
 
 const FAILED_LEG = { status: "failed", amount: 49_000_000n, balance: 1n } as const;
+
+const BURN = {
+  message: "0x01",
+  attestation: "0x02",
+  header: {
+    version: 1,
+    sourceDomain: 6,
+    destinationDomain: 27,
+    nonce: `0x${"0e".repeat(32)}`,
+    sender: `0x${"00".repeat(32)}`,
+    recipient: `0x${"00".repeat(32)}`,
+    destinationCaller: `0x${"00".repeat(32)}`,
+    minFinalityThreshold: 1000,
+    finalityThresholdExecuted: 1000,
+    body: "0x",
+  },
+};
+
+const savedWithMint = (mint: unknown) => {
+  const id = walletId(OWNER, 0);
+  const progress = {
+    stage: "submitted",
+    owner: OWNER,
+    index: 0,
+    walletId: id,
+    receivingAddress: receivingAddress(id),
+    recipient: OWNER,
+    legs: [
+      {
+        stage: "minted",
+        chain: "base-sepolia",
+        domain: 6,
+        amount: "49000000",
+        maxFee: "7644",
+        feeBps: 1.3,
+        balance: "49000000",
+        message: BURN,
+        delivery: { hash: `0x${"de".repeat(32)}`, relayer: `0x${"09".padStart(40, "0")}` },
+        burn: BURN,
+        mint,
+      },
+    ],
+    withdrawal: {
+      signedXdr: "signed",
+      feeBumpXdr: "bumped",
+      feeSource: "GFEE",
+      hash: "bumped-1",
+      ownerXlmBefore: "100",
+      ledger: 7,
+      ownerXlmAfter: "100",
+    },
+  };
+  return relayerWorld({
+    before: "0003",
+    statements: [
+      `INSERT INTO withdrawals (id, owner, wallet_index, created_at, progress, attempts) VALUES ('saved', '${OWNER}', 0, 1, '${JSON.stringify(progress)}', 1)`,
+    ],
+  });
+};
+
+describe("a Withdrawal saved with a minted Leg", () => {
+  it("shows a row saved before the mint's USDC reads were optional as Done, with its mint_and_forward", async () => {
+    const world = savedWithMint({
+      hash: "old-mint",
+      ledger: 8,
+      recipientUsdcBefore: "0",
+      recipientUsdcAfter: "49000000",
+    });
+
+    const view = (await world.relayer.status("saved")).unwrap();
+
+    expect(view?.status).toBe("Done");
+    expect(view?.legs[0]).toMatchObject({
+      status: "Arrived",
+      mintAndForward: {
+        hash: "old-mint",
+        url: "https://stellar.expert/explorer/testnet/tx/old-mint",
+      },
+    });
+  });
+
+  it("shows a Leg whose message was received earlier, with no known hash, as Arrived with no mint_and_forward", async () => {
+    const world = savedWithMint({ receivedEarlier: true });
+
+    const view = (await world.relayer.status("saved")).unwrap();
+
+    expect(view?.status).toBe("Done");
+    expect(view?.legs[0]?.status).toBe("Arrived");
+    expect(view?.legs[0]?.mintAndForward).toBeUndefined();
+  });
+});
 
 describe("carrying a Withdrawal", () => {
   it("delivers each Leg and ends Done, with the hashes on Stellar and on the EVM chain", async () => {

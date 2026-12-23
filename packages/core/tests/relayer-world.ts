@@ -22,6 +22,7 @@ import type {
 import { stellarReceivingAddress, walletId } from "../wallets.ts";
 import { attestedIn } from "./attested.ts";
 import { testDatabase } from "./database.ts";
+import type { Seed } from "./database.ts";
 
 export const OWNER = "GAR6BU7ETK6J4UFBLF4J5MSTW5RN7DUYADYKAEPZ3VAMFLWC4EI4A3PP";
 export const OTHER_G = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
@@ -79,7 +80,7 @@ const stellarReceivingAddresses: ReadonlySet<string> = new Set(
   [0, 1, 2].map((index) => stellarReceivingAddress(walletId(OWNER, index))),
 );
 
-export function relayerWorld() {
+export function relayerWorld(seed?: Seed) {
   let clock = START;
   let quotes = 0;
   const script: Script = {
@@ -292,6 +293,7 @@ export function relayerWorld() {
       }
       return Promise.resolve(Result.ok({ hash: "mint-hash", ledger: 8 }));
     },
+    findMint: () => Promise.resolve(Result.ok(undefined)),
     xlmBalance: () => Promise.resolve(Result.ok(100n)),
     usdcBalance: (address) =>
       Promise.resolve(
@@ -324,7 +326,7 @@ export function relayerWorld() {
   };
 
   const relayer = createRelayerService({
-    db: testDatabase(),
+    db: testDatabase(seed),
     now: () => clock,
     chains: {
       "base-sepolia": chain("base-sepolia"),

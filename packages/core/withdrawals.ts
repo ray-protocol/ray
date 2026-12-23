@@ -49,6 +49,7 @@ export {
   IrisTimeoutError,
   LegEventMissingError,
   NoFastTransferTierError,
+  NonceAlreadyUsedError,
   NotAWithdrawalError,
   StellarRpcError,
   StellarTransactionError,
