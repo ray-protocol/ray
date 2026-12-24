@@ -1,0 +1,24 @@
+.ray-look .ss-stage {
+  --ss-font: "Geist Variable", system-ui, sans-serif;
+  --ss-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --ss-canvas: #141414;
+  --ss-surface: #141414;
+  --ss-chrome: #1a1a1a;
+  --ss-raised: #1f1f1f;
+  --ss-well: #0a0a0a;
+  --ss-line: rgb(255 255 255 / 8%);
+  --ss-line-faint: rgb(255 255 255 / 5%);
+  --ss-text-strong: #ededed;
+  --ss-text: #a8a8a8;
+  --ss-text-faint: #6f6f6f;
+  --ss-icon: #a8a8a8;
+  --ss-accent: #ededed;
+  --ss-success: #4cc27d;
+  --ss-success-text: #4cc27d;
+  --ss-radius-sm: 6px;
+  --ss-radius-md: 8px;
+  --ss-radius-lg: 10px;
+  --ss-radius-window: 14px;
+  background: transparent;
+  font-family: var(--ss-font);
+}

@@ -25,7 +25,7 @@ const ALLOWED: Record<Language, (comment: string, line: string) => boolean> = {
     /^#\s*v\d[\w.-]*\s*$/.test(comment) && /uses:\s*\S+@[0-9a-f]{40}\s/.test(line),
 };
 
-const VENDORED = [".agents/", ".kiro/"];
+const VENDORED = [".agents/", ".kiro/", "apps/website/public/kit/", "apps/website/src/stageshow/"];
 const GENERATED = /(^|\/)routeTree\.gen\.ts$/;
 const BASELINE = new URL("../comment-baseline.json", import.meta.url);
 const REGEX_AFTER = new Set("(,=:[!&|?{};+-*%<>~^");

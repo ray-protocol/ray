@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "jsx": "react-jsx",
+    "noUncheckedIndexedAccess": false,
+    "types": ["vite-plus/client", "vite-plugin-svgr/client"],
+    "paths": {
+      "#/*": ["./src/*"]
+    }
+  },
+  "include": ["src", "vite.config.ts", "cloudflare.config.ts"]
+}

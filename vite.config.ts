@@ -1,7 +1,13 @@
 import cloudflare from "@cloudflare/oxlint-config/vite-plus";
 import { defineConfig } from "vite-plus";
 
-const VENDORED = [".agents/**", ".kiro/**", "contracts/**"];
+const VENDORED = [
+  ".agents/**",
+  ".kiro/**",
+  "contracts/**",
+  "apps/website/public/kit/**",
+  "apps/website/src/stageshow/**",
+];
 
 const GENERATED = ["**/routeTree.gen.ts", "packages/db/migrations/**"];
 
@@ -10,6 +16,7 @@ const SHADCN_COMPONENTS = [
   "apps/app/src/hooks/use-mobile.ts",
   "apps/app/src/hooks/use-highlighted-code.ts",
   "apps/app/src/lib/highlighter.tsx",
+  "apps/website/src/components/ui/**",
 ];
 
 const READONLY_ALLOW = [
@@ -27,7 +34,7 @@ const READONLY_ALLOW = [
   { from: "package" as const, package: "hono", name: ["Context"] },
   { from: "package" as const, package: "react", name: ["ReactNode"] },
   { from: "package" as const, package: "viem", name: ["Chain"] },
-  { from: "file" as const, name: ["DurableObjectState", "Env"] },
+  { from: "file" as const, name: ["DurableObjectState", "Env", "Act"] },
   { from: "package" as const, package: "better-result", name: ["Ok", "Err"] },
 ];
 

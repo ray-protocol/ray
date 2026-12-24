@@ -1,0 +1,8 @@
+# Ray
+
+> Ray lets API providers take x402 payments from AI agents in USDC on Base, Arbitrum, Arc and Stellar, and settles every payment to one Stellar account. Ray pays the gas. Live on testnet. Open source under Apache 2.0.
+
+- [Quickstart](https://docs.useray.xyz/quickstart): take your first agentic payment into a Unified Wallet
+- [Documentation](https://docs.useray.xyz/llms.txt): the full docs index for language models
+- [Testnet app](https://testnet-app.useray.xyz): sign in with a Stellar wallet, create a Unified Wallet and an API key
+- [Source code](https://github.com/ray-protocol/ray): contracts, SDK, Facilitator and app

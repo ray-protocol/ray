@@ -34,5 +34,5 @@
     "Albedo",
     "Rabet"
   ],
-  "ignore": ["**/components/ui/**", "**/*.gen.*", "**/assets/**"]
+  "ignore": ["**/components/ui/**", "**/*.gen.*", "**/assets/**", "**/stageshow/**"]
 }
