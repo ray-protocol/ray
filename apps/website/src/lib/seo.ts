@@ -13,7 +13,7 @@ export const pageMeta = ({ path, title, description }: Page) => [
   { property: "og:image", content: SITE.ogImage },
   { property: "og:image:width", content: "1200" },
   { property: "og:image:height", content: "630" },
-  { property: "og:image:alt", content: "Ray’s Payments view with agent payments from many chains" },
+  { property: "og:image:alt", content: "Ray: accept agentic payments on any chain" },
   { name: "twitter:card", content: "summary_large_image" },
   { name: "twitter:title", content: title },
   { name: "twitter:description", content: description },
