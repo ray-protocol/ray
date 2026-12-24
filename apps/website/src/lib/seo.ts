@@ -1,4 +1,3 @@
-import type { Question } from "#/lib/content";
 import { SITE, pageUrl } from "#/lib/site";
 
 type Page = { readonly path: string; readonly title: string; readonly description: string };
@@ -51,19 +50,10 @@ const application = {
   publisher: { "@id": organization["@id"] },
 };
 
-const faqPage = (questions: ReadonlyArray<Question>) => ({
-  "@type": "FAQPage",
-  mainEntity: questions.map(({ question, answer }) => ({
-    "@type": "Question",
-    name: question,
-    acceptedAnswer: { "@type": "Answer", text: answer },
-  })),
-});
-
-export const homeStructuredData = (questions: ReadonlyArray<Question>) => ({
+export const homeStructuredData = () => ({
   type: "application/ld+json",
   children: JSON.stringify({
     "@context": "https://schema.org",
-    "@graph": [organization, website, application, faqPage(questions)],
+    "@graph": [organization, website, application],
   }),
 });

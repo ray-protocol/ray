@@ -286,27 +286,22 @@
   .section {
     position: relative;
     box-sizing: border-box;
-    height: calc(var(--h, 1) * 100svh);
+    display: grid;
+    grid-template-rows: 1fr;
+    min-height: calc(var(--h, 1) * 100svh);
     padding-top: var(--padt);
     padding-bottom: calc(var(--padb) + var(--bar));
   }
 
   @media (min-width: 640px) and (max-width: 1023px) {
     .section {
-      height: calc(var(--ht, var(--h, 1)) * 100svh);
+      min-height: calc(var(--ht, var(--h, 1)) * 100svh);
     }
   }
 
   @media (max-width: 639px) {
     .section {
-      height: calc(var(--hm, var(--h, 1)) * 100lvh);
-    }
-  }
-
-  @media (max-width: 379px) {
-    .section {
-      height: auto;
-      min-height: calc(var(--hm, var(--h, 1)) * 100lvh);
+      min-height: 0;
     }
   }
 
@@ -315,23 +310,15 @@
   }
 
   .hero {
-    height: 100svh;
     padding-top: calc(var(--nav) + 56px);
     padding-bottom: 64px;
   }
 
   @media (max-width: 639px) {
     .hero {
-      height: auto;
-      min-height: 100svh;
       padding-top: calc(var(--nav) + 32px);
       padding-bottom: 24px;
     }
-  }
-
-  .dots {
-    background-image: radial-gradient(rgb(255 255 255 / 4.5%) 1px, transparent 1px);
-    background-size: 14px 14px;
   }
 
   .hover-lift {
@@ -348,10 +335,6 @@
   .draw-underline:hover,
   .draw-underline:focus-visible {
     background-size: 100% 1px;
-  }
-
-  .faq summary::-webkit-details-marker {
-    display: none;
   }
 }
 
@@ -426,10 +409,6 @@
   }
 }
 
-.closing {
-  --accent: var(--foreground);
-}
-
 .dark {
   --muted-foreground: #a8a8a8;
 }
@@ -443,4 +422,90 @@
   background:
     radial-gradient(120% 90% at 18% 0%, rgb(255 255 255 / 9%), transparent 60%),
     radial-gradient(90% 70% at 100% 100%, rgb(255 255 255 / 4%), transparent 70%), #1c1c1c;
+}
+
+.orbit {
+  position: relative;
+  aspect-ratio: 1;
+  container-type: inline-size;
+  overflow: clip;
+  --node: max(2.75rem, 12cqw);
+}
+
+.orbit-ring {
+  position: absolute;
+  inset: 0;
+  animation: orbit-turn 70s linear infinite;
+}
+
+.orbit-ring[data-reverse] {
+  animation-direction: reverse;
+}
+
+.orbit-tracks {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.orbit-track {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.orbit-slot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+
+.orbit-node {
+  display: grid;
+  place-items: center;
+  width: var(--node);
+  height: var(--node);
+  margin: calc(var(--node) / -2) 0 0 calc(var(--node) / -2);
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: var(--card);
+  animation: orbit-turn 70s linear infinite reverse;
+}
+
+.orbit-ring[data-reverse] .orbit-node {
+  animation-direction: normal;
+}
+
+.orbit-node img {
+  width: 52%;
+  height: 52%;
+  object-fit: contain;
+}
+
+.orbit-core {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 22cqw;
+  height: 22cqw;
+  translate: -50% -50%;
+  border-radius: 9999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+@keyframes orbit-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit *,
+  .orbit-ring {
+    animation: none;
+  }
 }

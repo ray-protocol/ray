@@ -282,6 +282,9 @@ catalogs:
     jose:
       specifier: ^6.3.1
       version: 6.3.1
+    lucide-react:
+      specifier: ^1.94.0
+      version: 1.95.0
     miniflare:
       specifier: 5.20261216.0
       version: 5.20261216.0
@@ -580,6 +583,9 @@ importers:
       cn:
         specifier: 'catalog:'
         version: 0.5.2
+      lucide-react:
+        specifier: 'catalog:'
+        version: 1.95.0(@types/react@19.3.4)(react@19.3.1)
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -589,6 +595,9 @@ importers:
       shadcn:
         specifier: 'catalog:'
         version: 4.24.1(supports-color@10.2.2)
+      shiki:
+        specifier: 'catalog:'
+        version: 4.7.0
       tw-animate-css:
         specifier: 'catalog:'
         version: 1.5.0
@@ -5414,6 +5423,15 @@ packages:
 
   lru_map@0.4.1:
     resolution: {integrity: sha512-I+lBvqMMFfqaV8CJCISjI3wbjmwVu/VyOoU7+qtu9d7ioW5klMgsTTiUOUp+DJvfTTzKXoPbyC6YfgkNcyPSOg==}
+
+  lucide-react@1.95.0:
+    resolution: {integrity: sha512-fPg1dm4dSJH0dxfjPSm08KfAXWxOm4p/uUJABiN4usg3fYueVD7pMkp7ndtHigv84aKGSTQFnpdN41f8cP0Bfg==}
+    peerDependencies:
+      '@types/react': '*'
+      react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
 
   lz-string@1.5.0:
     resolution: {integrity: sha512-h5bgJWpxJNswbU7qCrV0tIKQCaS3blPDrqKWx+QxzuzL1zGUzij9XCWLrSLsJPu5t+eWA/ycetzYAO5IOMcWAQ==}
@@ -11864,6 +11882,12 @@ snapshots:
       yallist: 3.1.1
 
   lru_map@0.4.1: {}
+
+  lucide-react@1.95.0(@types/react@19.3.4)(react@19.3.1):
+    dependencies:
+      react: 19.3.1
+    optionalDependencies:
+      '@types/react': 19.3.4
 
   lz-string@1.5.0: {}
 

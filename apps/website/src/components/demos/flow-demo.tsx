@@ -41,13 +41,14 @@ export function FlowDemo() {
   return (
     <Stage<Scene>
       width={1280}
-      height={520}
+      height={470}
       compact={{ below: 760, width: 358, height: 560 }}
       theme="dark"
       fidelity="realistic"
       initial={{ step: 0, paid: 0 }}
       poster={DONE}
       play="once"
+      speed={1.5}
       script={script}
       className="ray-look rf"
     >
@@ -101,7 +102,7 @@ export function FlowDemo() {
                 <Count
                   value={scene.step >= 3 ? WALLET_BEFORE + TOTAL : WALLET_BEFORE}
                   format={usd}
-                  duration={900}
+                  duration={600}
                 />
                 <span className="rf-wallet-unit">USDC</span>
               </span>

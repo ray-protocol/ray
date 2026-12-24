@@ -19,7 +19,6 @@ export const Route = createRootRoute({
       { rel: "icon", type: "image/png", href: "/favicon.png" },
       { rel: "apple-touch-icon", href: "/favicon.png" },
     ],
-    scripts: [{ children: "document.documentElement.classList.add('m-enter')" }],
   }),
   component: RootDocument,
 });

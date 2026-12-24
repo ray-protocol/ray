@@ -19,7 +19,7 @@
   align-items: center;
   gap: 10px;
   height: 32px;
-  transition: color 500ms cubic-bezier(0.23, 1, 0.32, 1);
+  transition: color 333ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .rf-step:nth-child(2) {
@@ -40,8 +40,8 @@
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   transition:
-    background-color 500ms cubic-bezier(0.23, 1, 0.32, 1),
-    color 500ms;
+    background-color 333ms cubic-bezier(0.23, 1, 0.32, 1),
+    color 333ms;
 }
 
 .rf-step[data-on] .rf-num {
@@ -51,8 +51,9 @@
 
 .rf-chains {
   position: absolute;
-  top: 96px;
+  top: 260px;
   left: 0;
+  translate: 0 -50%;
   display: grid;
   gap: 12px;
   width: 360px;
@@ -73,8 +74,8 @@
   color: var(--ss-text-strong);
   font-size: 15px;
   transition:
-    border-color 500ms cubic-bezier(0.23, 1, 0.32, 1),
-    background-color 500ms cubic-bezier(0.23, 1, 0.32, 1);
+    border-color 333ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 333ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .rf-chain[data-paid] {
@@ -94,8 +95,8 @@
   transform: translateX(-6px);
   will-change: transform, opacity;
   transition:
-    opacity 400ms cubic-bezier(0.23, 1, 0.32, 1),
-    transform 400ms cubic-bezier(0.23, 1, 0.32, 1);
+    opacity 267ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 267ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .rf-chain[data-paid] .rf-leg {
@@ -105,7 +106,7 @@
 
 .rf-ray {
   position: absolute;
-  top: 190px;
+  top: 180px;
   left: 560px;
   display: grid;
   place-items: center;
@@ -120,9 +121,9 @@
   font-size: 15px;
   font-weight: 500;
   transition:
-    border-color 600ms cubic-bezier(0.23, 1, 0.32, 1),
-    box-shadow 600ms cubic-bezier(0.23, 1, 0.32, 1),
-    color 600ms;
+    border-color 267ms cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 267ms cubic-bezier(0.23, 1, 0.32, 1),
+    color 400ms;
 }
 
 .rf-ray[data-active] {
@@ -138,8 +139,9 @@
 
 .rf-wallet {
   position: absolute;
-  top: 184px;
+  top: 260px;
   right: 0;
+  translate: 0 -50%;
   display: grid;
   gap: 14px;
   width: 360px;
@@ -149,7 +151,7 @@
   background: #1a1a1a;
   color: var(--ss-text);
   font-size: 15px;
-  transition: border-color 600ms cubic-bezier(0.23, 1, 0.32, 1);
+  transition: border-color 267ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .rf-wallet[data-on] {
@@ -196,7 +198,7 @@
   gap: 8px;
   font-size: 14px;
   opacity: 0;
-  transition: opacity 500ms cubic-bezier(0.23, 1, 0.32, 1) 500ms;
+  transition: opacity 333ms cubic-bezier(0.23, 1, 0.32, 1) 333ms;
 }
 
 .rf-wallet[data-on] .rf-wallet-note {
@@ -224,6 +226,7 @@
 
 .rf .ss-stage[data-layout="compact"] .rf-chains {
   top: 0;
+  translate: none;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   width: 358px;
@@ -251,10 +254,19 @@
 .rf .ss-stage[data-layout="compact"] .rf-wallet {
   top: 398px;
   right: 0;
+  translate: none;
   width: 358px;
   padding: 20px;
 }
 
 .rf .ss-stage[data-layout="compact"] .rf-wallet-total {
   font-size: 36px;
+}
+
+.rf .ss-connector__line {
+  transition-duration: 667ms, 250ms;
+}
+
+.rf .ss-connector__reveal {
+  transition-duration: 667ms;
 }

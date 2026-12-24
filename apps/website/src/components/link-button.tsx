@@ -6,7 +6,7 @@ type LinkButtonProps = {
   readonly href: string;
   readonly children: ReactNode;
   readonly className?: string;
-  readonly variant?: "default" | "outline";
+  readonly variant?: "default" | "outline" | "link";
   readonly size?: "default" | "lg";
 };
 

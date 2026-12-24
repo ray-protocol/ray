@@ -17,6 +17,8 @@ const SHADCN_COMPONENTS = [
   "apps/app/src/hooks/use-highlighted-code.ts",
   "apps/app/src/lib/highlighter.tsx",
   "apps/website/src/components/ui/**",
+  "apps/website/src/hooks/use-highlighted-code.ts",
+  "apps/website/src/lib/highlighter.tsx",
 ];
 
 const READONLY_ALLOW = [

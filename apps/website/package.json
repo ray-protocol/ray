@@ -21,9 +21,11 @@
     "@tanstack/react-start": "catalog:",
     "class-variance-authority": "catalog:",
     "cn": "catalog:",
+    "lucide-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "shadcn": "catalog:",
+    "shiki": "catalog:",
     "tw-animate-css": "catalog:"
   },
   "devDependencies": {

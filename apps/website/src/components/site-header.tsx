@@ -5,7 +5,6 @@ import { SITE } from "#/lib/site";
 const LINKS = [
   { label: "How it works", href: "#how-it-works" },
   { label: "SDK", href: "#sdk" },
-  { label: "Questions", href: "#questions" },
   { label: "Docs", href: SITE.docs },
 ] as const;
 
@@ -41,7 +40,7 @@ export function SiteHeader() {
             ))}
           </ul>
           <LinkButton href={SITE.app} className="h-11 px-4 text-sm sm:h-9">
-            Open app
+            Sign in
           </LinkButton>
         </nav>
       </div>

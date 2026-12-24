@@ -8,6 +8,7 @@ import {
   WalletIcon,
 } from "@phosphor-icons/react/dist/ssr";
 import type { Icon } from "@phosphor-icons/react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { ChainIcon, Logo } from "#/components/brand";
 import { OwnerAvatar } from "#/components/owner-avatar";
 import { SidebarToggleIcon } from "#/components/sidebar-toggle-icon";
@@ -120,95 +121,124 @@ function PaymentRow({ payment, fresh }: { readonly payment: Payment; readonly fr
         <ChainIcon chain={payment.chain} eager className="size-4 rounded" />
         <span className="truncate">{CHAINS[payment.chain].name}</span>
       </span>
-      <span className="ap-cell ap-wide font-mono text-xs text-muted-foreground">
+      <span className="ap-cell ap-wide ap-from font-mono text-xs text-muted-foreground">
         {payment.from}
       </span>
-      <span className="ap-cell pr-4 text-right tabular-nums sm:pr-10">
-        {payment.amount.toFixed(2)}
+      <span className="ap-cell ap-amount text-right whitespace-nowrap tabular-nums">
+        {payment.amount.toFixed(2)} <span className="text-muted-foreground">USDC</span>
       </span>
-      <span className="ap-cell ap-wide pr-5 text-right font-mono text-xs text-muted-foreground">
+      <span className="ap-cell ap-wide ap-hash text-right font-mono text-xs text-muted-foreground">
         {payment.hash}
       </span>
     </div>
   );
 }
 
+const DESIGN_WIDTH = 1280;
+const PHONE_BELOW = 640;
+
+function useWidth(fallback: number) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(fallback);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (element === null) {
+      return;
+    }
+    const measure = () => setWidth(Math.round(element.clientWidth) || fallback);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [fallback]);
+  return [ref, width] as const;
+}
+
 export function PaymentsDemo() {
+  const [ref, width] = useWidth(DESIGN_WIDTH);
   return (
-    <Stage<Scene>
-      width={1280}
-      height={500}
-      compact={{ below: 760, width: 358, height: 380 }}
-      theme="dark"
-      fidelity="realistic"
-      initial={{ arrived: 0, fresh: -1 }}
-      poster={ALL}
-      play="once"
-      script={script}
-      className="ray-look rp"
-    >
-      {(scene, _rect, layout) => (
-        <Window url="app.useray.xyz/payments" className="rp-win" nav>
-          <div className="flex h-full bg-sidebar text-foreground">
-            {layout === "compact" ? null : (
-              <div className="w-64 shrink-0">
-                <Sidebar />
-              </div>
-            )}
-            <div className="ap-inset flex min-w-0 flex-1 flex-col bg-background">
-              <div className="flex min-h-12 items-center py-1.5 pr-4 pl-3">
-                <span className="grid size-7 place-items-center text-foreground/70">
-                  <SidebarToggleIcon className="size-4" />
-                </span>
-                <span className="text-lg/6 font-medium">Payments</span>
-              </div>
-              <div className="flex flex-col gap-4 px-6 pt-4 sm:px-10">
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <Filter>All Unified Wallets</Filter>
-                  <Filter>All chains</Filter>
+    <div ref={ref}>
+      <Stage<Scene>
+        width={width}
+        height={500}
+        compact={{ below: PHONE_BELOW, width, height: 540 }}
+        theme="dark"
+        fidelity="realistic"
+        initial={{ arrived: 0, fresh: -1 }}
+        poster={ALL}
+        play="once"
+        script={script}
+        className="ray-look rp"
+      >
+        {(scene, _rect, layout) => (
+          <Window url="app.useray.xyz/payments" className="rp-win" nav>
+            <div className="flex h-full bg-sidebar text-foreground">
+              {layout === "compact" ? null : (
+                <div className="rp-sidebar w-64 shrink-0">
+                  <Sidebar />
                 </div>
-                <div className="overflow-hidden rounded-xl ring-1 ring-border">
-                  <div className="ap-row h-10 border-b border-border/70 text-xs text-muted-foreground">
-                    <span className="ap-cell pl-5">
-                      <span className="ap-phone-label">Payment</span>
-                      <span className="ap-wide-label">Time</span>
-                    </span>
-                    <span className="ap-cell ap-wide">Unified Wallet</span>
-                    <span className="ap-cell ap-wide">Chain</span>
-                    <span className="ap-cell ap-wide">From</span>
-                    <span className="ap-cell pr-4 text-right sm:pr-10">Amount (USDC)</span>
-                    <span className="ap-cell ap-wide pr-5 text-right">Transaction</span>
+              )}
+              <div className="ap-inset flex min-w-0 flex-1 flex-col bg-background">
+                <div className="flex min-h-12 items-center py-1.5 pr-4 pl-3">
+                  <span className="grid size-7 place-items-center text-foreground/70">
+                    <SidebarToggleIcon className="size-4" />
+                  </span>
+                  <span className="text-lg/6 font-medium">Payments</span>
+                </div>
+                <div
+                  className={
+                    layout === "compact"
+                      ? "flex flex-col gap-3 px-3 pt-2"
+                      : "flex flex-col gap-4 px-10 pt-4"
+                  }
+                >
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <Filter>All Unified Wallets</Filter>
+                    <Filter>All chains</Filter>
                   </div>
-                  {NEW_PAYMENTS.map((payment, index) => (
-                    <Collapse
-                      key={payment.id}
-                      open={index >= NEW_PAYMENTS.length - scene.arrived}
-                      reveal="drop"
-                    >
-                      <PaymentRow payment={payment} fresh={scene.fresh === index} />
-                    </Collapse>
-                  ))}
-                  {OLD_PAYMENTS.map((payment) => (
-                    <PaymentRow key={payment.id} payment={payment} fresh={false} />
-                  ))}
-                  <div className="flex items-center justify-between gap-3 px-5 py-3 text-[13px] text-muted-foreground">
-                    <span>
-                      <Count
-                        value={shown(scene.arrived).length}
-                        format={(n) => String(Math.round(n))}
-                      />{" "}
-                      payments
-                    </span>
-                    <span className="flex gap-1 font-medium text-foreground tabular-nums">
-                      <Count value={totalOf(scene.arrived)} format={(n) => n.toFixed(2)} /> USDC
-                    </span>
+                  <div className="overflow-hidden rounded-xl ring-1 ring-border">
+                    <div className="ap-row h-10 border-b border-border/70 text-xs text-muted-foreground">
+                      <span className="ap-cell pl-5">
+                        <span className="ap-phone-label">Payment</span>
+                        <span className="ap-wide-label">Time</span>
+                      </span>
+                      <span className="ap-cell ap-wide">Unified Wallet</span>
+                      <span className="ap-cell ap-wide">Chain</span>
+                      <span className="ap-cell ap-wide ap-from">From</span>
+                      <span className="ap-cell ap-amount text-right">Amount</span>
+                      <span className="ap-cell ap-wide ap-hash text-right">Transaction</span>
+                    </div>
+                    {NEW_PAYMENTS.map((payment, index) => (
+                      <Collapse
+                        key={payment.id}
+                        open={index >= NEW_PAYMENTS.length - scene.arrived}
+                        reveal="drop"
+                      >
+                        <PaymentRow payment={payment} fresh={scene.fresh === index} />
+                      </Collapse>
+                    ))}
+                    {OLD_PAYMENTS.map((payment) => (
+                      <PaymentRow key={payment.id} payment={payment} fresh={false} />
+                    ))}
+                    <div className="flex items-center justify-between gap-3 px-5 py-3 text-[13px] text-muted-foreground">
+                      <span>
+                        <Count
+                          value={shown(scene.arrived).length}
+                          format={(n) => String(Math.round(n))}
+                        />{" "}
+                        payments
+                      </span>
+                      <span className="flex gap-1 font-medium text-foreground tabular-nums">
+                        <Count value={totalOf(scene.arrived)} format={(n) => n.toFixed(2)} /> USDC
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
-        </Window>
-      )}
-    </Stage>
+          </Window>
+        )}
+      </Stage>
+    </div>
   );
 }

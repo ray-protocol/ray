@@ -115,6 +115,51 @@ export const OLD_PAYMENTS: ReadonlyArray<Payment> = [
     amount: 0.05,
     hash: "0x5c0e…9d14",
   },
+  {
+    id: "o4",
+    when: "12 minutes ago",
+    wallet: "Translate API",
+    chain: "base",
+    from: "0x4E2a…f7C1",
+    amount: 0.08,
+    hash: "0x2b7d…e5a0",
+  },
+  {
+    id: "o5",
+    when: "15 minutes ago",
+    wallet: "Weather API",
+    chain: "solana",
+    from: "9fQz…Lm3R",
+    amount: 0.01,
+    hash: "3kWn…8pYd",
+  },
+  {
+    id: "o6",
+    when: "21 minutes ago",
+    wallet: "Search API",
+    chain: "arbitrum",
+    from: "0xC93f…1aB7",
+    amount: 0.02,
+    hash: "0x9e41…07cb",
+  },
+  {
+    id: "o7",
+    when: "26 minutes ago",
+    wallet: "Translate API",
+    chain: "optimism",
+    from: "0x18dB…c62E",
+    amount: 0.12,
+    hash: "0x6f3a…b18e",
+  },
+  {
+    id: "o8",
+    when: "34 minutes ago",
+    wallet: "Weather API",
+    chain: "ethereum",
+    from: "0x5A07…3d9F",
+    amount: 0.25,
+    hash: "0xa4c2…5e73",
+  },
 ];
 
 export const START_BALANCE = 1284.37;
@@ -123,38 +168,12 @@ export type Leg = { readonly chain: ChainId; readonly amount: number; readonly t
 
 export const LEGS: ReadonlyArray<Leg> = [
   { chain: "base", amount: 6.2, token: "USDC" },
-  { chain: "arbitrum", amount: 4.11, token: "USDT0" },
-  { chain: "ethereum", amount: 2.12, token: "EURC" },
+  { chain: "arbitrum", amount: 4.11, token: "USDT" },
+  { chain: "ethereum", amount: 2.12, token: "USDT" },
   { chain: "solana", amount: 3.4, token: "USDC" },
-  { chain: "optimism", amount: 1.75, token: "USDe" },
-  { chain: "bnb", amount: 0.95, token: "PYUSD" },
+  { chain: "optimism", amount: 1.75, token: "USDC" },
+  { chain: "bnb", amount: 0.95, token: "USDT" },
 ];
 
 export const usd = (n: number): string =>
   n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-export type Question = { readonly question: string; readonly answer: string };
-
-export const QUESTIONS: ReadonlyArray<Question> = [
-  {
-    question: "Which chains and stablecoins can agents pay with?",
-    answer:
-      "Any chain and any major stablecoin, such as USDC, USDT0, USDe, PYUSD and EURC. Ray moves every payment to Stellar for you.",
-  },
-  {
-    question: "Do agents need a new wallet or plugin?",
-    answer: "No. Agents pay with the client they already use. Ray pays the gas.",
-  },
-  {
-    question: "Which payment protocols does Ray support?",
-    answer: "x402 and MPP. You add Ray to your server once, and it accepts both.",
-  },
-  {
-    question: "Who holds the money?",
-    answer: "You do. Ray never holds your funds, and only your Stellar wallet can move them.",
-  },
-  {
-    question: "How do I start?",
-    answer: "Sign in with a Stellar wallet, create an API key and add the Ray SDK to your server.",
-  },
-];

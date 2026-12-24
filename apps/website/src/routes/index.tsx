@@ -1,13 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Closing } from "#/components/closing";
 import { Coverage } from "#/components/coverage";
 import { Hero } from "#/components/hero";
 import { HowItWorks } from "#/components/how-it-works";
-import { Moments } from "#/components/moments";
-import { Questions } from "#/components/questions";
 import { Sdk } from "#/components/sdk";
+import { SiteFooter } from "#/components/site-footer";
 import { SiteHeader } from "#/components/site-header";
-import { QUESTIONS } from "#/lib/content";
 import { canonical, homeStructuredData, pageMeta } from "#/lib/seo";
 import { SITE } from "#/lib/site";
 
@@ -18,7 +15,7 @@ export const Route = createFileRoute("/")({
       { name: "robots", content: "index, follow, max-image-preview:large" },
     ],
     links: [canonical("/")],
-    scripts: [homeStructuredData(QUESTIONS)],
+    scripts: [homeStructuredData()],
   }),
   component: Home,
 });
@@ -32,10 +29,8 @@ function Home() {
         <HowItWorks />
         <Sdk />
         <Coverage />
-        <Questions />
       </main>
-      <Closing />
-      <Moments />
+      <SiteFooter />
     </>
   );
 }
